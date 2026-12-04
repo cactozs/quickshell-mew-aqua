@@ -16,10 +16,7 @@ Singleton {
     property bool motion: true
     property int barHeight: 44
     property bool pixelIcons: true
-    property bool wallpaper: true
-    property bool waterDecor: true
-    property bool catDecor: true
-    property bool fishDecor: true
+    property string wallpaperPath: ""
     property bool scanlines: false
     property bool sound: false
     property bool dnd: false
@@ -44,10 +41,7 @@ Singleton {
             motion: root.motion,
             barHeight: root.barHeight,
             pixelIcons: root.pixelIcons,
-            wallpaper: root.wallpaper,
-            waterDecor: root.waterDecor,
-            catDecor: root.catDecor,
-            fishDecor: root.fishDecor,
+            wallpaperPath: root.wallpaperPath,
             scanlines: root.scanlines,
             sound: root.sound,
             dnd: root.dnd,
@@ -77,14 +71,8 @@ Singleton {
                     root.barHeight = Math.max(36, Math.min(64, data.barHeight));
                 if (typeof data.pixelIcons === "boolean")
                     root.pixelIcons = data.pixelIcons;
-                if (typeof data.wallpaper === "boolean")
-                    root.wallpaper = data.wallpaper;
-                if (typeof data.waterDecor === "boolean")
-                    root.waterDecor = data.waterDecor;
-                if (typeof data.catDecor === "boolean")
-                    root.catDecor = data.catDecor;
-                if (typeof data.fishDecor === "boolean")
-                    root.fishDecor = data.fishDecor;
+                if (typeof data.wallpaperPath === "string")
+                    root.wallpaperPath = data.wallpaperPath;
                 if (typeof data.scanlines === "boolean")
                     root.scanlines = data.scanlines;
                 if (typeof data.sound === "boolean")
@@ -123,10 +111,7 @@ Singleton {
     onMotionChanged: root.queueSave()
     onBarHeightChanged: root.queueSave()
     onPixelIconsChanged: root.queueSave()
-    onWallpaperChanged: root.queueSave()
-    onWaterDecorChanged: root.queueSave()
-    onCatDecorChanged: root.queueSave()
-    onFishDecorChanged: root.queueSave()
+    onWallpaperPathChanged: root.queueSave()
     onScanlinesChanged: root.queueSave()
     onSoundChanged: root.queueSave()
     onDndChanged: root.queueSave()

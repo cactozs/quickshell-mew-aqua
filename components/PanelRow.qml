@@ -67,11 +67,13 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: Theme.s2
         anchors.verticalCenter: parent.verticalCenter
+        width: Math.min(implicitWidth, parent.width * 0.5)
         visible: root.value !== ""
         text: root.value
         family: Theme.monoFont
         pixelSize: Theme.micro
         color: Theme.muted
+        elide: Text.ElideMiddle
     }
 
     readonly property bool hovered: mouse.containsMouse

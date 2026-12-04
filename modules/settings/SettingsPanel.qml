@@ -77,11 +77,11 @@ PixelPopup {
                 onToggled: Settings.dnd = !Settings.dnd
             }
 
-            SettingRow {
+            PanelRow {
                 width: col.width
-                label: "аквариумные обои"
-                checked: Settings.wallpaper
-                onToggled: Settings.wallpaper = !Settings.wallpaper
+                label: "обои"
+                value: Wallpaper.currentName !== "" ? Wallpaper.currentName : "не выбраны"
+                onClicked: Panels.toggleWallpaper(root.screenName)
             }
 
             Rule {

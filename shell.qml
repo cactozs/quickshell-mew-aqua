@@ -65,7 +65,13 @@ ShellRoot {
     Variants {
         model: Quickshell.screens
 
-        Wallpaper {}
+        WallpaperPicker {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        WallpaperDrop {}
     }
 
     NotifToasts {}
@@ -78,6 +84,7 @@ ShellRoot {
         Niri.workspaces;
         Panels.launcherShown;
         Notifs.unread;
+        Wallpaper.boot();
         SystemTheme.applyAll();
     }
 }

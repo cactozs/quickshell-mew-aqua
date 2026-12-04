@@ -17,6 +17,7 @@ Singleton {
     property string calendarScreen: ""
     property string powerMenuScreen: ""
     property string settingsScreen: ""
+    property string wallpaperScreen: ""
 
     readonly property bool launcherShown: root.launcherScreen !== ""
     readonly property bool quickSettingsShown: root.quickSettingsScreen !== ""
@@ -24,6 +25,7 @@ Singleton {
     readonly property bool calendarShown: root.calendarScreen !== ""
     readonly property bool powerMenuShown: root.powerMenuScreen !== ""
     readonly property bool settingsShown: root.settingsScreen !== ""
+    readonly property bool wallpaperShown: root.wallpaperScreen !== ""
 
     function closeAll(): void {
         root.launcherScreen = "";
@@ -32,6 +34,7 @@ Singleton {
         root.calendarScreen = "";
         root.powerMenuScreen = "";
         root.settingsScreen = "";
+        root.wallpaperScreen = "";
     }
 
     function toggleLauncher(screen: string): void {
@@ -68,6 +71,12 @@ Singleton {
         const next = root.settingsScreen === screen ? "" : screen;
         root.closeAll();
         root.settingsScreen = next;
+    }
+
+    function toggleWallpaper(screen: string): void {
+        const next = root.wallpaperScreen === screen ? "" : screen;
+        root.closeAll();
+        root.wallpaperScreen = next;
     }
 
     IpcHandler {
@@ -117,5 +126,14 @@ Singleton {
         function toggleOn(screen: string): void { root.toggleSettings(screen); }
         function toggle(): void { root.toggleSettings(Niri.focusedOutput); }
         function close(): void { root.settingsScreen = ""; }
+    }
+
+    IpcHandler {
+        target: "wallpaper"
+
+        function toggleOn(screen: string): void { root.toggleWallpaper(screen); }
+        function toggle(): void { root.toggleWallpaper(Niri.focusedOutput); }
+        function close(): void { root.wallpaperScreen = ""; }
+        function set(path: string): void { Wallpaper.apply(path, Niri.focusedOutput); }
     }
 }
