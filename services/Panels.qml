@@ -16,12 +16,14 @@ Singleton {
     property string notificationsScreen: ""
     property string calendarScreen: ""
     property string powerMenuScreen: ""
+    property string settingsScreen: ""
 
     readonly property bool launcherShown: root.launcherScreen !== ""
     readonly property bool quickSettingsShown: root.quickSettingsScreen !== ""
     readonly property bool notificationsShown: root.notificationsScreen !== ""
     readonly property bool calendarShown: root.calendarScreen !== ""
     readonly property bool powerMenuShown: root.powerMenuScreen !== ""
+    readonly property bool settingsShown: root.settingsScreen !== ""
 
     function closeAll(): void {
         root.launcherScreen = "";
@@ -29,6 +31,7 @@ Singleton {
         root.notificationsScreen = "";
         root.calendarScreen = "";
         root.powerMenuScreen = "";
+        root.settingsScreen = "";
     }
 
     function toggleLauncher(screen: string): void {
@@ -61,6 +64,12 @@ Singleton {
         root.powerMenuScreen = next;
     }
 
+    function toggleSettings(screen: string): void {
+        const next = root.settingsScreen === screen ? "" : screen;
+        root.closeAll();
+        root.settingsScreen = next;
+    }
+
     IpcHandler {
         target: "launcher"
 
@@ -77,13 +86,6 @@ Singleton {
         function close(): void { root.quickSettingsScreen = ""; }
     }
 
-    IpcHandler {
-        target: "notifs"
-
-        function toggleOn(screen: string): void { root.toggleNotifications(screen); }
-        function toggle(): void { root.toggleNotifications(Niri.focusedOutput); }
-        function close(): void { root.notificationsScreen = ""; }
-    }
 
     IpcHandler {
         target: "calendar"
@@ -99,5 +101,13 @@ Singleton {
         function toggleOn(screen: string): void { root.togglePowerMenu(screen); }
         function toggle(): void { root.togglePowerMenu(Niri.focusedOutput); }
         function close(): void { root.powerMenuScreen = ""; }
+    }
+
+    IpcHandler {
+        target: "settings"
+
+        function toggleOn(screen: string): void { root.toggleSettings(screen); }
+        function toggle(): void { root.toggleSettings(Niri.focusedOutput); }
+        function close(): void { root.settingsScreen = ""; }
     }
 }

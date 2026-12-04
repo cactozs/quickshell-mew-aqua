@@ -126,14 +126,31 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
             }
 
-            BarButton {
+            Item {
                 anchors.verticalCenter: parent.verticalCenter
-                icon: "bell"
-                tint: Theme.attention
-                accent: Theme.p.orange
-                active: Panels.notificationsShown
-                    && Panels.notificationsScreen === root.screenName
-                onClicked: Panels.toggleNotifications(root.screenName)
+                width: 28
+                height: 28
+
+                BarButton {
+                    anchors.fill: parent
+                    icon: "bell"
+                    tint: Settings.dnd ? Theme.p.disabled : Theme.attention
+                    accent: Settings.dnd ? Theme.p.disabled : Theme.p.orange
+                    active: Panels.notificationsShown
+                        && Panels.notificationsScreen === root.screenName
+                    onClicked: Panels.toggleNotifications(root.screenName)
+                }
+
+                Rectangle {
+                    visible: Notifs.unread > 0 && !Settings.dnd
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    width: 8
+                    height: 8
+                    color: Theme.p.pink
+                    border.width: 2
+                    border.color: Theme.p.ink
+                }
             }
 
             BarButton {

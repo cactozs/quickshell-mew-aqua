@@ -3,9 +3,13 @@ import QtQuick
 import "modules/bar"
 import "modules/calendar"
 import "modules/launcher"
+import "modules/lock"
+import "modules/notifs"
 import "modules/osd"
 import "modules/powermenu"
 import "modules/quicksettings"
+import "modules/settings"
+import "modules/wallpaper"
 import "services"
 
 // mew.aqua — pixel aquarium shell for niri.
@@ -46,10 +50,34 @@ ShellRoot {
         QuickSettings {}
     }
 
+    Variants {
+        model: Quickshell.screens
+
+        NotifCenter {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        SettingsPanel {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        Wallpaper {}
+    }
+
+    NotifToasts {}
+
+    LockScreen {}
+
     Component.onCompleted: {
         // Wake lazy singletons used only by IPC or timers.
         Settings.themeMode;
         Niri.workspaces;
         Panels.launcherShown;
+        Notifs.unread;
+        SystemTheme.applyAll();
     }
 }

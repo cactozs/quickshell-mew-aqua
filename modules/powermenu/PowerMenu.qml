@@ -25,7 +25,7 @@ PixelPopup {
             icon: "layout",
             color: Theme.p.aqua,
             dangerous: false,
-            command: ["loginctl", "lock-session"]
+            command: ["qs", "ipc", "call", "lock", "lock"]
         },
         {
             id: "sleep",

@@ -99,7 +99,7 @@ PixelPopup {
                     width: 52
                     height: 28
                     text: "lock"
-                    onClicked: Quickshell.execDetached(["loginctl", "lock-session"])
+                    onClicked: Quickshell.execDetached(["qs", "ipc", "call", "lock", "lock"])
                 }
             }
         }
@@ -256,7 +256,7 @@ PixelPopup {
                 text: "настройки"
                 onClicked: {
                     Panels.closeAll();
-                    // M3 settings panel will be wired here.
+                    Panels.toggleSettings(root.screenName);
                 }
             }
 
