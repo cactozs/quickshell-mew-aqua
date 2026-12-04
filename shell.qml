@@ -78,6 +78,16 @@ ShellRoot {
 
     LockScreen {}
 
+    // The wallpaper decides the palette, so a fresh start without
+    // style/Colors.json regenerates it once awww reports the current image.
+    Connections {
+        target: Wallpaper
+
+        function onCurrentChanged(): void {
+            Matugen.sync(Wallpaper.current);
+        }
+    }
+
     Component.onCompleted: {
         // Wake lazy singletons used only by IPC or timers.
         Settings.themeMode;
@@ -86,5 +96,6 @@ ShellRoot {
         Notifs.unread;
         Wallpaper.boot();
         SystemTheme.applyAll();
+        Matugen.sync(Wallpaper.current);
     }
 }

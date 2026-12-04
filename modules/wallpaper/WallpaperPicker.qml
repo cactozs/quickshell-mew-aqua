@@ -102,7 +102,7 @@ PixelPopup {
                 anchors.top: parent.top
                 anchors.topMargin: root.gap
                 height: 84
-                color: Theme.ink
+                color: Theme.scrim
                 border.width: Theme.border
                 border.color: cell.selected ? Theme.signal : "transparent"
 

@@ -43,7 +43,7 @@ PanelWindow {
 
     Rectangle {
         anchors.fill: parent
-        color: Theme.ink
+        color: Theme.scrim
         opacity: 0.35
         visible: drop.containsDrag
     }

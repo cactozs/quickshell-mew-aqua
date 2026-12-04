@@ -1,6 +1,10 @@
 # Runtime state: settings.json, notifications.json, system theme backups
 state/
 
+# matugen output (services/Matugen.qml): regenerated from the wallpaper
+style/Colors.json
+style/ColorsLight.json
+
 # Logs
 *.log
 quickshell.log

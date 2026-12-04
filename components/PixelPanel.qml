@@ -1,4 +1,5 @@
 import QtQuick
+import "../theme"
 
 // Flat pixel plate: 2px border, optional square notch and a hard 2px shadow.
 // Frames are for containers only; controls use plain fills.
@@ -7,9 +8,9 @@ Item {
 
     default property alias content: contentItem.data
 
-    property color fillColor: "#17324d"
-    property color borderColor: "#2f6a8f"
-    property color shadowColor: "#060d18"
+    property color fillColor: Theme.plate
+    property color borderColor: Theme.line
+    property color shadowColor: Theme.shadow
     property int shadowOffset: 2
     property bool showShadow: false
     property int borderWidth: 2

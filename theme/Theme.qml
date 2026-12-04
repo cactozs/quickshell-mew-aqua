@@ -7,13 +7,18 @@ import "../services"
 
 // mew.aqua design tokens.
 // One logical pixel is two screen pixels. Keep every size on the 4px grid.
+//
+// Colors come from the wallpaper through matugen (services/Matugen.qml): the
+// Material 3 roles matugen writes are mapped onto the pixel palette below.
+// The two hand-built palettes stay as the fallback for a fresh clone before
+// the first `matugen image ...`, so the shell never renders colorless.
 Singleton {
     id: root
 
     readonly property string mode: Settings.themeMode
     readonly property bool motion: Settings.motion
 
-    readonly property var night: ({
+    readonly property var fallbackNight: ({
         deepest: "#0b1a2b",
         bg: "#10243a",
         surface: "#17324d",
@@ -34,7 +39,7 @@ Singleton {
         shadow: "#060d18"
     })
 
-    readonly property var day: ({
+    readonly property var fallbackDay: ({
         deepest: "#c9e8e4",
         bg: "#e4f6f3",
         surface: "#fdf5e4",
@@ -55,8 +60,104 @@ Singleton {
         shadow: "#6a8a94"
     })
 
+    // ---- wallpaper palette ---------------------------------------------------
+
+    // "#rrggbb" / "#aarrggbb" -> [r, g, b] in 0..1. Garbage reads as black.
+    function parseHex(value: string): var {
+        let h = String(value).replace("#", "");
+        if (h.length === 8)
+            h = h.slice(2);
+        const out = [0, 0, 0];
+        for (let i = 0; i < 3; i++) {
+            const v = parseInt(h.slice(i * 2, i * 2 + 2), 16);
+            out[i] = isNaN(v) ? 0 : v / 255;
+        }
+        return out;
+    }
+
+    function hex2(v: real): string {
+        const n = Math.max(0, Math.min(255, Math.round(v * 255)));
+        const s = n.toString(16);
+        return s.length < 2 ? "0" + s : s;
+    }
+
+    // Mixes `b` into `a` by t (0..1), both hex strings.
+    function blend(a: string, b: string, t: real): string {
+        const x = root.parseHex(a);
+        const y = root.parseHex(b);
+        return "#" + root.hex2(x[0] + (y[0] - x[0]) * t)
+            + root.hex2(x[1] + (y[1] - x[1]) * t)
+            + root.hex2(x[2] + (y[2] - x[2]) * t);
+    }
+
+    // Relative luminance of a hex color, 0..1.
+    function luma(value: string): real {
+        const c = root.parseHex(value);
+        const ch = (v) => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        return 0.2126 * ch(c[0]) + 0.7152 * ch(c[1]) + 0.0722 * ch(c[2]);
+    }
+
+    // Keeps a palette role only while it stays legible on `against` (M3
+    // containers are pale in light schemes and deep in dark ones, so the same
+    // role is not always the readable pick). Falls back to the sibling role.
+    function readable(candidate: string, against: string, sibling: string): string {
+        const a = root.luma(candidate);
+        const b = root.luma(against);
+        const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        return ratio >= 3 ? candidate : sibling;
+    }
+
+    // Material 3 roles -> mew.aqua roles. One accent (primary) for anything
+    // you can act on, tertiary for the current selection and time, error for
+    // danger. Everything else is a neutral surface.
+    function buildPalette(fallback: var, m: var): var {
+        if (!m || m.primary === undefined || m.surface === undefined)
+            return fallback;
+        return {
+            deepest: m.surface_container_lowest,
+            bg: m.surface,
+            surface: m.surface_container,
+            raised: m.surface_container_high,
+            // outline_variant alone nearly vanishes on paper; lean it toward
+            // the text color so the 2px frames stay frames.
+            outline: root.blend(m.outline_variant, m.on_surface, 0.42),
+            ink: m.on_primary,                                  // text on accent fills
+            text: m.on_surface,
+            muted: m.on_surface_variant,
+            disabled: root.blend(m.on_surface_variant, m.surface, 0.45),
+            aqua: m.primary,
+            mint: m.secondary,
+            pink: root.readable(m.tertiary_container, m.surface_container_low, m.tertiary),
+            coral: m.error,
+            orange: root.blend(m.tertiary, m.error, 0.35),      // warn
+            lemon: m.tertiary,
+            lilac: m.secondary_container,
+            error: m.error,
+            shadow: m.surface_container_lowest
+        };
+    }
+
+    readonly property var night: root.buildPalette(root.fallbackNight, Matugen.dark)
+    readonly property var day: root.buildPalette(root.fallbackDay, Matugen.light)
+
     readonly property var p: root.mode === "day" ? root.day : root.night
     readonly property bool light: root.mode === "day"
+
+    // A new wallpaper means a new system palette too (niri, foot, GTK, bat,
+    // nvim, zed all derive from these tokens). Debounced: matugen writes the
+    // two files one after another.
+    Timer {
+        id: systemThemeSync
+
+        interval: 400
+        onTriggered: {
+            if (Settings.systemTheme)
+                SystemTheme.applyAll();
+        }
+    }
+
+    onNightChanged: systemThemeSync.restart()
+    onDayChanged: systemThemeSync.restart()
 
     // Semantic roles. UI code talks in these, sprites in raw palette values.
     // One accent (aqua) marks anything you can act on, signal (lemon) marks
@@ -66,6 +167,7 @@ Singleton {
     readonly property color raised: root.p.raised
     readonly property color line: root.p.outline
     readonly property color ink: root.p.ink
+    readonly property color scrim: root.p.deepest
     readonly property color text: root.p.text
     readonly property color muted: root.p.muted
     readonly property color disabled: root.p.disabled

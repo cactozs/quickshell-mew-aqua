@@ -56,6 +56,9 @@ Singleton {
         Quickshell.execDetached(args);
         root.current = path;
         Settings.wallpaperPath = path;
+        // The shell owns the wallpaper (per-output, its own transition), so
+        // matugen only regenerates the palette — see services/Matugen.qml.
+        Matugen.applyImage(path);
     }
 
     function openPanel(): void {

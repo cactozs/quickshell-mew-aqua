@@ -22,6 +22,8 @@ qs -p ~/.config/quickshell
 - выбор обоев: сетка миниатюр из `~/Pictures/Wallpapers` (рекурсивно),
   картинка применяется через `awww`; можно перетащить файл из
   файлового менеджера прямо на рабочий стол;
+- цвета берутся из обоев через [matugen](https://github.com/InioX/matugen)
+  (см. «Цвета» ниже);
 - темы `night` / `day` (`state/settings.json`).
 
 ## Управление
@@ -47,6 +49,47 @@ qs ipc call settings toggle
 qs ipc call wallpaper toggle
 qs ipc call wallpaper set /path/to/image.jpg
 qs ipc call lock lock
+```
+
+## Цвета
+
+Палитра не задана в коде: её считает matugen из текущих обоев, и оболочка
+следит за файлами — смена картинки перекрашивает всё без перезапуска.
+
+```
+обои -> matugen image ... -c ~/.config/matugen/colors.toml
+     -> ~/.config/quickshell/style/Colors.json        (тёмная палитра)
+     -> matugen -m light image ... -c ~/.config/matugen/light.toml
+     -> ~/.config/quickshell/style/ColorsLight.json   (дневная палитра)
+```
+
+- `services/Matugen.qml` — два `FileView` с `watchChanges`, два прохода
+  matugen (`applyImage`, `sync`);
+- `theme/Theme.qml` — маппинг ролей Material 3 на токены оболочки:
+  `primary → accent`, `tertiary → signal`, `error → alert`,
+  `tertiary_container → dot` (если контраст на поверхности достаточный),
+  `surface* → deepest/bg/surface/raised`, `on_surface → text`;
+- `services/SystemTheme.qml` (niri, foot, GTK, bat, nvim, zed) и
+  `theme/Theme.qml` берут одну и ту же палитру, поэтому всё меняется вместе;
+- спрайты (кот, рыбы) остаются со своими цветами — это персонажи, а не хром.
+
+Если файлов ещё нет (свежий клон) или JSON битый, работают запасные
+палитры `fallbackNight` / `fallbackDay` из `theme/Theme.qml`, а на старте
+`Matugen.sync()` пересоздаёт файлы из текущих обоев.
+
+Требуется matugen и два конфига:
+
+- `~/.config/matugen/colors.toml` — цвета без `[config.wallpaper]`, чтобы
+  оболочка сама ставила обои (per-output и свой переход);
+- `~/.config/matugen/light.toml` — дневной проход.
+
+Оба указывают на шаблон `templates/quickshell.json` (все 32 роли M3,
+`SchemeContent`) и пишут в `~/.config/quickshell/style/`.
+
+```sh
+# пересчитать палитру вручную
+matugen image ~/Pictures/Wallpapers/foo.png -c ~/.config/matugen/colors.toml
+matugen -m light image ~/Pictures/Wallpapers/foo.png -c ~/.config/matugen/light.toml
 ```
 
 ## Дизайн-правила
@@ -80,8 +123,11 @@ components/       пиксельные примитивы: PixelPanel, Rule, Pan
 modules/bar/      нижняя панель
 modules/<panel>/  лаунчер, быстрые настройки, календарь, уведомления,
                   питание, настройки, OSD, лок, обои
-services/         niri, звук, яркость, батарея, сеть, настройки, IPC
-theme/            Theme.qml: палитры, семантические роли, шкалы, шрифты
+services/         niri, звук, яркость, батарея, сеть, настройки, IPC,
+                  Matugen (палитра из обоев), Wallpaper, SystemTheme
+theme/            Theme.qml: палитры (matugen + запасные), семантические
+                  роли, шкалы, шрифты
+style/            Colors.json / ColorsLight.json от matugen (в git не попадает)
 state/            настройки и данные (в git не попадает)
 ```
 

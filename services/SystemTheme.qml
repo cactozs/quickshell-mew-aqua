@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import "../theme"
 
 // Generates and applies a mew.aqua system palette. The mode is independent
 // from the shell theme (Settings.systemThemeMode). Generated files are backed
@@ -12,45 +13,30 @@ Singleton {
     id: root
 
     readonly property bool dark: Settings.systemThemeMode !== "day"
-    readonly property var c: root.dark ? root.night : root.day
 
-    readonly property var night: ({
-        bg: "#10243a",
-        bgDeep: "#0b1a2b",
-        surface: "#17324d",
-        raised: "#1f4263",
-        overlay: "#20435f",
-        text: "#e6f5ff",
-        muted: "#8fb3c8",
-        disabled: "#51708a",
-        border: "#2f6a8f",
-        accent: "#3fd0d4",
-        accentAlt: "#ff8fb8",
-        good: "#7ff0c8",
-        warn: "#ffa63d",
-        bad: "#ff5f6d",
-        purple: "#9b8cff",
-        yellow: "#ffe27a"
-    })
+    // The system palette is the shell palette (which follows the wallpaper
+    // through matugen), only with the names the templates below expect.
+    readonly property var c: root.dark ? root.map(Theme.night) : root.map(Theme.day)
 
-    readonly property var day: ({
-        bg: "#e4f6f3",
-        bgDeep: "#c9e8e4",
-        surface: "#fdf5e4",
-        raised: "#fffaf0",
-        overlay: "#f2ead8",
-        text: "#1d3347",
-        muted: "#5a7a90",
-        disabled: "#8aa6b5",
-        border: "#2b4a63",
-        accent: "#2ba8c4",
-        accentAlt: "#ff6fa5",
-        good: "#4fc9a8",
-        warn: "#f29a2e",
-        bad: "#d94a58",
-        purple: "#7b6fe0",
-        yellow: "#e7b93f"
-    })
+    function map(tokens: var): var {
+        return {
+            bg: tokens.bg,
+            bgDeep: tokens.deepest,
+            surface: tokens.surface,
+            raised: tokens.raised,
+            text: tokens.text,
+            muted: tokens.muted,
+            disabled: tokens.disabled,
+            border: tokens.outline,
+            accent: tokens.aqua,
+            accentAlt: tokens.pink,
+            good: tokens.mint,
+            warn: tokens.orange,
+            bad: tokens.error,
+            purple: tokens.lilac,
+            yellow: tokens.lemon
+        };
+    }
 
     function hex(color: string): string {
         return String(color).replace("#", "");
