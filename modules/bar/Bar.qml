@@ -69,7 +69,7 @@ PanelWindow {
 
             BarButton {
                 anchors.verticalCenter: parent.verticalCenter
-                icon: "paw"
+                icon: "tank"
                 active: Panels.launcherShown && Panels.launcherScreen === root.screenName
                 onClicked: Panels.toggleLauncher(root.screenName)
             }
