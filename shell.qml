@@ -2,6 +2,7 @@ import Quickshell
 import QtQuick
 import "modules/bar"
 import "modules/calendar"
+import "modules/clipboard"
 import "modules/launcher"
 import "modules/lock"
 import "modules/notifs"
@@ -54,6 +55,12 @@ ShellRoot {
         model: Quickshell.screens
 
         NotifCenter {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        ClipboardPanel {}
     }
 
     Variants {

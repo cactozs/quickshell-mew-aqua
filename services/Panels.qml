@@ -14,6 +14,7 @@ Singleton {
     property string launcherScreen: ""
     property string quickSettingsScreen: ""
     property string notificationsScreen: ""
+    property string clipboardScreen: ""
     property string calendarScreen: ""
     property string powerMenuScreen: ""
     property string settingsScreen: ""
@@ -22,6 +23,7 @@ Singleton {
     readonly property bool launcherShown: root.launcherScreen !== ""
     readonly property bool quickSettingsShown: root.quickSettingsScreen !== ""
     readonly property bool notificationsShown: root.notificationsScreen !== ""
+    readonly property bool clipboardShown: root.clipboardScreen !== ""
     readonly property bool calendarShown: root.calendarScreen !== ""
     readonly property bool powerMenuShown: root.powerMenuScreen !== ""
     readonly property bool settingsShown: root.settingsScreen !== ""
@@ -31,6 +33,7 @@ Singleton {
         root.launcherScreen = "";
         root.quickSettingsScreen = "";
         root.notificationsScreen = "";
+        root.clipboardScreen = "";
         root.calendarScreen = "";
         root.powerMenuScreen = "";
         root.settingsScreen = "";
@@ -53,6 +56,12 @@ Singleton {
         const next = root.notificationsScreen === screen ? "" : screen;
         root.closeAll();
         root.notificationsScreen = next;
+    }
+
+    function toggleClipboard(screen: string): void {
+        const next = root.clipboardScreen === screen ? "" : screen;
+        root.closeAll();
+        root.clipboardScreen = next;
     }
 
     function toggleCalendar(screen: string): void {
@@ -110,6 +119,15 @@ Singleton {
         function toggleOn(screen: string): void { root.toggleNotifications(screen); }
         function toggle(): void { root.toggleNotifications(Niri.focusedOutput); }
         function close(): void { root.notificationsScreen = ""; }
+    }
+
+    IpcHandler {
+        target: "clipboard"
+
+        function toggleOn(screen: string): void { root.toggleClipboard(screen); }
+        function toggle(): void { root.toggleClipboard(Niri.focusedOutput); }
+        function close(): void { root.clipboardScreen = ""; }
+        function wipe(): void { Clipboard.wipe(); }
     }
 
     IpcHandler {
