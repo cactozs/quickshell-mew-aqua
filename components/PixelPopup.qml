@@ -15,6 +15,10 @@ PanelWindow {
     property int panelHeight: 480
     property string panelNamespace: "quickshell:mew-popup"
     property bool takeKeyboardFocus: true
+    // Where the plate sits horizontally: centered (clock, launcher) or under
+    // the bar button that opened it (quick settings).
+    property string anchorSide: "center"          // center | left | right
+    property int edgeMargin: Theme.barPadding
 
     default property alias content: body.data
 
@@ -49,9 +53,13 @@ PanelWindow {
     Item {
         id: surface
 
-        anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Theme.barHeight + Theme.s2
+        x: root.anchorSide === "left" ? root.edgeMargin
+            : root.anchorSide === "right"
+                ? Math.max(root.edgeMargin,
+                    root.modelData.width - root.panelWidth - root.edgeMargin)
+                : Math.round((root.modelData.width - root.panelWidth) / 2)
         width: root.panelWidth
         height: root.panelHeight
 

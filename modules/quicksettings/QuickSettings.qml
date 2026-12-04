@@ -11,6 +11,8 @@ PixelPopup {
     panelWidth: 400
     panelHeight: 360
     panelNamespace: "quickshell:mew-quicksettings"
+    // Opens under the gear, not in the middle of the screen.
+    anchorSide: "right"
     onCloseRequested: Panels.closeAll()
 
     function toggleTheme(): void {
