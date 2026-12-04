@@ -10,8 +10,25 @@ import QtQuick
 Singleton {
     id: root
 
-    readonly property var devices: Networking.devices.values ?? []
-    readonly property var connectedDevice: root.devices.find(device => device.connected) ?? null
+    readonly property var devices: {
+        const values = Networking.devices?.values;
+        if (!values)
+            return [];
+        if (Array.isArray(values))
+            return values;
+        const out = [];
+        const count = values.length ?? values.count ?? 0;
+        for (let i = 0; i < count; i++)
+            out.push(values[i]);
+        return out;
+    }
+    readonly property var connectedDevice: {
+        for (const device of root.devices) {
+            if (device && device.connected)
+                return device;
+        }
+        return null;
+    }
     readonly property bool online: root.connectedDevice !== null
     readonly property bool wifiEnabled: Networking.wifiEnabled
 
