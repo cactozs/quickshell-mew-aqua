@@ -47,6 +47,9 @@ jobs:
     name: qmllint (qt6 + quickshell)
     runs-on: ubuntu-latest
     container: archlinux:latest
+    env:
+      # qt6-declarative installs qmllint into /usr/lib/qt6/bin, not /usr/bin.
+      PATH: /usr/lib/qt6/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     steps:
       - name: Install Qt6 and Quickshell
         run: |
@@ -59,9 +62,16 @@ jobs:
 
       - uses: actions/checkout@v4
 
+      # Container jobs run as a different user than the runner that wrote the
+      # checkout, so git refuses to touch the repo without this.
+      - name: Trust the workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
       - name: qmllint every QML file
         run: |
           set -euo pipefail
-          # Exits non-zero on syntax errors; warnings are reported, not fatal.
-          qmllint $(git ls-files '*.qml')
-          echo "ok: all $(git ls-files '*.qml' | wc -l) QML files parse"
+          files=$(git ls-files '*.qml')
+          # Syntax errors fail the step; warnings are summarised, not fatal.
+          qmllint $files 2>&1 | tee /tmp/qmllint.log
+          echo "ok: all $(wc -w <<< "$files") QML files parse"
+          echo "warnings: $(grep -c '^Warning:' /tmp/qmllint.log || true)"
