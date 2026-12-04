@@ -2,66 +2,53 @@ import QtQuick
 import "../../components"
 import "../../theme"
 
-// A tiny 72x34 tank in the bar: water line, seaweed, one fish, three bubbles.
+// A 56x24 tank in the bar: 2px water line, two weed stalks, one fish.
+// Bubbles stay inside the glass.
 Item {
     id: root
 
     property bool swimmingRight: true
     property string variant: "gold"
 
-    implicitWidth: 72
-    implicitHeight: 34
+    implicitWidth: 56
+    implicitHeight: Theme.control
     clip: true
 
-    PixelPanel {
+    Rectangle {
         anchors.fill: parent
-        notch: 4
-        borderWidth: 2
-        padding: 0
-        showShadow: false
-        showHighlight: false
-        fillColor: Theme.p.deepest
-        borderColor: Theme.alpha(Theme.p.aqua, 0.55)
+        color: Theme.canvas
+        border.width: Theme.border
+        border.color: Theme.line
     }
 
-    WaterLine {
+    Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
-        y: 4
-        height: 6
-        opacity: 0.75
+        anchors.top: parent.top
+        anchors.margins: Theme.border
+        height: Theme.border
+        color: Theme.alpha(Theme.accent, 0.45)
     }
 
     Rectangle {
         x: 6
-        y: 20
+        y: 12
         width: 2
-        height: 10
-        color: Theme.p.mint
-        opacity: 0.55
+        height: 8
+        color: Theme.alpha(Theme.cool, 0.5)
     }
 
     Rectangle {
         x: 4
-        y: 22
+        y: 14
         width: 2
         height: 4
-        color: Theme.p.mint
-        opacity: 0.45
-    }
-
-    Rectangle {
-        x: 8
-        y: 24
-        width: 2
-        height: 4
-        color: Theme.p.mint
-        opacity: 0.45
+        color: Theme.alpha(Theme.cool, 0.35)
     }
 
     FishSprite {
-        x: root.swimmingRight ? 44 : 10
-        y: 16
+        x: root.swimmingRight ? 34 : 8
+        y: 8
         pixelSize: 2
         variant: root.variant
         flip: root.swimmingRight
@@ -84,9 +71,8 @@ Item {
 
     Repeater {
         model: [
-            { x: 56, delay: 0 },
-            { x: 61, delay: 700 },
-            { x: 53, delay: 1400 }
+            { x: 44, delay: 0 },
+            { x: 48, delay: 900 }
         ]
 
         Rectangle {
@@ -97,8 +83,8 @@ Item {
             width: 2
             height: 2
             x: modelData.x
-            y: 24
-            color: Theme.p.mint
+            y: 16
+            color: Theme.alpha(Theme.cool, 0.7)
             opacity: 0
 
             SequentialAnimation on y {
@@ -106,11 +92,11 @@ Item {
                 running: Theme.motion
 
                 PauseAnimation { duration: bubble.modelData.delay }
-                NumberAnimation { from: 24; to: 10; duration: 1400 }
+                NumberAnimation { from: 16; to: 6; duration: 1600 }
                 PropertyAction {
                     target: bubble
                     property: "y"
-                    value: 24
+                    value: 16
                 }
             }
 
@@ -120,8 +106,8 @@ Item {
 
                 PauseAnimation { duration: bubble.modelData.delay }
                 NumberAnimation { from: 0; to: 0.8; duration: 240 }
-                PauseAnimation { duration: 760 }
-                NumberAnimation { from: 0.8; to: 0; duration: 400 }
+                PauseAnimation { duration: 900 }
+                NumberAnimation { from: 0.8; to: 0; duration: 420 }
             }
         }
     }

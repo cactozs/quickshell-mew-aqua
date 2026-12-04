@@ -3,9 +3,8 @@ import Quickshell
 import Quickshell.Wayland
 import "../theme"
 
-// Shared floating panel: bottom-centered above the bar, hard shadow, stepped
-// corners, Esc to close. Content goes into the default property (the padded
-// body item).
+// Floating panel above the bar: one plate, one 2px shadow, stepped corners,
+// Esc to close. No textures over the content.
 PanelWindow {
     id: root
 
@@ -33,6 +32,8 @@ PanelWindow {
         right: true
     }
 
+    implicitWidth: root.modelData.width
+    implicitHeight: root.modelData.height
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: root.panelNamespace
@@ -48,8 +49,9 @@ PanelWindow {
     Item {
         id: surface
 
-        x: Math.round((parent.width - width) / 2)
-        y: parent.height - height - Theme.barHeight - 10
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Theme.barHeight + Theme.s2
         width: root.panelWidth
         height: root.panelHeight
 
@@ -60,30 +62,20 @@ PanelWindow {
 
         PixelPanel {
             anchors.fill: parent
-            notch: 4
-            borderWidth: 2
-            padding: 0
-            fillColor: Theme.p.surface
-            borderColor: Theme.p.aqua
-            highlightColor: Qt.lighter(Theme.p.surface, 1.18)
-            shadeColor: Qt.darker(Theme.p.surface, 1.24)
-            shadowColor: Theme.p.shadow
-            shadowOpacity: 0.65
-            shadowOffsetX: 4
-            shadowOffsetY: 4
-        }
-
-        WaterTexture {
-            anchors.fill: parent
-            anchors.margins: 2
-            strength: Theme.light ? 0.03 : 0.045
+            notch: Theme.notch
+            borderWidth: Theme.border
+            fillColor: Theme.plate
+            borderColor: Theme.line
+            showShadow: true
+            shadowColor: Theme.shadow
+            shadowOffset: Theme.border
         }
 
         Item {
             id: body
 
             anchors.fill: parent
-            anchors.margins: 14
+            anchors.margins: Theme.s3
         }
 
         Item {
@@ -91,24 +83,5 @@ PanelWindow {
             focus: root.open
             Keys.onEscapePressed: root.closeRequested()
         }
-    }
-
-    Connections {
-        target: root
-
-        function onOpenChanged(): void {
-            if (root.open)
-                rise.restart();
-        }
-    }
-
-    SequentialAnimation {
-        id: rise
-
-        PropertyAction { target: surface; property: "y"; value: 16 }
-        PauseAnimation { duration: 45 }
-        PropertyAction { target: surface; property: "y"; value: 12 }
-        PauseAnimation { duration: 45 }
-        PropertyAction { target: surface; property: "y"; value: 8 }
     }
 }

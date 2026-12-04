@@ -90,7 +90,7 @@ Singleton {
                 currentIdx: idx
             };
             if (changed && root.keyboardLayouts.names.length > 0)
-                Osd.show("layout", -1, root.currentLayout.toUpperCase());
+                Osd.show("layout", -1, root.currentLayout);
         }
     }
 

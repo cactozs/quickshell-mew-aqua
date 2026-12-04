@@ -1,9 +1,11 @@
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
+import "../../components"
 import "../../services"
 import "../../theme"
 
+// Bottom-right toasts built from the same row as the notification center.
 PanelWindow {
     id: root
 
@@ -20,7 +22,7 @@ PanelWindow {
     margins.top: 10
     margins.right: 10
 
-    implicitWidth: 360
+    implicitWidth: 348
     implicitHeight: Math.max(1, cards.implicitHeight + 8)
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
@@ -33,16 +35,42 @@ PanelWindow {
         id: cards
 
         width: 340
-        x: 10
+        x: 4
         y: 4
-        spacing: 8
+        spacing: Theme.s2
 
         Repeater {
             model: Notifs.popups
 
-            NotifCard {
+            Item {
                 required property var modelData
-                modelData: modelData
+
+                width: cards.width
+                height: rowItem.implicitHeight + Theme.border * 2
+
+                PixelPanel {
+                    id: card
+
+                    anchors.fill: parent
+                    notch: Theme.notch
+                    borderWidth: Theme.border
+                    padding: Theme.border
+                    fillColor: Theme.plate
+                    borderColor: modelData.critical ? Theme.alert : Theme.line
+                    showShadow: true
+                    shadowColor: Theme.shadow
+                    shadowOffset: Theme.border
+
+                    NotifRow {
+                        id: rowItem
+
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        notification: modelData
+                        onDismissed: Notifs.dismiss(modelData)
+                    }
+                }
             }
         }
     }

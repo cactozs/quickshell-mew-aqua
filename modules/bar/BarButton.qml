@@ -2,8 +2,8 @@ import QtQuick
 import "../../components"
 import "../../theme"
 
-// 28x28 pixel button used for the launcher, bell and gear. Hover lifts the
-// button by one logical pixel; press pushes the icon in by one.
+// Bare 24px bar control: icon only, hover is a fill step, active is a 2px
+// signal underline. No frame.
 Item {
     id: root
 
@@ -13,33 +13,31 @@ Item {
     property bool active: false
     property bool hovered: false
     property bool pressed: false
-    property color tint: active ? Theme.p.pink : Theme.p.text
-    property color accent: active ? Theme.p.lemon : Theme.p.aqua
+    property color tint: Theme.text
 
-    implicitWidth: 28
-    implicitHeight: 28
-    y: root.hovered && !root.pressed ? -2 : 0
+    implicitWidth: Theme.control
+    implicitHeight: Theme.control
 
-    PixelPanel {
+    Rectangle {
         anchors.fill: parent
-        notch: 4
-        borderWidth: 2
-        padding: 0
-        showShadow: false
-        showHighlight: !root.pressed
-        fillColor: root.active ? Theme.p.raised : Theme.p.surface
-        borderColor: root.active ? Theme.p.pink
-            : root.hovered ? Theme.p.aqua
-            : Theme.p.outline
+        color: root.hovered || root.active ? Theme.raised : "transparent"
+    }
+
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: Theme.border
+        color: Theme.signal
+        visible: root.active
     }
 
     PixelIcon {
         anchors.centerIn: parent
         y: root.pressed ? 1 : 0
         name: root.icon
-        color: root.tint
-        accent: root.accent
-        dark: Theme.p.ink
+        color: root.active ? Theme.signal : root.tint
+        accent: Theme.accent
         pixelSize: 2
     }
 

@@ -138,204 +138,203 @@ PixelPopup {
         onTriggered: search.forceFocus()
     }
 
-    Column {
-        anchors.fill: parent
-        spacing: 10
+    PanelTitle {
+        id: header
 
-        Row {
-            width: parent.width
-            spacing: 10
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        title: "запуск"
+        meta: root.results.length + "/" + root.allEntries.length
+    }
 
-            PixelIcon {
-                anchors.verticalCenter: parent.verticalCenter
-                name: "paw"
-                color: Theme.p.pink
-                accent: Theme.p.aqua
-                pixelSize: 2
-            }
+    PixelInput {
+        id: search
 
-            PixelText {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "лаунчер"
-                family: Theme.displayFont
-                pixelSize: Theme.textLarge
-                color: Theme.p.text
-            }
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: header.bottom
+        anchors.topMargin: Theme.s3
+        placeholder: "найти приложение..."
 
-            Item {
-                width: 1
-                height: 1
-            }
+        onTextChanged: {
+            root.query = text;
+            root.currentIndex = 0;
         }
 
-        PixelInput {
-            id: search
+        onAccepted: root.activate(root.currentIndex)
+        onUpPressed: root.moveFocus(-1)
+        onDownPressed: root.moveFocus(1)
+        onEscapePressed: Panels.closeAll()
+    }
 
-            width: parent.width
-            placeholder: "найти приложение..."
-            accent: Theme.p.pink
+    Item {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: search.bottom
+        anchors.topMargin: Theme.s2
+        anchors.bottom: footer.top
+        anchors.bottomMargin: Theme.s2
 
-            onTextChanged: {
-                root.query = text;
-                root.currentIndex = 0;
-            }
+        ListView {
+            id: list
 
-            onAccepted: root.activate(root.currentIndex)
-            onUpPressed: root.moveFocus(-1)
-            onDownPressed: root.moveFocus(1)
-            onEscapePressed: Panels.closeAll()
-        }
+            anchors.fill: parent
+            clip: true
+            currentIndex: root.currentIndex
+            model: root.results
+            boundsBehavior: Flickable.StopAtBounds
 
-        Item {
-            width: parent.width
-            height: parent.height - 100
+            delegate: Item {
+                id: row
 
-            PixelPanel {
-                anchors.fill: parent
-                notch: 4
-                borderWidth: 2
-                padding: 0
-                showShadow: false
-                showHighlight: false
-                fillColor: Theme.p.deepest
-                borderColor: Theme.p.outline
-            }
+                required property var modelData
+                required property int index
 
-            ListView {
-                id: list
+                readonly property bool selected: index === root.currentIndex
+                property bool hovered: false
 
-                anchors.fill: parent
-                anchors.margins: 6
-                clip: true
-                spacing: 4
-                currentIndex: root.currentIndex
-                model: root.results
-                boundsBehavior: Flickable.StopAtBounds
+                width: list.width
+                height: Theme.listRow
 
-                delegate: Item {
-                    id: row
+                Rectangle {
+                    anchors.fill: parent
+                    color: row.selected || row.hovered ? Theme.raised : "transparent"
+                }
 
-                    required property var modelData
-                    required property int index
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    width: Theme.border
+                    color: Theme.accent
+                    visible: row.selected
+                }
 
-                    readonly property bool selected: index === root.currentIndex
-                    property bool hovered: false
+                Item {
+                    id: iconBox
 
-                    width: list.width
-                    height: 48
+                    anchors.left: parent.left
+                    anchors.leftMargin: Theme.s2
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 20
+                    height: 20
 
-                    Rectangle {
-                        anchors.fill: parent
-                        color: row.selected ? Theme.alpha(Theme.p.pink, 0.18)
-                            : row.hovered ? Theme.alpha(Theme.p.aqua, 0.1)
-                            : "transparent"
-                        border.width: row.selected ? 2 : 0
-                        border.color: row.selected ? Theme.p.pink : "transparent"
+                    Image {
+                        anchors.centerIn: parent
+                        source: Quickshell.iconPath(row.modelData.icon ?? "", true)
+                        width: 20
+                        height: 20
+                        sourceSize.width: 20
+                        sourceSize.height: 20
+                        smooth: !Settings.pixelIcons
+                        mipmap: false
+                        antialiasing: false
+                        fillMode: Image.PreserveAspectFit
+                        visible: (row.modelData.icon ?? "") !== ""
+                        cache: true
                     }
 
-                    Row {
-                        anchors.fill: parent
-                        anchors.leftMargin: 10
-                        anchors.rightMargin: 10
-                        spacing: 10
-
-                        Item {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 28
-                            height: 28
-
-                            Image {
-                                anchors.centerIn: parent
-                                source: Quickshell.iconPath(row.modelData.icon ?? "", true)
-                                width: 24
-                                height: 24
-                                sourceSize.width: 24
-                                sourceSize.height: 24
-                                smooth: !Settings.pixelIcons
-                                mipmap: false
-                                antialiasing: false
-                                fillMode: Image.PreserveAspectFit
-                                visible: (row.modelData.icon ?? "") !== ""
-                                cache: true
-                            }
-
-                            PixelIcon {
-                                anchors.centerIn: parent
-                                visible: (row.modelData.icon ?? "") === ""
-                                name: "fish"
-                                color: Theme.p.aqua
-                                accent: Theme.p.pink
-                                pixelSize: 2
-                            }
-                        }
-
-                        Column {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - 90
-                            spacing: 2
-
-                            PixelText {
-                                width: parent.width
-                                text: row.modelData.name ?? ""
-                                pixelSize: 12
-                                bold: row.selected
-                                color: row.selected ? Theme.p.text : Theme.p.text
-                                elide: Text.ElideRight
-                            }
-
-                            PixelText {
-                                width: parent.width
-                                visible: (row.modelData.genericName ?? "") !== ""
-                                    || (row.modelData.comment ?? "") !== ""
-                                text: row.modelData.genericName || row.modelData.comment || ""
-                                pixelSize: 10
-                                color: Theme.p.muted
-                                elide: Text.ElideRight
-                            }
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        onEntered: {
-                            row.hovered = true;
-                            root.currentIndex = row.index;
-                        }
-                        onExited: row.hovered = false
-                        onClicked: root.activate(row.index)
+                    PixelIcon {
+                        anchors.centerIn: parent
+                        visible: (row.modelData.icon ?? "") === ""
+                        name: "fish"
+                        color: Theme.accent
+                        accent: Theme.dot
+                        pixelSize: 2
                     }
                 }
 
-                PixelText {
-                    anchors.centerIn: parent
-                    visible: root.results.length === 0
-                    text: "mew? ничего не нашлось"
-                    pixelSize: 14
-                    color: Theme.p.muted
+                Column {
+                    anchors.left: iconBox.right
+                    anchors.leftMargin: Theme.s2
+                    anchors.right: parent.right
+                    anchors.rightMargin: Theme.s2
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 2
+
+                    PixelText {
+                        width: parent.width
+                        text: row.modelData.name ?? ""
+                        pixelSize: Theme.body
+                        bold: row.selected
+                        color: Theme.text
+                        elide: Text.ElideRight
+                    }
+
+                    PixelText {
+                        width: parent.width
+                        visible: (row.modelData.genericName ?? "") !== ""
+                            || (row.modelData.comment ?? "") !== ""
+                        text: row.modelData.genericName || row.modelData.comment || ""
+                        pixelSize: Theme.micro
+                        color: Theme.muted
+                        elide: Text.ElideRight
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onEntered: {
+                        row.hovered = true;
+                        root.currentIndex = row.index;
+                    }
+                    onExited: row.hovered = false
+                    onClicked: root.activate(row.index)
                 }
             }
+
+            PixelText {
+                anchors.centerIn: parent
+                visible: root.results.length === 0
+                text: "ничего не найдено"
+                pixelSize: Theme.body
+                color: Theme.muted
+            }
+        }
+    }
+
+    Item {
+        id: footer
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: 16
+
+        PixelText {
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.results.length + "/" + root.allEntries.length
+            family: Theme.monoFont
+            pixelSize: Theme.micro
+            color: Theme.muted
         }
 
         Row {
-            width: parent.width
-            spacing: 8
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Theme.s1
+
+            KeyCap { text: "enter" }
 
             PixelText {
-                text: root.results.length + "/" + root.allEntries.length
-                pixelSize: 10
-                color: Theme.p.muted
+                anchors.verticalCenter: parent.verticalCenter
+                text: "открыть"
+                pixelSize: Theme.micro
+                color: Theme.muted
             }
 
-            Item {
-                width: parent.width - 200
-                height: 1
-            }
+            Item { width: Theme.s2; height: 1 }
+
+            KeyCap { text: "esc" }
 
             PixelText {
-                text: "enter открыть   esc закрыть"
-                pixelSize: 10
-                color: Theme.p.muted
+                anchors.verticalCenter: parent.verticalCenter
+                text: "закрыть"
+                pixelSize: Theme.micro
+                color: Theme.muted
             }
         }
     }

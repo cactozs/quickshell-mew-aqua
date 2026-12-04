@@ -1,32 +1,34 @@
 import QtQuick
 import "../theme"
 
-// Small text button: raised at rest, pressed in by one logical pixel.
+// Flat button: fill step on hover, underline on active, 1px press offset.
+// No frame: frames belong to containers.
 Item {
     id: root
 
-    property string text: "ok"
+    property string text: ""
+    property string icon: ""
     property bool active: false
     property bool hovered: false
     property bool pressed: false
 
     signal clicked()
 
-    implicitWidth: Math.max(56, label.implicitWidth + 20)
+    implicitWidth: root.icon !== "" ? 28 : Math.max(64, label.implicitWidth + 20)
     implicitHeight: 28
-    y: root.hovered && !root.pressed ? -2 : 0
 
-    PixelPanel {
+    Rectangle {
         anchors.fill: parent
-        notch: 4
-        borderWidth: 2
-        padding: 0
-        showShadow: false
-        showHighlight: !root.pressed
-        fillColor: root.active ? Theme.p.raised : Theme.p.surface
-        borderColor: root.active ? Theme.p.pink
-            : root.hovered ? Theme.p.aqua
-            : Theme.p.outline
+        color: root.hovered || root.active ? Theme.raised : "transparent"
+    }
+
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: Theme.border
+        color: Theme.signal
+        visible: root.active
     }
 
     PixelText {
@@ -34,11 +36,22 @@ Item {
 
         anchors.centerIn: parent
         y: root.pressed ? 1 : 0
+        visible: root.icon === ""
         text: root.text
-        pixelSize: 12
+        pixelSize: Theme.body
         bold: root.active
-        color: root.active ? (Theme.light ? Theme.p.ink : Theme.p.lemon) : Theme.p.text
+        color: Theme.text
         horizontalAlignment: Text.AlignHCenter
+    }
+
+    PixelIcon {
+        anchors.centerIn: parent
+        y: root.pressed ? 1 : 0
+        visible: root.icon !== ""
+        name: root.icon
+        color: root.active ? Theme.signal : Theme.text
+        accent: Theme.accent
+        pixelSize: 2
     }
 
     MouseArea {

@@ -3,35 +3,49 @@ import "../../components"
 import "../../services"
 import "../../theme"
 
+// Status readouts are bare. Only volume is a control, so only it grows a
+// hover fill. Numbers are mono, the rest is quiet.
 Row {
     id: root
 
-    spacing: 10
+    spacing: Theme.s3
 
     PixelIcon {
         anchors.verticalCenter: parent.verticalCenter
         name: "wifi"
-        color: Network.online ? Theme.p.aqua : Theme.p.disabled
-        accent: Network.online ? Theme.cool : Theme.p.disabled
-        highlight: Theme.cool
+        color: Network.online ? Theme.accent : Theme.disabled
+        accent: Network.online ? Theme.accent : Theme.disabled
+        pixelSize: 2
     }
 
     Item {
+        id: volume
+
         anchors.verticalCenter: parent.verticalCenter
-        width: 16
-        height: 16
+        width: Theme.control
+        height: Theme.control
+
+        property bool hovered: false
+
+        Rectangle {
+            anchors.fill: parent
+            color: volume.hovered ? Theme.raised : "transparent"
+        }
 
         PixelIcon {
             anchors.centerIn: parent
             name: "volume"
-            color: Audio.effectiveMuted ? Theme.p.disabled : Theme.cool
-            accent: Audio.effectiveMuted ? Theme.p.disabled : Theme.p.aqua
+            color: Audio.effectiveMuted ? Theme.disabled : Theme.text
+            accent: Audio.effectiveMuted ? Theme.disabled : Theme.accent
+            pixelSize: 2
         }
 
         MouseArea {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
+            onEntered: volume.hovered = true
+            onExited: volume.hovered = false
             onClicked: Audio.toggleMute()
             onWheel: wheel => {
                 Audio.setVolume(Audio.volume + (wheel.angleDelta.y > 0 ? 0.05 : -0.05));
@@ -41,35 +55,37 @@ Row {
 
     Row {
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 2
+        spacing: Theme.s1
         visible: Battery.present
 
         PixelIcon {
             anchors.verticalCenter: parent.verticalCenter
             name: "battery"
-            color: Battery.charging ? Theme.cool
-                : Battery.percent < 0.2 ? Theme.p.coral
-                : Theme.p.aqua
-            accent: Battery.charging ? Theme.cool : Theme.p.aqua
+            color: Battery.charging ? Theme.accent
+                : Battery.percent < 0.2 ? Theme.alert
+                : Theme.muted
+            accent: Battery.charging ? Theme.accent : Theme.muted
+            pixelSize: 2
         }
 
         PixelText {
             anchors.verticalCenter: parent.verticalCenter
             text: Math.round(Battery.percent * 100) + "%"
-            pixelSize: 10
-            color: Theme.p.muted
+            family: Theme.monoFont
+            pixelSize: Theme.micro
+            color: Theme.text
         }
     }
 
     Row {
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 6
+        spacing: Theme.s2
         visible: SystemStats.ready
 
         MiniMeter {
             anchors.verticalCenter: parent.verticalCenter
             value: SystemStats.cpu
-            color: Theme.p.aqua
+            color: Theme.accent
             icon: "cpu"
         }
 
@@ -84,8 +100,9 @@ Row {
     PixelText {
         anchors.verticalCenter: parent.verticalCenter
         visible: Niri.currentLayout !== ""
-        text: Niri.currentLayout.toUpperCase()
-        pixelSize: 10
-        color: Theme.p.muted
+        text: Niri.currentLayout
+        family: Theme.monoFont
+        pixelSize: Theme.micro
+        color: Theme.muted
     }
 }

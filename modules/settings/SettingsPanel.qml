@@ -7,13 +7,28 @@ PixelPopup {
     id: root
 
     open: Panels.settingsScreen === root.screenName
-    panelWidth: 460
-    panelHeight: 520
+    panelWidth: 440
+    panelHeight: 500
     panelNamespace: "quickshell:mew-settings"
     onCloseRequested: Panels.closeAll()
 
+    PanelTitle {
+        id: header
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        title: "настройки"
+    }
+
     Flickable {
-        anchors.fill: parent
+        id: view
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: header.bottom
+        anchors.bottom: parent.bottom
+        anchors.topMargin: Theme.s2
         contentWidth: width
         contentHeight: col.implicitHeight
         clip: true
@@ -22,118 +37,140 @@ PixelPopup {
         Column {
             id: col
 
-            width: parent.width
-            spacing: 10
+            width: view.width
+            spacing: 2
 
-            Row {
-                width: parent.width
-                spacing: 10
-
-                PixelIcon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    name: "gear"
-                    color: Theme.p.aqua
-                    accent: Theme.p.pink
-                    pixelSize: 2
-                }
-
-                PixelText {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "настройки"
-                    family: Theme.displayFont
-                    pixelSize: Theme.textLarge
-                    color: Theme.p.text
-                }
+            PixelText {
+                height: 24
+                text: "оболочка"
+                family: Theme.monoFont
+                pixelSize: Theme.micro
+                color: Theme.muted
+                verticalAlignment: Text.AlignBottom
             }
 
-            PixelText { text: "оболочка"; pixelSize: 10; color: Theme.p.muted }
-
-            PixelToggle {
-                width: parent.width
-                checked: Settings.themeMode === "day"
+            SettingRow {
+                width: col.width
                 label: "дневная тема"
-                detail: "переключает палитру оболочки"
+                checked: Settings.themeMode === "day"
                 onToggled: Settings.themeMode = Settings.themeMode === "day" ? "night" : "day"
             }
 
-            PixelToggle {
-                width: parent.width
-                checked: Settings.motion
+            SettingRow {
+                width: col.width
                 label: "анимации"
-                detail: "пузырьки, рыбы и дыхание кота"
+                checked: Settings.motion
                 onToggled: Settings.motion = !Settings.motion
             }
 
-            PixelToggle {
-                width: parent.width
-                checked: Settings.pixelIcons
+            SettingRow {
+                width: col.width
                 label: "пиксельные иконки"
-                detail: "строгое пиксельное масштабирование"
+                checked: Settings.pixelIcons
                 onToggled: Settings.pixelIcons = !Settings.pixelIcons
             }
 
-            PixelToggle {
-                width: parent.width
-                checked: Settings.dnd
+            SettingRow {
+                width: col.width
                 label: "не беспокоить"
-                detail: "скрывать всплывающие уведомления"
+                checked: Settings.dnd
                 onToggled: Settings.dnd = !Settings.dnd
             }
 
-            PixelToggle {
-                width: parent.width
-                checked: Settings.wallpaper
+            SettingRow {
+                width: col.width
                 label: "аквариумные обои"
-                detail: "живой фон (M4)"
+                checked: Settings.wallpaper
                 onToggled: Settings.wallpaper = !Settings.wallpaper
             }
 
-            PixelText { text: "системная тема"; pixelSize: 10; color: Theme.p.muted }
+            Rule {
+                width: col.width
+            }
 
-            PixelToggle {
-                width: parent.width
-                checked: Settings.systemTheme
+            PixelText {
+                height: 24
+                text: "системная тема"
+                family: Theme.monoFont
+                pixelSize: Theme.micro
+                color: Theme.muted
+                verticalAlignment: Text.AlignBottom
+            }
+
+            SettingRow {
+                width: col.width
                 label: "применять system theme"
-                detail: "gtk/qt/niri/foot/nvim/zed/fish/bat"
+                value: "gtk · qt · niri"
+                checked: Settings.systemTheme
                 onToggled: {
                     Settings.systemTheme = !Settings.systemTheme;
                     SystemTheme.applyAll();
                 }
             }
 
-            PixelToggle {
-                width: parent.width
-                checked: Settings.systemThemeMode === "day"
+            SettingRow {
+                width: col.width
                 label: "дневная system theme"
-                detail: "независимо от темы оболочки"
+                checked: Settings.systemThemeMode === "day"
                 onToggled: {
                     Settings.systemThemeMode = Settings.systemThemeMode === "day" ? "night" : "day";
                     SystemTheme.applyAll();
                 }
             }
 
-            PixelText { text: "блокировка"; pixelSize: 10; color: Theme.p.muted }
+            Rule {
+                width: col.width
+            }
 
-            PixelToggle {
-                width: parent.width
-                checked: Settings.lockEnabled
+            PixelText {
+                height: 24
+                text: "блокировка"
+                family: Theme.monoFont
+                pixelSize: Theme.micro
+                color: Theme.muted
+                verticalAlignment: Text.AlignBottom
+            }
+
+            SettingRow {
+                width: col.width
                 label: "блокировка экрана"
-                detail: "idle 5 мин, мониторы 7.5 мин"
+                checked: Settings.lockEnabled
                 onToggled: Settings.lockEnabled = !Settings.lockEnabled
             }
 
             PixelText {
-                width: parent.width
-                text: "lock timeout: " + Settings.lockTimeout + "с, monitor off: " + Settings.monitorOffTimeout + "с"
-                pixelSize: 10
-                color: Theme.p.muted
+                width: col.width
+                text: "лок " + Settings.lockTimeout + " с · экран гаснет "
+                    + Settings.monitorOffTimeout + " с"
+                family: Theme.monoFont
+                pixelSize: Theme.micro
+                color: Theme.muted
+            }
+
+            Item {
+                width: 1
+                height: Theme.s1
             }
 
             PixelButton {
-                width: parent.width
-                text: "применить system theme"
+                width: col.width
+                text: "обновить темы"
                 onClicked: SystemTheme.applyAll()
             }
         }
+    }
+
+    Rectangle {
+        id: scrollbar
+
+        anchors.right: parent.right
+        anchors.rightMargin: -Theme.s1
+        anchors.top: view.top
+        width: Theme.border
+        height: Math.max(24, view.height * (view.height / Math.max(view.height, view.contentHeight)))
+        y: view.contentY < 0 ? 0 : Math.min(view.height - height,
+            view.contentY / Math.max(1, view.contentHeight - view.height) * (view.height - height))
+        color: Theme.line
+        visible: view.contentHeight > view.height
     }
 }

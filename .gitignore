@@ -27,3 +27,6 @@ local.conf
 # OS junk
 .DS_Store
 Thumbs.db
+
+# unslop audit screenshots
+unslop/

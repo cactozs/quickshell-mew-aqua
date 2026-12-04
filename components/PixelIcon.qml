@@ -8,10 +8,10 @@ Item {
     id: root
 
     property string name: "fish"
-    property color color: Theme.p.text
-    property color accent: Theme.p.aqua
-    property color dark: Theme.p.ink
-    property color highlight: Theme.p.mint
+    property color color: Theme.text
+    property color accent: Theme.accent
+    property color dark: Theme.ink
+    property color highlight: Theme.cool
     property int pixelSize: 2
 
     readonly property var icons: ({
@@ -224,6 +224,16 @@ Item {
             "....###.",
             "....##..",
             "....#..."
+        ],
+        lock: [
+            "..####..",
+            ".#....#.",
+            "########",
+            "########",
+            "####+###",
+            "########",
+            "########",
+            "........"
         ],
         drop: [
             "...#....",

@@ -3,6 +3,7 @@ import Quickshell
 import "../../components"
 import "../../theme"
 
+// Digits only: Silkscreen has no Cyrillic. Date sits in mono next to it.
 Item {
     id: root
 
@@ -20,37 +21,22 @@ Item {
         id: row
 
         anchors.centerIn: parent
-        spacing: 6
+        spacing: Theme.s2
 
         PixelText {
             anchors.verticalCenter: parent.verticalCenter
             text: Qt.formatDateTime(clock.date, "HH:mm")
             family: Theme.displayFont
-            pixelSize: Theme.textClock
+            pixelSize: Theme.clock
             color: Theme.clockColor
-            shadow: !Theme.light
-            shadowColor: Theme.p.ink
-            shadowOffset: 2
         }
 
-        Column {
+        PixelText {
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 0
-
-            PixelIcon {
-                anchors.horizontalCenter: parent.horizontalCenter
-                name: "calendar"
-                color: Theme.light ? Theme.p.text : Theme.p.lemon
-                accent: Theme.p.orange
-                pixelSize: 2
-            }
-
-            PixelText {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: Qt.formatDateTime(clock.date, "dd.MM")
-                pixelSize: Theme.textSmall
-                color: Theme.p.muted
-            }
+            text: Qt.formatDateTime(clock.date, "dd.MM")
+            family: Theme.monoFont
+            pixelSize: Theme.micro
+            color: Theme.muted
         }
     }
 

@@ -29,7 +29,7 @@ Singleton {
         if (on === root.capsOn)
             return;
         root.capsOn = on;
-        Osd.show("caps", -1, on ? "CAPS ON" : "CAPS OFF");
+        Osd.show("caps", -1, on ? "капс вкл" : "капс выкл");
     }
 
     Process {

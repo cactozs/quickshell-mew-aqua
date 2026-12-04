@@ -5,10 +5,11 @@ import Quickshell.Widgets
 import "../../components"
 import "../../theme"
 
+// Tray icons are bare 24px controls with a hover fill.
 Row {
     id: root
 
-    spacing: 4
+    spacing: Theme.s1
 
     QsMenuAnchor {
         id: menuAnchor
@@ -23,18 +24,12 @@ Row {
             required property SystemTrayItem modelData
             property bool hovered: false
 
-            width: 20
-            height: 20
+            width: Theme.control
+            height: Theme.control
 
-            PixelPanel {
+            Rectangle {
                 anchors.fill: parent
-                notch: 4
-                borderWidth: 2
-                padding: 0
-                showShadow: false
-                showHighlight: item.hovered
-                fillColor: Theme.p.surface
-                borderColor: item.hovered ? Theme.p.aqua : Theme.p.outline
+                color: item.hovered ? Theme.raised : "transparent"
             }
 
             IconImage {

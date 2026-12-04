@@ -4,13 +4,14 @@ import "../../components"
 import "../../services"
 import "../../theme"
 
+// Workspace numbers as flat 24px blocks. Active is a signal fill, occupied a
+// step up, empty stays water. Nothing has a border.
 Row {
     id: root
 
     property string screenName: ""
-    property int chipSize: 20
 
-    spacing: Theme.gap
+    spacing: Theme.s1
 
     Repeater {
         model: Niri.workspacesFor(root.screenName)
@@ -24,31 +25,25 @@ Row {
             readonly property bool occupied: modelData.active_window_id !== null
             property bool hovered: false
 
-            width: root.chipSize
-            height: root.chipSize
-            y: hovered && !active ? -2 : 0
+            width: Theme.control
+            height: Theme.control
 
-            PixelPanel {
+            Rectangle {
                 anchors.fill: parent
-                notch: 4
-                borderWidth: 2
-                padding: 0
-                showShadow: false
-                showHighlight: chip.active
-                fillColor: chip.active ? Theme.p.pink
-                    : chip.occupied ? Theme.p.raised
-                    : Theme.p.surface
-                borderColor: chip.active ? Theme.p.pink
-                    : chip.occupied ? Theme.p.aqua
-                    : Theme.p.outline
+                color: chip.active ? Theme.signal
+                    : chip.hovered || chip.occupied ? Theme.raised
+                    : "transparent"
             }
 
             PixelText {
                 anchors.centerIn: parent
                 text: String(chip.modelData.idx)
-                pixelSize: 10
+                family: Theme.monoFont
+                pixelSize: Theme.micro
                 bold: chip.active
-                color: chip.active ? Theme.p.ink : Theme.p.text
+                color: chip.active ? Theme.ink
+                    : chip.occupied ? Theme.text
+                    : Theme.muted
                 horizontalAlignment: Text.AlignHCenter
             }
 

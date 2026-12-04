@@ -6,9 +6,8 @@ import "../../services"
 import "../../theme"
 import "."
 
-// Full-width bottom bar, 44 logical pixels tall. The window is a little
-// taller than the plate so the cat can sit on its top edge; only the plate
-// takes input.
+// Full-width bottom bar, 44 logical pixels tall. One plate, a top rule, three
+// groups and the cat on the edge. Only the plate takes input.
 PanelWindow {
     id: root
 
@@ -26,6 +25,7 @@ PanelWindow {
         right: true
     }
 
+    implicitWidth: root.modelData.width
     implicitHeight: root.plateHeight + root.catOverhang
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: root.plateHeight
@@ -46,41 +46,26 @@ PanelWindow {
 
         height: root.plateHeight
 
-        PixelPanel {
+        Rectangle {
             anchors.fill: parent
-            notch: 4
-            notchBottom: false
-            borderWidth: 2
-            padding: 0
-            showShadow: false
-            showHighlight: false
-            fillColor: Theme.p.surface
-            borderColor: Theme.p.outline
+            color: Theme.plate
         }
 
-        WaterTexture {
-            anchors.fill: parent
-            anchors.margins: 2
-        }
-
-        // Water line along the top edge of the plate.
-        WaterLine {
+        Rectangle {
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.leftMargin: 2
-            anchors.rightMargin: 2
-            y: 2
-            height: 6
-            opacity: 0.6
+            anchors.top: parent.top
+            height: Theme.border
+            color: Theme.line
         }
 
         Row {
             id: leftCluster
 
             anchors.left: parent.left
-            anchors.leftMargin: 12
+            anchors.leftMargin: Theme.barPadding
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 10
+            spacing: Theme.s2
 
             BarButton {
                 anchors.verticalCenter: parent.verticalCenter
@@ -89,10 +74,15 @@ PanelWindow {
                 onClicked: Panels.toggleLauncher(root.screenName)
             }
 
+            Rule {
+                anchors.verticalCenter: parent.verticalCenter
+                vertical: true
+                implicitHeight: 20
+            }
+
             BarWorkspaces {
                 anchors.verticalCenter: parent.verticalCenter
                 screenName: root.screenName
-                chipSize: 20
                 visible: root.width > 720
             }
         }
@@ -106,9 +96,9 @@ PanelWindow {
             id: rightCluster
 
             anchors.right: parent.right
-            anchors.rightMargin: 12
+            anchors.rightMargin: Theme.barPadding
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 10
+            spacing: Theme.s2
 
             BarAquarium {
                 anchors.verticalCenter: parent.verticalCenter
@@ -117,8 +107,20 @@ PanelWindow {
                 variant: "gold"
             }
 
-            BarStatus {
+            Row {
                 anchors.verticalCenter: parent.verticalCenter
+                spacing: Theme.s3
+                visible: root.width > 860
+
+                BarStatus {
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+
+            Rule {
+                anchors.verticalCenter: parent.verticalCenter
+                vertical: true
+                implicitHeight: 20
                 visible: root.width > 860
             }
 
@@ -126,30 +128,24 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
             }
 
-            Item {
+            BarButton {
                 anchors.verticalCenter: parent.verticalCenter
-                width: 28
-                height: 28
+                icon: "bell"
 
-                BarButton {
-                    anchors.fill: parent
-                    icon: "bell"
-                    tint: Settings.dnd ? Theme.p.disabled : Theme.attention
-                    accent: Settings.dnd ? Theme.p.disabled : Theme.p.orange
-                    active: Panels.notificationsShown
-                        && Panels.notificationsScreen === root.screenName
-                    onClicked: Panels.toggleNotifications(root.screenName)
-                }
+                readonly property bool waiting: Notifs.unread > 0 && !Settings.dnd
+
+                active: Panels.notificationsShown
+                    && Panels.notificationsScreen === root.screenName
+                tint: Settings.dnd ? Theme.disabled : Theme.muted
+                onClicked: Panels.toggleNotifications(root.screenName)
 
                 Rectangle {
-                    visible: Notifs.unread > 0 && !Settings.dnd
                     anchors.right: parent.right
                     anchors.top: parent.top
-                    width: 8
-                    height: 8
-                    color: Theme.p.pink
-                    border.width: 2
-                    border.color: Theme.p.ink
+                    width: 4
+                    height: 4
+                    color: Theme.dot
+                    visible: parent.waiting
                 }
             }
 
@@ -162,7 +158,6 @@ PanelWindow {
             }
         }
 
-        // The cat lives above the plate's top edge, on the left corner.
         BarCat {
             x: 16
             y: -height + 2

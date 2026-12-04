@@ -8,8 +8,8 @@ PixelPopup {
     id: root
 
     open: Panels.quickSettingsScreen === root.screenName
-    panelWidth: 420
-    panelHeight: 470
+    panelWidth: 400
+    panelHeight: 360
     panelNamespace: "quickshell:mew-quicksettings"
     onCloseRequested: Panels.closeAll()
 
@@ -17,98 +17,62 @@ PixelPopup {
         Settings.themeMode = Settings.themeMode === "day" ? "night" : "day";
     }
 
+    readonly property var toggles: [
+        {
+            label: "wifi",
+            active: Network.wifiEnabled,
+            action: () => Network.setWifiEnabled(!Network.wifiEnabled)
+        },
+        {
+            label: "ночной свет",
+            active: NightLight.enabled,
+            action: () => NightLight.toggle()
+        },
+        {
+            label: "микрофон",
+            active: !Audio.micMuted,
+            action: () => Audio.toggleMicMute()
+        },
+        {
+            label: "не беспокоить",
+            active: Settings.dnd,
+            action: () => { Settings.dnd = !Settings.dnd; }
+        },
+        {
+            label: "дневная тема",
+            active: Settings.themeMode === "day",
+            action: () => root.toggleTheme()
+        },
+        {
+            label: "анимации",
+            active: Settings.motion,
+            action: () => { Settings.motion = !Settings.motion; }
+        }
+    ]
+
+    PanelTitle {
+        id: header
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        title: "быстрые настройки"
+    }
+
     Column {
-        anchors.fill: parent
-        spacing: 12
+        id: controls
 
-        Row {
-            width: parent.width
-            spacing: 10
-
-            PixelIcon {
-                anchors.verticalCenter: parent.verticalCenter
-                name: "gear"
-                color: Theme.p.aqua
-                accent: Theme.p.pink
-                pixelSize: 2
-            }
-
-            PixelText {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "быстрые настройки"
-                family: Theme.displayFont
-                pixelSize: Theme.textLarge
-                color: Theme.p.text
-            }
-        }
-
-        PixelPanel {
-            width: parent.width
-            height: 74
-            notch: 4
-            borderWidth: 2
-            padding: 10
-            showShadow: false
-            fillColor: Theme.p.deepest
-            borderColor: Theme.p.outline
-
-            Row {
-                anchors.fill: parent
-                spacing: 10
-
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 130
-                    spacing: 4
-
-                    PixelText {
-                        text: "mew.aqua"
-                        pixelSize: 12
-                        bold: true
-                        color: Theme.p.text
-                    }
-
-                    PixelText {
-                        text: Network.online ? "сеть на связи" : "сеть не найдена"
-                        pixelSize: 10
-                        color: Theme.p.muted
-                    }
-
-                    PixelText {
-                        text: "аккумулятор: " + (Battery.present
-                            ? Math.round(Battery.percent * 100) + "%"
-                            : "нет")
-                        pixelSize: 10
-                        color: Theme.p.muted
-                    }
-                }
-
-                PixelButton {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 52
-                    height: 28
-                    text: "пит"
-                    onClicked: {
-                        Panels.closeAll();
-                        Panels.togglePowerMenu(root.screenName);
-                    }
-                }
-
-                PixelButton {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 52
-                    height: 28
-                    text: "lock"
-                    onClicked: Quickshell.execDetached(["qs", "ipc", "call", "lock", "lock"])
-                }
-            }
-        }
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: header.bottom
+        anchors.topMargin: Theme.s2
+        spacing: Theme.s2
 
         PixelSlider {
             width: parent.width
             label: "громкость"
             icon: "volume"
-            color: Audio.effectiveMuted ? Theme.p.disabled : Theme.p.aqua
+            color: Audio.effectiveMuted ? Theme.disabled : Theme.accent
             value: Audio.volume
             onMoved: value => Audio.setVolume(value)
         }
@@ -118,155 +82,76 @@ PixelPopup {
             visible: Brightness.available
             label: "яркость"
             icon: "sun"
-            color: Theme.p.orange
+            color: Theme.signal
             value: Brightness.percent / 100
             onMoved: value => Brightness.setPercent(value * 100)
+        }
+
+        Rule {
+            width: parent.width
         }
 
         Grid {
             width: parent.width
             columns: 2
-            columnSpacing: 8
-            rowSpacing: 8
+            columnSpacing: Theme.s2
+            rowSpacing: Theme.s1
 
             Repeater {
-                model: [
-                    {
-                        label: "wifi",
-                        icon: "wifi",
-                        active: Network.wifiEnabled,
-                        detail: Network.online ? "вкл" : "выкл",
-                        action: () => Network.setWifiEnabled(!Network.wifiEnabled)
-                    },
-                    {
-                        label: "ночной свет",
-                        icon: "moon",
-                        active: NightLight.enabled,
-                        detail: NightLight.enabled ? "вкл" : "выкл",
-                        action: () => NightLight.toggle()
-                    },
-                    {
-                        label: "микрофон",
-                        icon: "mic",
-                        active: !Audio.micMuted,
-                        detail: Audio.micMuted ? "выкл" : "вкл",
-                        action: () => Audio.toggleMicMute()
-                    },
-                    {
-                        label: "не беспокоить",
-                        icon: "bell",
-                        active: Settings.dnd,
-                        detail: Settings.dnd ? "вкл" : "выкл",
-                        action: () => { Settings.dnd = !Settings.dnd; }
-                    },
-                    {
-                        label: "тема",
-                        icon: "sun",
-                        active: Settings.themeMode === "day",
-                        detail: Settings.themeMode === "day" ? "день" : "ночь",
-                        action: () => root.toggleTheme()
-                    },
-                    {
-                        label: "анимации",
-                        icon: "fish",
-                        active: Settings.motion,
-                        detail: Settings.motion ? "вкл" : "выкл",
-                        action: () => { Settings.motion = !Settings.motion; }
-                    }
-                ]
+                model: root.toggles
 
-                Item {
-                    id: tile
-
+                SettingRow {
                     required property var modelData
 
-                    width: Math.floor((parent.width - 8) / 2)
-                    height: 52
-                    property bool hovered: false
-
-                    PixelPanel {
-                        anchors.fill: parent
-                        notch: 4
-                        borderWidth: 2
-                        padding: 0
-                        showShadow: false
-                        showHighlight: tile.modelData.active
-                        fillColor: tile.modelData.active ? Theme.p.raised : Theme.p.deepest
-                        borderColor: tile.modelData.active ? Theme.p.aqua
-                            : tile.hovered ? Theme.p.outline
-                            : Theme.p.outline
-                    }
-
-                    Row {
-                        anchors.fill: parent
-                        anchors.leftMargin: 10
-                        anchors.rightMargin: 10
-                        spacing: 8
-
-                        PixelIcon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            name: tile.modelData.icon
-                            color: tile.modelData.active ? Theme.p.aqua : Theme.p.disabled
-                            accent: tile.modelData.active ? Theme.cool : Theme.p.disabled
-                            pixelSize: 2
-                        }
-
-                        Column {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - 34
-                            spacing: 2
-
-                            PixelText {
-                                width: parent.width
-                                text: tile.modelData.label
-                                pixelSize: 10
-                                bold: tile.modelData.active
-                                color: Theme.p.text
-                                elide: Text.ElideRight
-                            }
-
-                            PixelText {
-                                width: parent.width
-                                text: tile.modelData.detail
-                                pixelSize: 10
-                                color: Theme.p.muted
-                                elide: Text.ElideRight
-                            }
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onEntered: tile.hovered = true
-                        onExited: tile.hovered = false
-                        onClicked: tile.modelData.action()
-                    }
+                    width: Theme.cellWidth(controls.width, 2, Theme.s2)
+                    label: modelData.label
+                    checked: modelData.active
+                    onToggled: modelData.action()
                 }
             }
         }
 
-        Row {
+        Rule {
             width: parent.width
-            spacing: 8
+        }
+    }
 
-            PixelButton {
-                width: Math.floor((parent.width - 8) / 2)
-                text: "настройки"
-                onClicked: {
-                    Panels.closeAll();
-                    Panels.toggleSettings(root.screenName);
-                }
+    PixelText {
+        id: status
+
+        anchors.left: parent.left
+        anchors.bottom: footer.top
+        anchors.bottomMargin: Theme.s2
+        text: "mew.aqua · " + (Network.online ? "сеть" : "нет сети")
+            + (Battery.present ? " · " + Math.round(Battery.percent * 100) + "%" : "")
+        family: Theme.monoFont
+        pixelSize: Theme.micro
+        color: Theme.muted
+    }
+
+    Row {
+        id: footer
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        spacing: Theme.s2
+
+        PixelButton {
+            width: Theme.cellWidth(footer.width, 2, Theme.s2)
+            text: "настройки"
+            onClicked: {
+                Panels.closeAll();
+                Panels.toggleSettings(root.screenName);
             }
+        }
 
-            PixelButton {
-                width: Math.floor((parent.width - 8) / 2)
-                text: "питание"
-                onClicked: {
-                    Panels.closeAll();
-                    Panels.togglePowerMenu(root.screenName);
-                }
+        PixelButton {
+            width: Theme.cellWidth(footer.width, 2, Theme.s2)
+            text: "питание"
+            onClicked: {
+                Panels.closeAll();
+                Panels.togglePowerMenu(root.screenName);
             }
         }
     }

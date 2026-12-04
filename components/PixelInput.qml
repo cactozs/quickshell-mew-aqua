@@ -1,13 +1,13 @@
 import QtQuick
 import "../theme"
 
-// Sunken pixel search/input field with a paw magnifier and a hard cursor.
+// Underlined input: no box, a 2px rule that lights up on focus.
 Item {
     id: root
 
     property alias text: input.text
     property string placeholder: "поиск"
-    property color accent: Theme.p.aqua
+    property color accentColor: Theme.accent
     property bool fieldActive: input.activeFocus
 
     signal accepted()
@@ -21,25 +21,12 @@ Item {
         input.forceActiveFocus();
     }
 
-    PixelPanel {
-        anchors.fill: parent
-        notch: 4
-        borderWidth: 2
-        padding: 0
-        showShadow: false
-        showHighlight: false
-        fillColor: Theme.p.deepest
-        borderColor: root.fieldActive ? root.accent : Theme.p.outline
-    }
-
     PixelIcon {
         anchors.left: parent.left
-        anchors.leftMargin: 10
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenter: input.verticalCenter
         name: "search"
-        color: root.fieldActive ? root.accent : Theme.p.muted
-        accent: Theme.p.mint
-        dark: Theme.p.ink
+        color: root.fieldActive ? root.accentColor : Theme.muted
+        accent: Theme.accent
         pixelSize: 2
     }
 
@@ -48,29 +35,29 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         visible: input.text.length === 0
         text: root.placeholder
-        pixelSize: 12
-        color: Theme.p.muted
+        pixelSize: Theme.body
+        color: Theme.muted
     }
 
     TextInput {
         id: input
 
         anchors.left: parent.left
-        anchors.leftMargin: 36
+        anchors.leftMargin: 26
         anchors.right: parent.right
-        anchors.rightMargin: 10
-        anchors.verticalCenter: parent.verticalCenter
-        height: 20
+        anchors.bottom: rule.top
+        anchors.bottomMargin: Theme.s1
+        height: 22
         clip: true
 
-        color: Theme.p.text
+        color: Theme.text
         font.family: Theme.uiFont
-        font.pixelSize: 14
+        font.pixelSize: Theme.title
         font.hintingPreference: Font.PreferFullHinting
         renderType: Text.NativeRendering
         selectByMouse: true
-        selectionColor: Theme.p.pink
-        selectedTextColor: Theme.p.ink
+        selectionColor: Theme.dot
+        selectedTextColor: Theme.ink
         verticalAlignment: TextInput.AlignVCenter
 
         onAccepted: root.accepted()
@@ -90,7 +77,17 @@ Item {
         cursorDelegate: Rectangle {
             width: 2
             height: 16
-            color: Theme.p.pink
+            color: Theme.dot
         }
+    }
+
+    Rectangle {
+        id: rule
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: Theme.border
+        color: root.fieldActive ? root.accentColor : Theme.line
     }
 }

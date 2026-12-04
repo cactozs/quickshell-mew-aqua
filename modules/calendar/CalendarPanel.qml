@@ -9,7 +9,7 @@ PixelPopup {
 
     open: Panels.calendarScreen === root.screenName
     panelWidth: 360
-    panelHeight: 360
+    panelHeight: 380
     panelNamespace: "quickshell:mew-calendar"
     onCloseRequested: Panels.closeAll()
 
@@ -69,125 +69,156 @@ PixelPopup {
             root.monthOffset = 0;
     }
 
-    Column {
-        anchors.fill: parent
-        spacing: 10
+    PanelTitle {
+        id: header
 
-        Row {
-            width: parent.width
-            spacing: 8
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        title: "календарь"
+    }
 
-            PixelIcon {
-                anchors.verticalCenter: parent.verticalCenter
-                name: "calendar"
-                color: Theme.clockColor
-                accent: Theme.p.orange
-                pixelSize: 2
-            }
+    Item {
+        id: nav
 
-            PixelText {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "календарь"
-                family: Theme.displayFont
-                pixelSize: Theme.textLarge
-                color: Theme.p.text
-            }
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: header.bottom
+        anchors.topMargin: Theme.s2
+        height: 24
+
+        PixelText {
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.monthName + " " + root.shownYear
+            pixelSize: Theme.title
+            bold: true
+            color: Theme.text
         }
 
         Row {
-            width: parent.width
-            height: 28
-            spacing: 8
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Theme.s1
 
             PixelButton {
-                width: 28
-                height: 28
-                text: "<"
+                width: 24
+                height: 24
+                icon: "arrowLeft"
                 onClicked: root.monthOffset -= 1
             }
 
-            Item {
-                width: parent.width - 72
-                height: 28
-
-                PixelText {
-                    anchors.centerIn: parent
-                    text: root.monthName + " " + root.shownYear
-                    pixelSize: 14
-                    bold: true
-                    color: Theme.p.text
-                }
-            }
-
             PixelButton {
-                width: 28
-                height: 28
-                text: ">"
+                width: 24
+                height: 24
+                icon: "arrowRight"
                 onClicked: root.monthOffset += 1
             }
         }
+    }
 
-        Grid {
-            width: parent.width
-            columns: 7
-            rowSpacing: 4
-            columnSpacing: 4
+    Grid {
+        id: weekdays
 
-            Repeater {
-                model: ["пн", "вт", "ср", "чт", "пт", "сб", "вс"]
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: nav.bottom
+        anchors.topMargin: Theme.s2
+        columns: 7
+        columnSpacing: Theme.s1
+        rowSpacing: Theme.s1
 
-                Item {
-                    required property string modelData
-                    width: Math.floor((parent.width - 24) / 7)
-                    height: 20
+        Repeater {
+            model: ["пн", "вт", "ср", "чт", "пт", "сб", "вс"]
 
-                    PixelText {
-                        anchors.centerIn: parent
-                        text: modelData
-                        pixelSize: 10
-                        color: modelData === "сб" || modelData === "вс"
-                            ? Theme.p.pink : Theme.p.muted
-                    }
-                }
-            }
+            Item {
+                required property string modelData
 
-            Repeater {
-                model: root.cells
+                width: Theme.cellWidth(weekdays.width, 7, Theme.s1)
+                height: 16
 
-                Item {
-                    required property var modelData
-
-                    width: Math.floor((parent.width - 24) / 7)
-                    height: 28
-
-                    PixelPanel {
-                        anchors.fill: parent
-                        visible: modelData.isToday
-                        notch: 4
-                        borderWidth: 2
-                        padding: 0
-                        showShadow: false
-                        showHighlight: false
-                        fillColor: Theme.alpha(Theme.p.pink, 0.22)
-                        borderColor: Theme.p.pink
-                    }
-
-                    PixelText {
-                        anchors.centerIn: parent
-                        text: modelData.label
-                        pixelSize: 10
-                        bold: modelData.isToday
-                        color: modelData.isToday ? (Theme.light ? Theme.p.ink : Theme.p.lemon)
-                            : modelData.inMonth ? Theme.p.text
-                            : Theme.p.disabled
-                    }
+                PixelText {
+                    anchors.centerIn: parent
+                    text: modelData
+                    pixelSize: Theme.micro
+                    color: modelData === "сб" || modelData === "вс"
+                        ? Theme.dot : Theme.muted
                 }
             }
         }
+    }
 
-        PixelButton {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: "сегодня"
+    Grid {
+        id: days
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: weekdays.bottom
+        anchors.topMargin: Theme.s1
+        columns: 7
+        columnSpacing: Theme.s1
+        rowSpacing: Theme.s1
+
+        Repeater {
+            model: root.cells
+
+            Item {
+                id: day
+
+                required property var modelData
+
+                width: Theme.cellWidth(days.width, 7, Theme.s1)
+                height: 32
+
+                property bool hovered: false
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: day.hovered ? Theme.raised : "transparent"
+                }
+
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    height: Theme.border
+                    color: Theme.signal
+                    visible: day.modelData.isToday
+                }
+
+                PixelText {
+                    anchors.centerIn: parent
+                    text: day.modelData.label
+                    family: Theme.monoFont
+                    pixelSize: Theme.micro
+                    bold: day.modelData.isToday
+                    color: day.modelData.isToday ? Theme.signal
+                        : day.modelData.inMonth ? Theme.text
+                        : Theme.disabled
+                    horizontalAlignment: Text.AlignHCenter
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onEntered: day.hovered = true
+                    onExited: day.hovered = false
+                }
+            }
+        }
+    }
+
+    PixelText {
+        anchors.right: parent.right
+        anchors.top: days.bottom
+        anchors.topMargin: Theme.s2
+        text: "сегодня"
+        pixelSize: Theme.micro
+        color: Theme.monthOffset === 0 ? Theme.muted : Theme.accent
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
             onClicked: root.monthOffset = 0
         }
     }

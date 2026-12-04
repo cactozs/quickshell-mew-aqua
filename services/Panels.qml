@@ -96,6 +96,14 @@ Singleton {
     }
 
     IpcHandler {
+        target: "notifications"
+
+        function toggleOn(screen: string): void { root.toggleNotifications(screen); }
+        function toggle(): void { root.toggleNotifications(Niri.focusedOutput); }
+        function close(): void { root.notificationsScreen = ""; }
+    }
+
+    IpcHandler {
         target: "powermenu"
 
         function toggleOn(screen: string): void { root.togglePowerMenu(screen); }
