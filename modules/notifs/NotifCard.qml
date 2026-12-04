@@ -58,14 +58,18 @@ Item {
                     width: 24
                     height: 24
 
-                    IconImage {
+                    Image {
                         anchors.centerIn: parent
                         visible: root.iconSource() !== ""
                         source: root.iconSource()
-                        implicitSize: 20
-                        backer.smooth: !Settings.pixelIcons
-                        backer.mipmap: !Settings.pixelIcons
-                        backer.fillMode: Image.PreserveAspectFit
+                        width: 20
+                        height: 20
+                        sourceSize.width: 20
+                        sourceSize.height: 20
+                        smooth: !Settings.pixelIcons
+                        mipmap: false
+                        antialiasing: false
+                        fillMode: Image.PreserveAspectFit
                     }
 
                     PixelIcon {

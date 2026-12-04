@@ -26,10 +26,13 @@ PanelWindow {
     screen: root.modelData
     visible: root.open
 
-    anchors.bottom: true
-    margins.bottom: Theme.barHeight + 10
-    implicitWidth: root.panelWidth + 16
-    implicitHeight: root.panelHeight + 24
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
+
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: root.panelNamespace
@@ -37,15 +40,23 @@ PanelWindow {
     WlrLayershell.keyboardFocus: root.open && root.takeKeyboardFocus
         ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    mask: Region { item: surface }
+    MouseArea {
+        anchors.fill: parent
+        onClicked: root.closeRequested()
+    }
 
     Item {
         id: surface
 
-        x: 8
-        y: 8
+        x: Math.round((parent.width - width) / 2)
+        y: parent.height - height - Theme.barHeight - 10
         width: root.panelWidth
         height: root.panelHeight
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+        }
 
         PixelPanel {
             anchors.fill: parent

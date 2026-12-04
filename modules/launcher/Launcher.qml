@@ -244,14 +244,19 @@ PixelPopup {
                             width: 28
                             height: 28
 
-                            IconImage {
+                            Image {
                                 anchors.centerIn: parent
                                 source: Quickshell.iconPath(row.modelData.icon ?? "", true)
-                                implicitSize: 24
-                                backer.smooth: !Settings.pixelIcons
-                                backer.mipmap: !Settings.pixelIcons
-                                backer.fillMode: Image.PreserveAspectFit
+                                width: 24
+                                height: 24
+                                sourceSize.width: 24
+                                sourceSize.height: 24
+                                smooth: !Settings.pixelIcons
+                                mipmap: false
+                                antialiasing: false
+                                fillMode: Image.PreserveAspectFit
                                 visible: (row.modelData.icon ?? "") !== ""
+                                cache: true
                             }
 
                             PixelIcon {

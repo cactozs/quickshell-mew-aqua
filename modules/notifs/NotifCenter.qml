@@ -131,16 +131,20 @@ PixelPopup {
                                     width: 20
                                     height: 20
 
-                                    IconImage {
+                                    Image {
                                         anchors.centerIn: parent
                                         visible: (row.modelData.image ?? "") !== "" || (row.modelData.appIcon ?? "") !== ""
                                         source: (row.modelData.image ?? "") !== ""
                                             ? row.modelData.image
                                             : Quickshell.iconPath(row.modelData.appIcon ?? "", true)
-                                        implicitSize: 18
-                                        backer.smooth: !Settings.pixelIcons
-                                        backer.mipmap: !Settings.pixelIcons
-                                        backer.fillMode: Image.PreserveAspectFit
+                                        width: 18
+                                        height: 18
+                                        sourceSize.width: 18
+                                        sourceSize.height: 18
+                                        smooth: !Settings.pixelIcons
+                                        mipmap: false
+                                        antialiasing: false
+                                        fillMode: Image.PreserveAspectFit
                                     }
 
                                     PixelIcon {
