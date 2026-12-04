@@ -15,7 +15,8 @@ Singleton {
     property string themeMode: "night"          // night | day | auto
     property bool motion: true
     property int barHeight: 44
-    property bool pixelIcons: true
+    property bool aiIcons: false                  // icons drawn by IconGen
+    property bool pixelIcons: false                // icon copies from PixelIcons
     property string wallpaperPath: ""
     property bool scanlines: false
     property bool sound: false
@@ -39,6 +40,7 @@ Singleton {
             themeMode: root.themeMode,
             motion: root.motion,
             barHeight: root.barHeight,
+            aiIcons: root.aiIcons,
             pixelIcons: root.pixelIcons,
             wallpaperPath: root.wallpaperPath,
             scanlines: root.scanlines,
@@ -67,6 +69,8 @@ Singleton {
                     root.motion = data.motion;
                 if (Number.isFinite(data.barHeight))
                     root.barHeight = Math.max(36, Math.min(64, data.barHeight));
+                if (typeof data.aiIcons === "boolean")
+                    root.aiIcons = data.aiIcons;
                 if (typeof data.pixelIcons === "boolean")
                     root.pixelIcons = data.pixelIcons;
                 if (typeof data.wallpaperPath === "string")
@@ -106,6 +110,7 @@ Singleton {
     onThemeModeChanged: root.queueSave()
     onMotionChanged: root.queueSave()
     onBarHeightChanged: root.queueSave()
+    onAiIconsChanged: root.queueSave()
     onPixelIconsChanged: root.queueSave()
     onWallpaperPathChanged: root.queueSave()
     onScanlinesChanged: root.queueSave()

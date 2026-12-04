@@ -66,8 +66,41 @@ PixelPopup {
             SettingRow {
                 width: col.width
                 label: "пиксельные иконки"
+                value: PixelIcons.busy
+                    ? PixelIcons.done + "/" + PixelIcons.total
+                    : (Object.keys(PixelIcons.icons).length + " готово")
                 checked: Settings.pixelIcons
-                onToggled: Settings.pixelIcons = !Settings.pixelIcons
+                onToggled: {
+                    Settings.pixelIcons = !Settings.pixelIcons;
+                    if (Settings.pixelIcons && Object.keys(PixelIcons.icons).length === 0)
+                        PixelIcons.start();
+                }
+            }
+
+            PanelRow {
+                width: col.width
+                label: "сделать иконки пиксельными"
+                value: PixelIcons.error !== "" ? PixelIcons.error : ""
+                danger: PixelIcons.error !== ""
+                onClicked: PixelIcons.start()
+            }
+
+            SettingRow {
+                width: col.width
+                label: "иконки от нейросети"
+                value: IconGen.busy
+                    ? IconGen.done + "/" + IconGen.total
+                    : (Object.keys(IconGen.icons).length + " готово")
+                checked: Settings.aiIcons
+                onToggled: Settings.aiIcons = !Settings.aiIcons
+            }
+
+            PanelRow {
+                width: col.width
+                label: IconGen.busy ? "остановить генерацию" : "сгенерировать иконки"
+                value: IconGen.error !== "" ? IconGen.error : IconGen.busy ? "стой" : ""
+                danger: IconGen.error !== ""
+                onClicked: IconGen.start()
             }
 
             SettingRow {

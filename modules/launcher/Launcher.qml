@@ -220,24 +220,20 @@ PixelPopup {
                     width: 20
                     height: 20
 
-                    Image {
+                    AppIcon {
+                        id: appIcon
+
                         anchors.centerIn: parent
-                        source: Quickshell.iconPath(row.modelData.icon ?? "", true)
-                        width: 20
-                        height: 20
-                        sourceSize.width: 20
-                        sourceSize.height: 20
-                        smooth: !Settings.pixelIcons
-                        mipmap: false
-                        antialiasing: false
-                        fillMode: Image.PreserveAspectFit
-                        visible: (row.modelData.icon ?? "") !== ""
-                        cache: true
+                        size: 20
+                        appId: row.modelData.id ?? ""
+                        source: (row.modelData.icon ?? "") !== ""
+                            ? Quickshell.iconPath(row.modelData.icon, true)
+                            : ""
                     }
 
                     PixelIcon {
                         anchors.centerIn: parent
-                        visible: (row.modelData.icon ?? "") === ""
+                        visible: (row.modelData.icon ?? "") === "" && !appIcon.hasIcon
                         name: "fish"
                         color: Theme.accent
                         accent: Theme.dot
