@@ -1,7 +1,11 @@
 import Quickshell
 import QtQuick
 import "modules/bar"
+import "modules/calendar"
+import "modules/launcher"
 import "modules/osd"
+import "modules/powermenu"
+import "modules/quicksettings"
 import "services"
 
 // mew.aqua — pixel aquarium shell for niri.
@@ -16,6 +20,30 @@ ShellRoot {
         model: Quickshell.screens
 
         OsdPill {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        Launcher {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        CalendarPanel {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        PowerMenu {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        QuickSettings {}
     }
 
     Component.onCompleted: {

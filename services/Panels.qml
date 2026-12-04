@@ -14,15 +14,21 @@ Singleton {
     property string launcherScreen: ""
     property string quickSettingsScreen: ""
     property string notificationsScreen: ""
+    property string calendarScreen: ""
+    property string powerMenuScreen: ""
 
     readonly property bool launcherShown: root.launcherScreen !== ""
     readonly property bool quickSettingsShown: root.quickSettingsScreen !== ""
     readonly property bool notificationsShown: root.notificationsScreen !== ""
+    readonly property bool calendarShown: root.calendarScreen !== ""
+    readonly property bool powerMenuShown: root.powerMenuScreen !== ""
 
     function closeAll(): void {
         root.launcherScreen = "";
         root.quickSettingsScreen = "";
         root.notificationsScreen = "";
+        root.calendarScreen = "";
+        root.powerMenuScreen = "";
     }
 
     function toggleLauncher(screen: string): void {
@@ -41,6 +47,18 @@ Singleton {
         const next = root.notificationsScreen === screen ? "" : screen;
         root.closeAll();
         root.notificationsScreen = next;
+    }
+
+    function toggleCalendar(screen: string): void {
+        const next = root.calendarScreen === screen ? "" : screen;
+        root.closeAll();
+        root.calendarScreen = next;
+    }
+
+    function togglePowerMenu(screen: string): void {
+        const next = root.powerMenuScreen === screen ? "" : screen;
+        root.closeAll();
+        root.powerMenuScreen = next;
     }
 
     IpcHandler {
@@ -65,5 +83,21 @@ Singleton {
         function toggleOn(screen: string): void { root.toggleNotifications(screen); }
         function toggle(): void { root.toggleNotifications(Niri.focusedOutput); }
         function close(): void { root.notificationsScreen = ""; }
+    }
+
+    IpcHandler {
+        target: "calendar"
+
+        function toggleOn(screen: string): void { root.toggleCalendar(screen); }
+        function toggle(): void { root.toggleCalendar(Niri.focusedOutput); }
+        function close(): void { root.calendarScreen = ""; }
+    }
+
+    IpcHandler {
+        target: "powermenu"
+
+        function toggleOn(screen: string): void { root.togglePowerMenu(screen); }
+        function toggle(): void { root.togglePowerMenu(Niri.focusedOutput); }
+        function close(): void { root.powerMenuScreen = ""; }
     }
 }

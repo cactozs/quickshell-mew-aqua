@@ -22,6 +22,7 @@ Singleton {
     property bool fishDecor: true
     property bool scanlines: false
     property bool sound: false
+    property bool dnd: false
 
     property bool systemTheme: true
     property string systemThemeMode: "night"    // night | day, independent from shell
@@ -49,6 +50,7 @@ Singleton {
             fishDecor: root.fishDecor,
             scanlines: root.scanlines,
             sound: root.sound,
+            dnd: root.dnd,
             systemTheme: root.systemTheme,
             systemThemeMode: root.systemThemeMode,
             lockEnabled: root.lockEnabled,
@@ -87,6 +89,8 @@ Singleton {
                     root.scanlines = data.scanlines;
                 if (typeof data.sound === "boolean")
                     root.sound = data.sound;
+                if (typeof data.dnd === "boolean")
+                    root.dnd = data.dnd;
                 if (typeof data.systemTheme === "boolean")
                     root.systemTheme = data.systemTheme;
                 if (typeof data.systemThemeMode === "string")
@@ -125,6 +129,7 @@ Singleton {
     onFishDecorChanged: root.queueSave()
     onScanlinesChanged: root.queueSave()
     onSoundChanged: root.queueSave()
+    onDndChanged: root.queueSave()
     onSystemThemeChanged: root.queueSave()
     onSystemThemeModeChanged: root.queueSave()
     onLockEnabledChanged: root.queueSave()

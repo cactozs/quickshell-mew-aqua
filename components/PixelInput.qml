@@ -11,6 +11,9 @@ Item {
     property bool fieldActive: input.activeFocus
 
     signal accepted()
+    signal escapePressed()
+    signal upPressed()
+    signal downPressed()
 
     implicitHeight: 36
 
@@ -71,6 +74,18 @@ Item {
         verticalAlignment: TextInput.AlignVCenter
 
         onAccepted: root.accepted()
+        Keys.onEscapePressed: event => {
+            root.escapePressed();
+            event.accepted = true;
+        }
+        Keys.onUpPressed: event => {
+            root.upPressed();
+            event.accepted = true;
+        }
+        Keys.onDownPressed: event => {
+            root.downPressed();
+            event.accepted = true;
+        }
 
         cursorDelegate: Rectangle {
             width: 2

@@ -99,7 +99,7 @@ PanelWindow {
 
         BarClock {
             anchors.centerIn: parent
-            onClicked: Panels.toggleQuickSettings(root.screenName)
+            onClicked: Panels.toggleCalendar(root.screenName)
         }
 
         Row {

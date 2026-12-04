@@ -23,6 +23,14 @@ Singleton {
         proc.running = true;
     }
 
+    function setPercent(value: real): void {
+        const clamped = Math.max(1, Math.min(100, Math.round(value)));
+        Quickshell.execDetached(["brightnessctl", "set", clamped + "%"]);
+        root.percent = clamped;
+        root.available = true;
+        Osd.show("brightness", clamped / 100, clamped + "%");
+    }
+
     Process {
         id: proc
 
