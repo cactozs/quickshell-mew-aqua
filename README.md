@@ -1,5 +1,7 @@
 # mew.aqua
 
+[![ci](https://github.com/cactozs/quickshell-mew-aqua/actions/workflows/ci.yml/badge.svg)](https://github.com/cactozs/quickshell-mew-aqua/actions/workflows/ci.yml)
+
 Пиксельный аквариум для niri: нижняя панель, кот на кромке, рыба в
 стеклянном ящике и панели, собранные как панель аквариумного приложения
 2003 года. Визуальный язык — в [STYLE.md](STYLE.md).
@@ -129,6 +131,31 @@ theme/            Theme.qml: палитры (matugen + запасные), сем
                   роли, шкалы, шрифты
 style/            Colors.json / ColorsLight.json от matugen (в git не попадает)
 state/            настройки и данные (в git не попадает)
+```
+
+## CI/CD
+
+`.github/workflows/ci.yml` — на каждый push в `main` и на pull request:
+
+- `qmllint` всех `*.qml` в контейнере `archlinux` с qt6-declarative и
+  quickshell, чтобы импорты `Quickshell.*` резолвились как на машине;
+- `check-qml-imports.sh`: каждый относительный `import "..."` указывает
+  на существующую папку или файл (ловит переименования без linter'а);
+- `state/`, `unslop/` и `style/Colors*.json` не должны попасть в git;
+- `shell.qml` всё ещё объявляет `ShellRoot`.
+
+`.github/workflows/release.yml` — на тег `v*` (или вручную через
+`workflow_dispatch`): собирает `mew-aqua-<tag>.tar.gz` из
+отслеживаемых файлов (`git archive`, поэтому рантайм-состояние не
+уезжает), кладёт рядом `sha256` и публикует GitHub Release.
+
+```sh
+# проверить локально то же, что делает CI
+.github/scripts/check-qml-imports.sh
+qmllint $(git ls-files '*.qml')
+
+# выпустить версию
+git tag v0.2.0 && git push origin v0.2.0
 ```
 
 ## Шрифты
