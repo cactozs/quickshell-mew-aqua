@@ -100,20 +100,10 @@ PixelPopup {
             SettingRow {
                 width: col.width
                 label: "применять system theme"
-                value: "gtk · qt · niri"
+                value: (Settings.themeMode === "day" ? "светлая" : "тёмная") + " · gtk · qt · foot"
                 checked: Settings.systemTheme
                 onToggled: {
                     Settings.systemTheme = !Settings.systemTheme;
-                    SystemTheme.applyAll();
-                }
-            }
-
-            SettingRow {
-                width: col.width
-                label: "дневная system theme"
-                checked: Settings.systemThemeMode === "day"
-                onToggled: {
-                    Settings.systemThemeMode = Settings.systemThemeMode === "day" ? "night" : "day";
                     SystemTheme.applyAll();
                 }
             }

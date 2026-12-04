@@ -22,7 +22,6 @@ Singleton {
     property bool dnd: false
 
     property bool systemTheme: true
-    property string systemThemeMode: "night"    // night | day, independent from shell
     property bool lockEnabled: true
     property int lockTimeout: 300               // seconds
     property int monitorOffTimeout: 450         // seconds
@@ -46,7 +45,6 @@ Singleton {
             sound: root.sound,
             dnd: root.dnd,
             systemTheme: root.systemTheme,
-            systemThemeMode: root.systemThemeMode,
             lockEnabled: root.lockEnabled,
             lockTimeout: root.lockTimeout,
             monitorOffTimeout: root.monitorOffTimeout
@@ -81,8 +79,6 @@ Singleton {
                     root.dnd = data.dnd;
                 if (typeof data.systemTheme === "boolean")
                     root.systemTheme = data.systemTheme;
-                if (typeof data.systemThemeMode === "string")
-                    root.systemThemeMode = data.systemThemeMode;
                 if (typeof data.lockEnabled === "boolean")
                     root.lockEnabled = data.lockEnabled;
                 if (Number.isFinite(data.lockTimeout))
@@ -116,7 +112,6 @@ Singleton {
     onSoundChanged: root.queueSave()
     onDndChanged: root.queueSave()
     onSystemThemeChanged: root.queueSave()
-    onSystemThemeModeChanged: root.queueSave()
     onLockEnabledChanged: root.queueSave()
     onLockTimeoutChanged: root.queueSave()
     onMonitorOffTimeoutChanged: root.queueSave()

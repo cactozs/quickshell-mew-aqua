@@ -71,8 +71,18 @@ qs ipc call lock lock
   `primary → accent`, `tertiary → signal`, `error → alert`,
   `tertiary_container → dot` (если контраст на поверхности достаточный),
   `surface* → deepest/bg/surface/raised`, `on_surface → text`;
-- `services/SystemTheme.qml` (niri, foot, GTK, bat, nvim, zed) и
+- `services/SystemTheme.qml` (niri, foot, GTK, Qt, bat, nvim, zed) и
   `theme/Theme.qml` берут одну и ту же палитру, поэтому всё меняется вместе;
+- светлая/тёмная системная тема всегда следует за темой оболочки
+  (`Settings.themeMode`): дневная оболочка -> `Adwaita` + `prefer-light`
+  в GTK и `initial-color-theme=light` в foot, ночная -> `Adwaita-dark`;
+  смена темы сразу перегенерирует файлы (`SystemTheme.onDarkChanged`);
+- CSD foot тоже из палитры: `[csd] color` = фон заголовка, `button-color`
+  = цвет заголовка и иконок (контрастный текст, foot рисует им и то, и
+  другое), оба в AARRGGBB. Секция пишется в `foot/quickshell.ini`, а
+  захардкоженные `color`/`button-*` из `[csd]` в основном `foot.ini`
+  один раз удаляются (бэкап в `state/theme-backup/foot.ini`), иначе они
+  перебивают включённый файл;
 - спрайты (кот, рыбы) остаются со своими цветами — это персонажи, а не хром.
 
 Если файлов ещё нет (свежий клон) или JSON битый, работают запасные

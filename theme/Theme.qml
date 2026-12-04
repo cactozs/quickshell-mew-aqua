@@ -158,6 +158,8 @@ Singleton {
 
     onNightChanged: systemThemeSync.restart()
     onDayChanged: systemThemeSync.restart()
+    // Switching day/night flips the system palette to light/dark too.
+    onModeChanged: systemThemeSync.restart()
 
     // Semantic roles. UI code talks in these, sprites in raw palette values.
     // One accent (aqua) marks anything you can act on, signal (lemon) marks
