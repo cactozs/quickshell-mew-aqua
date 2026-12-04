@@ -56,18 +56,10 @@ Item {
         width: 20
         height: 20
 
-        Image {
+        AppIcon {
             anchors.centerIn: parent
-            visible: root.iconSource !== ""
+            size: 20
             source: root.iconSource
-            width: 20
-            height: 20
-            sourceSize.width: 20
-            sourceSize.height: 20
-            smooth: !Settings.pixelIcons
-            mipmap: false
-            antialiasing: false
-            fillMode: Image.PreserveAspectFit
         }
 
         PixelIcon {
