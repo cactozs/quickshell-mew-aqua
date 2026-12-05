@@ -161,13 +161,28 @@ PixelPopup {
                 onToggled: Settings.lockEnabled = !Settings.lockEnabled
             }
 
-            PixelText {
+            SettingRow {
                 width: col.width
-                text: "лок " + Settings.lockTimeout + " с · экран гаснет "
-                    + Settings.monitorOffTimeout + " с"
-                family: Theme.monoFont
-                pixelSize: Theme.micro
-                color: Theme.muted
+                label: "кафеин"
+                value: Caffeine.active ? "вкл" : Caffeine.enabled ? "пауза" : ""
+                checked: Caffeine.enabled
+                onToggled: Caffeine.toggle()
+            }
+
+            StepperRow {
+                width: col.width
+                label: "лок через"
+                value: Settings.lockTimeout + " с"
+                onMinus: Settings.lockTimeout = Math.max(30, Settings.lockTimeout - 30)
+                onPlus: Settings.lockTimeout = Math.min(3600, Settings.lockTimeout + 30)
+            }
+
+            StepperRow {
+                width: col.width
+                label: "экран гаснет"
+                value: Settings.monitorOffTimeout + " с"
+                onMinus: Settings.monitorOffTimeout = Math.max(60, Settings.monitorOffTimeout - 60)
+                onPlus: Settings.monitorOffTimeout = Math.min(7200, Settings.monitorOffTimeout + 60)
             }
 
             Item {
@@ -183,17 +198,19 @@ PixelPopup {
         }
     }
 
-    Rectangle {
-        id: scrollbar
+    Item {
+        id: scrollTrack
 
         anchors.right: parent.right
         anchors.rightMargin: -Theme.s1
         anchors.top: view.top
         width: Theme.border
-        height: Math.max(24, view.height * (view.height / Math.max(view.height, view.contentHeight)))
-        y: view.contentY < 0 ? 0 : Math.min(view.height - height,
-            view.contentY / Math.max(1, view.contentHeight - view.height) * (view.height - height))
-        color: Theme.line
-        visible: view.contentHeight > view.height
+        height: view.height
+
+        PixelScrollBar {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            flickable: view
+        }
     }
 }

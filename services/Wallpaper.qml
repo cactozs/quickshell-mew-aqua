@@ -62,7 +62,7 @@ Singleton {
     }
 
     function openPanel(): void {
-        Panels.toggleWallpaper(Niri.focusedOutput);
+        Panels.toggleWallpaper(Compositor.focusedOutput);
     }
 
     function boot(): void {

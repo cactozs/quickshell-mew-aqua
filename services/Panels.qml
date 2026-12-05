@@ -92,7 +92,7 @@ Singleton {
         target: "launcher"
 
         function toggleOn(screen: string): void { root.toggleLauncher(screen); }
-        function toggle(): void { root.toggleLauncher(Niri.focusedOutput); }
+        function toggle(): void { root.toggleLauncher(Compositor.focusedOutput); }
         function close(): void { root.launcherScreen = ""; }
     }
 
@@ -100,7 +100,7 @@ Singleton {
         target: "quicksettings"
 
         function toggleOn(screen: string): void { root.toggleQuickSettings(screen); }
-        function toggle(): void { root.toggleQuickSettings(Niri.focusedOutput); }
+        function toggle(): void { root.toggleQuickSettings(Compositor.focusedOutput); }
         function close(): void { root.quickSettingsScreen = ""; }
     }
 
@@ -109,7 +109,7 @@ Singleton {
         target: "calendar"
 
         function toggleOn(screen: string): void { root.toggleCalendar(screen); }
-        function toggle(): void { root.toggleCalendar(Niri.focusedOutput); }
+        function toggle(): void { root.toggleCalendar(Compositor.focusedOutput); }
         function close(): void { root.calendarScreen = ""; }
     }
 
@@ -117,7 +117,7 @@ Singleton {
         target: "notifications"
 
         function toggleOn(screen: string): void { root.toggleNotifications(screen); }
-        function toggle(): void { root.toggleNotifications(Niri.focusedOutput); }
+        function toggle(): void { root.toggleNotifications(Compositor.focusedOutput); }
         function close(): void { root.notificationsScreen = ""; }
     }
 
@@ -125,7 +125,7 @@ Singleton {
         target: "clipboard"
 
         function toggleOn(screen: string): void { root.toggleClipboard(screen); }
-        function toggle(): void { root.toggleClipboard(Niri.focusedOutput); }
+        function toggle(): void { root.toggleClipboard(Compositor.focusedOutput); }
         function close(): void { root.clipboardScreen = ""; }
         function wipe(): void { Clipboard.wipe(); }
     }
@@ -134,7 +134,7 @@ Singleton {
         target: "powermenu"
 
         function toggleOn(screen: string): void { root.togglePowerMenu(screen); }
-        function toggle(): void { root.togglePowerMenu(Niri.focusedOutput); }
+        function toggle(): void { root.togglePowerMenu(Compositor.focusedOutput); }
         function close(): void { root.powerMenuScreen = ""; }
     }
 
@@ -142,7 +142,7 @@ Singleton {
         target: "settings"
 
         function toggleOn(screen: string): void { root.toggleSettings(screen); }
-        function toggle(): void { root.toggleSettings(Niri.focusedOutput); }
+        function toggle(): void { root.toggleSettings(Compositor.focusedOutput); }
         function close(): void { root.settingsScreen = ""; }
     }
 
@@ -150,8 +150,8 @@ Singleton {
         target: "wallpaper"
 
         function toggleOn(screen: string): void { root.toggleWallpaper(screen); }
-        function toggle(): void { root.toggleWallpaper(Niri.focusedOutput); }
+        function toggle(): void { root.toggleWallpaper(Compositor.focusedOutput); }
         function close(): void { root.wallpaperScreen = ""; }
-        function set(path: string): void { Wallpaper.apply(path, Niri.focusedOutput); }
+        function set(path: string): void { Wallpaper.apply(path, Compositor.focusedOutput); }
     }
 }

@@ -13,7 +13,10 @@ PanelWindow {
 
     visible: (Notifs.popups.length > 0 || cards.implicitHeight > 0.5)
         && !centerOpen && !LockAuth.locked
-    screen: Quickshell.screens[0] ?? null
+    // Follow the compositor's focused output, with a fallback for the first
+    // frames before any focus event has arrived.
+    screen: Quickshell.screens.find(s => s.name === Compositor.focusedOutput)
+        ?? Quickshell.screens[0] ?? null
 
     anchors {
         top: true

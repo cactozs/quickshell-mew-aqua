@@ -19,7 +19,7 @@ Singleton {
         root.kind = kind;
         root.value = value;
         root.label = label;
-        root.screen = screen && screen !== "" ? screen : Niri.focusedOutput;
+        root.screen = screen && screen !== "" ? screen : Compositor.focusedOutput;
         root.shown = true;
         hideTimer.restart();
     }

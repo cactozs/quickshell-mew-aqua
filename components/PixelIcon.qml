@@ -13,6 +13,9 @@ Item {
     property color dark: Theme.ink
     property int pixelSize: 2
 
+    // Lit edge for `o`, derived from the palette instead of Qt.lighter().
+    readonly property color lit: Theme.blend(String(root.color), String(Theme.p.raised), 0.35)
+
     // One grammar for the whole set: `-` ink outline and shadow, `#` body,
     // `o` lit edge (top-left, derived from the body color), `+` accent.
     // Every glyph is 8x8 so a 16px slot stays 16px at pixelSize 2.
@@ -269,6 +272,16 @@ Item {
             "##.##...",
             ".###....",
             "..#....."
+        ],
+        coffee: [
+            ".+..+...",
+            ".+#..#..",
+            "..+..+..",
+            "--------",
+            "-o####-.",
+            "-#####+-",
+            "-o####-.",
+            "..----.."
         ]
     })
 
@@ -287,7 +300,7 @@ Item {
         if (ch === "-")
             return root.dark;
         if (ch === "o")
-            return Qt.lighter(root.color, 1.55);
+            return root.lit;
         return "transparent";
     }
 
@@ -322,5 +335,6 @@ Item {
     onColorChanged: canvas.requestPaint()
     onAccentChanged: canvas.requestPaint()
     onDarkChanged: canvas.requestPaint()
+    onLitChanged: canvas.requestPaint()
     onPixelSizeChanged: canvas.requestPaint()
 }

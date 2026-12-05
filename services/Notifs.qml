@@ -34,7 +34,7 @@ Singleton {
     }
 
     function toggleCenter(screenName: string): void {
-        Panels.toggleNotifications(screenName === "" ? Niri.focusedOutput : screenName);
+        Panels.toggleNotifications(screenName === "" ? Compositor.focusedOutput : screenName);
     }
 
     function toggleDnd(): void {

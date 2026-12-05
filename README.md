@@ -24,6 +24,9 @@ qs -p ~/.config/quickshell
   требует второго нажатия. Нужны `cliphist` + `wl-clipboard` и
   `wl-paste --type text --watch cliphist store` в автозапуске niri;
 - OSD громкости, яркости, микрофона, Caps Lock и раскладки;
+- кафеин-режим: не даёт idle-локу и гашению экрана сработать, пока сессия
+  не заблокирована. Состояние сохраняется в `state/settings.json`, ручная
+  блокировка, сон и закрытие крышки работают как обычно;
 - экран блокировки с внутренней «рамкой аквариума»;
 - выбор обоев: сетка миниатюр из `~/Pictures/Wallpapers` (рекурсивно),
   картинка применяется через `awww`; можно перетащить файл из
@@ -40,6 +43,7 @@ qs -p ~/.config/quickshell
 - иконка громкости — mute, колесо — громкость;
 - колокол — уведомления, шестерёнка — быстрые настройки (панель
   открывается под шестерёнкой, у правого края);
+- кафеин — тумблер в быстрых настройках или `qs ipc call caffeine toggle`;
 - `Mod+V` — буфер обмена;
 - `Mod+Ctrl+W` — меню обоев, клик по миниатюре ставит её;
 - перетаскивание картинки на рабочий стол тоже ставит обои;
@@ -58,6 +62,10 @@ qs ipc call settings toggle
 qs ipc call wallpaper toggle
 qs ipc call wallpaper set /path/to/image.jpg
 qs ipc call lock lock
+qs ipc call caffeine toggle
+qs ipc call caffeine enable
+qs ipc call caffeine disable
+qs ipc call caffeine status
 ```
 
 ## Цвета
@@ -142,9 +150,9 @@ components/       пиксельные примитивы: PixelPanel, Rule, Pan
 modules/bar/      нижняя панель
 modules/<panel>/  лаунчер, быстрые настройки, календарь, уведомления,
                   буфер обмена, питание, настройки, OSD, лок, обои
-services/         niri, звук, яркость, батарея, сеть, настройки, IPC,
-                  Clipboard (история cliphist), Matugen (палитра из обоев),
-                  Wallpaper, SystemTheme
+services/         compositor (niri/mango), кафеин, звук, яркость, батарея,
+                  сеть, настройки, IPC, Clipboard (история cliphist),
+                  Matugen (палитра из обоев), Wallpaper, SystemTheme
 theme/            Theme.qml: палитры (matugen + запасные), семантические
                   роли, шкалы, шрифты
 style/            Colors.json / ColorsLight.json от matugen (в git не попадает)

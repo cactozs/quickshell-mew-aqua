@@ -14,7 +14,7 @@ Row {
     spacing: Theme.s1
 
     Repeater {
-        model: Niri.workspacesFor(root.screenName)
+        model: Compositor.workspacesFor(root.screenName)
 
         Item {
             id: chip
@@ -53,7 +53,7 @@ Row {
                 cursorShape: Qt.PointingHandCursor
                 onEntered: chip.hovered = true
                 onExited: chip.hovered = false
-                onClicked: Niri.focusWorkspace(chip.modelData.idx, root.screenName)
+                onClicked: Compositor.focusWorkspace(chip.modelData.idx, root.screenName)
             }
         }
     }

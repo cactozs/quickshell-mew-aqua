@@ -12,20 +12,19 @@ Singleton {
 
     property bool ready: false
 
-    property string themeMode: "night"          // night | day | auto
+    property string themeMode: "night"          // night | day
     property bool motion: true
     property int barHeight: 44
     property bool aiIcons: false                  // icons drawn by IconGen
     property bool pixelIcons: false                // icon copies from PixelIcons
     property string wallpaperPath: ""
-    property bool scanlines: false
-    property bool sound: false
     property bool dnd: false
 
     property bool systemTheme: true
     property bool lockEnabled: true
     property int lockTimeout: 300               // seconds
     property int monitorOffTimeout: 450         // seconds
+    property bool caffeine: false                 // keep the session awake
 
     function queueSave(): void {
         if (!root.ready)
@@ -43,13 +42,12 @@ Singleton {
             aiIcons: root.aiIcons,
             pixelIcons: root.pixelIcons,
             wallpaperPath: root.wallpaperPath,
-            scanlines: root.scanlines,
-            sound: root.sound,
             dnd: root.dnd,
             systemTheme: root.systemTheme,
             lockEnabled: root.lockEnabled,
             lockTimeout: root.lockTimeout,
-            monitorOffTimeout: root.monitorOffTimeout
+            monitorOffTimeout: root.monitorOffTimeout,
+            caffeine: root.caffeine
         }, null, 2));
     }
 
@@ -75,10 +73,6 @@ Singleton {
                     root.pixelIcons = data.pixelIcons;
                 if (typeof data.wallpaperPath === "string")
                     root.wallpaperPath = data.wallpaperPath;
-                if (typeof data.scanlines === "boolean")
-                    root.scanlines = data.scanlines;
-                if (typeof data.sound === "boolean")
-                    root.sound = data.sound;
                 if (typeof data.dnd === "boolean")
                     root.dnd = data.dnd;
                 if (typeof data.systemTheme === "boolean")
@@ -86,9 +80,11 @@ Singleton {
                 if (typeof data.lockEnabled === "boolean")
                     root.lockEnabled = data.lockEnabled;
                 if (Number.isFinite(data.lockTimeout))
-                    root.lockTimeout = data.lockTimeout;
+                    root.lockTimeout = Math.max(30, Math.min(3600, data.lockTimeout));
                 if (Number.isFinite(data.monitorOffTimeout))
-                    root.monitorOffTimeout = data.monitorOffTimeout;
+                    root.monitorOffTimeout = Math.max(60, Math.min(7200, data.monitorOffTimeout));
+                if (typeof data.caffeine === "boolean")
+                    root.caffeine = data.caffeine;
             } catch (e) {
                 console.warn("mew.aqua: settings parse failed:", e);
             }
@@ -113,11 +109,10 @@ Singleton {
     onAiIconsChanged: root.queueSave()
     onPixelIconsChanged: root.queueSave()
     onWallpaperPathChanged: root.queueSave()
-    onScanlinesChanged: root.queueSave()
-    onSoundChanged: root.queueSave()
     onDndChanged: root.queueSave()
     onSystemThemeChanged: root.queueSave()
     onLockEnabledChanged: root.queueSave()
     onLockTimeoutChanged: root.queueSave()
     onMonitorOffTimeoutChanged: root.queueSave()
+    onCaffeineChanged: root.queueSave()
 }

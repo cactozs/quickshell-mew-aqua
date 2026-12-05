@@ -33,6 +33,14 @@ PanelWindow {
 
     WlrLayershell.namespace: "quickshell:mew-bar"
 
+    // Caffeine holds a Wayland idle inhibitor on the always-present bar.
+    // IdleMonitor respects inhibitors, so this covers both the shell timers
+    // and external idle daemons.
+    IdleInhibitor {
+        window: root
+        enabled: Caffeine.active
+    }
+
     mask: Region { item: plate }
 
     Item {
@@ -162,6 +170,7 @@ PanelWindow {
             x: 16
             y: -height + 2
             variant: "ginger"
+            awake: Caffeine.enabled
         }
     }
 

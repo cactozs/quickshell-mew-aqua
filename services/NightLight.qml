@@ -24,6 +24,21 @@ Singleton {
         root.setEnabled(!root.enabled);
     }
 
+    // wlsunset is detached, so a shell restart leaves it running. Probe once so
+    // the toggle reflects reality instead of defaulting to off.
+    Component.onCompleted: probe.running = true
+
+    Process {
+        id: probe
+
+        command: ["pgrep", "-x", "wlsunset"]
+
+        onExited: exitCode => {
+            if (exitCode === 0)
+                root.enabled = true;
+        }
+    }
+
     Timer {
         id: startTimer
         interval: 120

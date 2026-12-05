@@ -12,6 +12,15 @@ Row {
 
     PixelIcon {
         anchors.verticalCenter: parent.verticalCenter
+        visible: Caffeine.enabled
+        name: "coffee"
+        color: Theme.signal
+        accent: Theme.signal
+        pixelSize: 2
+    }
+
+    PixelIcon {
+        anchors.verticalCenter: parent.verticalCenter
         name: "wifi"
         color: Network.online ? Theme.accent : Theme.disabled
         accent: Network.online ? Theme.accent : Theme.disabled
@@ -99,8 +108,8 @@ Row {
 
     PixelText {
         anchors.verticalCenter: parent.verticalCenter
-        visible: Niri.currentLayout !== ""
-        text: Niri.currentLayout
+        visible: Compositor.currentLayout !== ""
+        text: Compositor.currentLayout
         family: Theme.monoFont
         pixelSize: Theme.micro
         color: Theme.muted

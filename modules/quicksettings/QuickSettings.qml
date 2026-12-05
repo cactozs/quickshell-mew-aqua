@@ -9,7 +9,7 @@ PixelPopup {
 
     open: Panels.quickSettingsScreen === root.screenName
     panelWidth: 400
-    panelHeight: 360
+    panelHeight: 400
     panelNamespace: "quickshell:mew-quicksettings"
     // Opens under the gear, not in the middle of the screen.
     anchorSide: "right"
@@ -39,6 +39,11 @@ PixelPopup {
             label: "не беспокоить",
             active: Settings.dnd,
             action: () => { Settings.dnd = !Settings.dnd; }
+        },
+        {
+            label: "кафеин",
+            active: Caffeine.enabled,
+            action: () => Caffeine.toggle()
         },
         {
             label: "дневная тема",

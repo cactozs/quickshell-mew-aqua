@@ -20,6 +20,7 @@ PanelWindow {
         case "mic": return "микрофон";
         case "caps": return "капс";
         case "layout": return "раскладка";
+        case "caffeine": return "кафеин";
         default: return "состояние";
         }
     }
@@ -30,6 +31,7 @@ PanelWindow {
         case "mic": return "mic";
         case "caps": return "layout";
         case "layout": return "layout";
+        case "caffeine": return "coffee";
         default: return "bubble";
         }
     }
@@ -42,6 +44,8 @@ PanelWindow {
             return Osd.label === "капс вкл" ? Theme.signal : Theme.muted;
         if (Osd.kind === "layout")
             return Theme.clockColor;
+        if (Osd.kind === "caffeine")
+            return Osd.value >= 0.5 ? Theme.signal : Theme.muted;
         return Theme.accent;
     }
     readonly property string displayValue: {

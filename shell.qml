@@ -98,7 +98,8 @@ ShellRoot {
     Component.onCompleted: {
         // Wake lazy singletons used only by IPC or timers.
         Settings.themeMode;
-        Niri.workspaces;
+        Compositor.workspaces;
+        Caffeine.enabled;
         Panels.launcherShown;
         Notifs.unread;
         Wallpaper.boot();

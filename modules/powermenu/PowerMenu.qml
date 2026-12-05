@@ -38,7 +38,7 @@ PixelPopup {
             label: "выйти",
             icon: "close",
             dangerous: true,
-            command: ["niri", "msg", "action", "quit", "--skip-confirmation"]
+            command: Compositor.quitCommand
         },
         {
             id: "reboot",

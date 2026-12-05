@@ -25,6 +25,9 @@ Singleton {
     readonly property string currentLayout: root.layoutShortName(
         root.keyboardLayouts.names[root.keyboardLayouts.currentIdx] ?? "")
 
+    readonly property var quitCommand: ["niri", "msg", "action", "quit",
+        "--skip-confirmation"]
+
     property int reconnectDelay: 1000
     property bool wsDirty: false
     property bool kbDirty: false
