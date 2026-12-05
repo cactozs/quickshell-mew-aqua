@@ -14,7 +14,8 @@ PanelWindow {
     required property ShellScreen modelData
 
     readonly property int plateHeight: Theme.barHeight
-    readonly property int catOverhang: 22
+    // The cat hangs 37px over the plate; the rest is headroom for hearts.
+    readonly property int catOverhang: 54
     readonly property string screenName: root.modelData.name
 
     screen: root.modelData
@@ -41,7 +42,12 @@ PanelWindow {
         enabled: Caffeine.active
     }
 
-    mask: Region { item: plate }
+    // The plate takes the bar's input; the cat sits above it and takes its own,
+    // so hovering and petting it work.
+    mask: Region {
+        Region { item: plate }
+        Region { item: cat }
+    }
 
     Item {
         id: plate
@@ -168,8 +174,10 @@ PanelWindow {
         }
 
         BarCat {
+            id: cat
+
             x: 16
-            y: -height + 2
+            y: -height + cat.bottomGap + cat.dip
             variant: "ginger"
             awake: Caffeine.enabled
         }

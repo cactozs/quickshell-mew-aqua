@@ -167,9 +167,9 @@ Item {
 
         CatSprite {
             anchors.horizontalCenter: parent.horizontalCenter
-            pixelSize: 4
+            pixelSize: 3
             variant: "ginger"
-            awake: LockAuth.busy
+            mood: LockAuth.busy ? "awake" : "sleep"
         }
 
         PixelText {
