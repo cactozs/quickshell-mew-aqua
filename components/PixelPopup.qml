@@ -19,6 +19,22 @@ PanelWindow {
     // the bar button that opened it (quick settings).
     property string anchorSide: "center"          // center | left | right
     property int edgeMargin: Theme.barPadding
+    // Left edge of the plate in screen coordinates, for popups that follow a
+    // bar widget (tray menus). -1 uses anchorSide instead.
+    property int anchorX: -1
+
+    readonly property int plateX: {
+        const wide = root.modelData.width;
+        const edge = root.edgeMargin;
+        const far = Math.max(edge, wide - root.panelWidth - edge);
+        if (root.anchorX >= 0)
+            return Math.min(Math.max(edge, root.anchorX), far);
+        if (root.anchorSide === "left")
+            return edge;
+        if (root.anchorSide === "right")
+            return far;
+        return Math.max(0, Math.min(Math.round((wide - root.panelWidth) / 2), far));
+    }
 
     default property alias content: body.data
 
@@ -55,11 +71,7 @@ PanelWindow {
 
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Theme.barHeight + Theme.s2
-        x: root.anchorSide === "left" ? root.edgeMargin
-            : root.anchorSide === "right"
-                ? Math.max(root.edgeMargin,
-                    root.modelData.width - root.panelWidth - root.edgeMargin)
-                : Math.round((root.modelData.width - root.panelWidth) / 2)
+        x: root.plateX
         width: root.panelWidth
         height: root.panelHeight
 

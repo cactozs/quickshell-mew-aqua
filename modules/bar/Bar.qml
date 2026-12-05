@@ -134,6 +134,7 @@ PanelWindow {
 
             BarTray {
                 anchors.verticalCenter: parent.verticalCenter
+                screen: root.modelData
             }
 
             BarButton {
