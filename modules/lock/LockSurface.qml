@@ -250,6 +250,38 @@ Item {
             }
         }
 
+        // The bar's layout chip is behind the lock surface, so mirror the
+        // current xkb layout here: a locked session still has to type a
+        // password, and the layout can be the wrong one.
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: Theme.s1
+            visible: Compositor.currentLayout !== ""
+
+            PixelIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                name: "layout"
+                pixelSize: 2
+                color: Theme.muted
+                accent: Theme.muted
+            }
+
+            PixelText {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "раскладка"
+                pixelSize: Theme.micro
+                color: Theme.muted
+            }
+
+            PixelText {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Compositor.currentLayout.toUpperCase()
+                pixelSize: Theme.micro
+                color: Theme.accent
+                bold: true
+            }
+        }
+
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Theme.s1
