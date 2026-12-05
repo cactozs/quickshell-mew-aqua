@@ -6,10 +6,11 @@ import "../../components"
 import "../../services"
 import "../../theme"
 
-// The bar cat: lies on the top edge of the plate, chin on its front paws.
-// Asleep by default (breathing, closed eye). Hovering wakes it, it blinks and
-// sways its tail; a click is a pet, so it squints, wags and puffs hearts. A
-// fresh notification makes it stir for a moment.
+// The bar cat: sits as a loaf on the top edge of the plate, chin on its
+// tucked paws. Asleep by default (the sprite breathes, eyes closed). Hovering
+// wakes it, it blinks and sways its tail; a click is a pet, so it squints,
+// squashes, wags and puffs hearts. A fresh notification makes it stir for a
+// moment.
 Item {
     id: root
 
@@ -25,8 +26,9 @@ Item {
     readonly property bool alert: root.awake || root.hovered || root.petted || root.stirred
     readonly property string mood: root.petted ? "happy" : (root.alert ? "awake" : "sleep")
 
-    // 28x16 cells of 3px. The last sprite row is empty and the cat dips `dip`
-    // px into the plate, so it reads as lying over the bar's edge.
+    // 28x16 cells of 3px. The last sprite row is the contact shadow on the
+    // plate; the cat's lower rows dip into it, so it reads as sitting over the
+    // bar's edge.
     width: 84
     height: 48
 
@@ -40,39 +42,31 @@ Item {
         variant: root.variant
         mood: root.mood
         blinking: root.blinking
-
-        // Breathing is one logical pixel up and down, two seconds per breath.
-        SequentialAnimation on y {
-            loops: Animation.Infinite
-            running: Theme.motion && root.mood === "sleep"
-
-            PauseAnimation { duration: 900 }
-            NumberAnimation { from: 0; to: -2; duration: 120 }
-            PauseAnimation { duration: 1000 }
-            NumberAnimation { from: -2; to: 0; duration: 120 }
-        }
     }
 
-    // Hearts puffed when the cat is petted: three small pixel hearts drift up.
+    // Hearts puffed when the cat is petted: three small pixel hearts drift up
+    // from the top of the head, staggered and spaced so they never overlap.
     Repeater {
         model: 3
 
         delegate: PixelSprite {
             id: heart
 
-
             required property int index
 
             readonly property int burst: root.heartBurst
 
-            x: 40 + heart.index * 8
-            y: 24
+            x: 40 + heart.index * 16
+            y: -8
+            z: -1
             pixelSize: 2
             animated: false
             opacity: 0
             frames: [[
-                "..#.#..",
-                "..###..",
+                ".##.##.",
+                "#######",
+                "#######",
+                ".#####.",
                 "..###..",
                 "...#..."
             ]]
@@ -91,8 +85,8 @@ Item {
                     NumberAnimation {
                         target: heart
                         property: "y"
-                        from: 22
-                        to: -12
+                        from: -8
+                        to: -18
                         duration: 900
                     }
                     NumberAnimation {
