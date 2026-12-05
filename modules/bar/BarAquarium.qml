@@ -2,7 +2,7 @@ import QtQuick
 import "../../components"
 import "../../theme"
 
-// A 56x24 tank in the bar: 2px water line, two weed stalks, one fish.
+// A 56x24 tank in the bar: 2px water line, sand, one weed, one fish.
 // Bubbles stay inside the glass.
 Item {
     id: root
@@ -21,6 +21,7 @@ Item {
         border.color: Theme.line
     }
 
+    // Water surface.
     Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
@@ -30,25 +31,52 @@ Item {
         color: Theme.alpha(Theme.accent, 0.45)
     }
 
+    // Sand bed, one shade darker than the glass so the fish has a floor.
     Rectangle {
-        x: 6
-        y: 12
-        width: 2
-        height: 8
-        color: Theme.alpha(Theme.cool, 0.5)
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: Theme.border
+        height: 4
+        color: Theme.alpha(Theme.signal, 0.22)
     }
 
     Rectangle {
-        x: 4
-        y: 14
+        x: 5
+        y: root.height - Theme.border - 6
+        width: 6
+        height: 2
+        color: Theme.alpha(Theme.signal, 0.45)
+    }
+
+    // Weed: three stacked segments, lighter at the tip.
+    Rectangle {
+        x: 7
+        y: 15
         width: 2
         height: 4
-        color: Theme.alpha(Theme.cool, 0.35)
+        color: Theme.alpha(Theme.cool, 0.55)
+    }
+
+    Rectangle {
+        x: 5
+        y: 13
+        width: 2
+        height: 3
+        color: Theme.alpha(Theme.cool, 0.4)
+    }
+
+    Rectangle {
+        x: 7
+        y: 11
+        width: 2
+        height: 3
+        color: Theme.alpha(Theme.cool, 0.25)
     }
 
     FishSprite {
-        x: root.swimmingRight ? 34 : 8
-        y: 8
+        x: root.swimmingRight ? 36 : 4
+        y: 6
         pixelSize: 2
         variant: root.variant
         flip: root.swimmingRight
@@ -56,14 +84,14 @@ Item {
 
         Behavior on x {
             NumberAnimation {
-                duration: 9000
+                duration: 11000
                 easing.type: Easing.InOutSine
             }
         }
     }
 
     Timer {
-        interval: 9000
+        interval: 11000
         repeat: true
         running: Theme.motion
         onTriggered: root.swimmingRight = !root.swimmingRight
