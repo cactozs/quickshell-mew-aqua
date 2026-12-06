@@ -258,8 +258,8 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         width: parent.width
-        height: width * 37 / 96
-        source: "cat-loaf.png"
+        height: width * (root.mood === "sleep" ? 37 / 96 : 71 / 144)
+        source: root.mood === "sleep" ? "cat-loaf.png" : "cat-awake.png"
         fillMode: Image.PreserveAspectFit
         smooth: false
         visible: true
