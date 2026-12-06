@@ -139,10 +139,15 @@ PixelPopup {
             required property int index
 
             readonly property bool selected: index === root.currentIndex
+            readonly property bool isImage: modelData.image === true
+            readonly property string thumb: isImage
+                ? (Clipboard.thumbs[modelData.id] ?? "") : ""
             property bool hovered: false
 
             width: list.width
-            height: Theme.listRow
+            height: isImage ? 64 : Theme.listRow
+
+            Component.onCompleted: if (isImage) Clipboard.requestThumb(modelData)
 
             Rectangle {
                 anchors.fill: parent
@@ -158,8 +163,45 @@ PixelPopup {
                 visible: row.selected
             }
 
-            PixelText {
+            // Pixel frame around the decoded thumbnail, same as the wallpaper
+            // picker uses for its cells.
+            Rectangle {
+                id: thumbFrame
+
                 anchors.left: parent.left
+                anchors.leftMargin: Theme.s2
+                anchors.verticalCenter: parent.verticalCenter
+                width: 88
+                height: 52
+                color: Theme.scrim
+                border.width: Theme.border
+                border.color: Theme.line
+                visible: row.isImage
+
+                Image {
+                    id: thumbImage
+
+                    anchors.fill: parent
+                    anchors.margins: Theme.border
+                    source: row.thumb
+                    sourceSize.width: width * 2
+                    sourceSize.height: height * 2
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                    visible: status === Image.Ready
+                }
+
+                PixelText {
+                    anchors.centerIn: parent
+                    visible: !thumbImage.visible
+                    text: row.thumb === "" ? "…" : "?"
+                    pixelSize: Theme.micro
+                    color: Theme.muted
+                }
+            }
+
+            PixelText {
+                anchors.left: row.isImage ? thumbFrame.right : parent.left
                 anchors.leftMargin: Theme.s2
                 anchors.right: parent.right
                 anchors.rightMargin: 28

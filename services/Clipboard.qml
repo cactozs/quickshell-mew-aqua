@@ -12,11 +12,24 @@ import QtQuick
 Singleton {
     id: root
 
-    // [{ id, preview, binary, line }], newest first.
+    // [{ id, preview, binary, image, ext, line }], newest first.
     property var entries: []
     property bool loading: false
     property bool available: true
     property string error: ""
+
+    // Entry id -> "file://…" thumbnail for binary/image rows. Filled lazily by
+    // the decode queue, because decoding the whole history up front would
+    // stall the panel on a long list.
+    property var thumbs: ({})
+    property var pending: []
+
+    readonly property var imageMimes: ["png", "jpeg", "jpg", "gif", "webp",
+        "bmp", "svg", "svg+xml", "tiff", "avif"]
+    // XDG_RUNTIME_DIR is wiped at logout, which is exactly the lifetime a
+    // throwaway thumbnail needs.
+    readonly property string thumbDir: (Quickshell.env("XDG_RUNTIME_DIR") ?? "/tmp")
+        + "/quickshell-clipboard"
 
     function process(text: string): void {
         const out = [];
@@ -33,18 +46,57 @@ Singleton {
 
             const raw = line.slice(tab + 1);
             const binary = raw.indexOf("[[ binary data") === 0;
-            // cliphist escapes newlines inside an entry as a literal "\n".
-            const preview = binary
-                ? "изображение"
-                : raw.replace(/\\n/g, " ⏎ ").replace(/\s+/g, " ").trim() || "пусто";
+            // Binary rows carry their own metadata:
+            // `[[ binary data 470 KiB png 1264x842 ]]`.
+            const meta = binary
+                ? /^\[\[ binary data (.+?) (\S+) (\d+)x(\d+) \]\]$/.exec(raw)
+                : null;
+            const mime = meta ? meta[2].toLowerCase() : "";
+            const image = mime !== ""
+                && root.imageMimes.indexOf(mime.split("/").pop()) !== -1;
+            let preview;
+            if (binary)
+                // cliphist escapes newlines inside an entry as a literal "\n".
+                preview = image
+                    ? mime + " · " + meta[3] + "×" + meta[4]
+                    : "двоичные данные " + (meta ? meta[1] : "");
+            else
+                preview = raw.replace(/\\n/g, " ⏎ ").replace(/\s+/g, " ").trim() || "пусто";
             out.push({
                 id: id,
                 preview: preview,
                 binary: binary,
+                image: image,
+                ext: image ? (mime === "jpeg" ? "jpg" : mime.split("+")[0]) : "dat",
                 line: line
             });
         }
         root.entries = out;
+    }
+
+    // Called from a row delegate: decode this entry once and remember where.
+    function requestThumb(entry: var): void {
+        if (!entry || !entry.image)
+            return;
+        if (root.thumbs[entry.id] !== undefined)
+            return;
+        if (root.pending.some(item => item.id === entry.id))
+            return;
+        root.pending = root.pending.concat([entry]);
+        pump();
+    }
+
+    function pump(): void {
+        if (decoder.running || root.pending.length === 0)
+            return;
+        const entry = root.pending[0];
+        root.pending = root.pending.slice(1);
+        decoder.entry = entry;
+        decoder.target = root.thumbDir + "/" + entry.id + "." + entry.ext;
+        decoder.command = ["sh", "-c",
+            "mkdir -p \"$2\" && printf '%s\\n' \"$0\" | cliphist decode > \"$1\"",
+            entry.line, decoder.target, root.thumbDir];
+        decoder.running = true;
     }
 
     function reload(): void {
@@ -86,6 +138,27 @@ Singleton {
 
         interval: 200
         onTriggered: root.reload()
+    }
+
+    Process {
+        id: decoder
+
+        property var entry: null
+        property string target: ""
+
+        onExited: (code, status) => {
+            if (decoder.entry) {
+                // Keep the id in the map even on failure so a broken entry is
+                // not decoded again and again.
+                const next = Object.assign({}, root.thumbs);
+                next[decoder.entry.id] = code === 0 && status === 0
+                    ? "file://" + decoder.target
+                    : "";
+                root.thumbs = next;
+                decoder.entry = null;
+            }
+            root.pump();
+        }
     }
 
     Process {
