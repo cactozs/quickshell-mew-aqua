@@ -15,7 +15,6 @@ Item {
     property bool hovered: false
     property bool petted: false
     property bool stirred: false        // woke up by a notification
-    property bool blinking: false
     property int heartBurst: 0
     property int lastUnread: Notifs.unread
 
@@ -33,7 +32,6 @@ Item {
 
         anchors.fill: parent
         mood: root.mood
-        blinking: root.blinking
     }
 
     // Hearts puffed when the cat is petted: three small pixel hearts drift up
@@ -93,30 +91,6 @@ Item {
         }
     }
 
-    // Blinking: a short closed-eye frame every few seconds while awake.
-    Timer {
-        id: blinkTimer
-
-        running: root.alert && Theme.motion
-        repeat: true
-        interval: 3000
-
-        onTriggered: {
-            if (root.mood !== "sleep") {
-                root.blinking = true;
-                blinkOff.restart();
-            }
-            interval = 2400 + Math.floor(Math.random() * 2800);
-        }
-    }
-
-    Timer {
-        id: blinkOff
-
-        interval: 150
-        onTriggered: root.blinking = false
-    }
-
     // The pet reaction: happy face, hearts, then back to whatever it was doing.
     Timer {
         id: petTimer
@@ -142,7 +116,6 @@ Item {
     function pet(): void {
         root.petted = true;
         root.heartBurst += 1;
-        root.blinking = false;
         petTimer.restart();
     }
 
