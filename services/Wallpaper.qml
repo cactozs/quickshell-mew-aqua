@@ -15,15 +15,32 @@ Singleton {
         return home + "/Pictures/Wallpapers";
     }
 
-    // Newest applied wallpaper. Kept in settings so a fresh awww-daemon gets
-    // the same picture after a reboot.
+    // Wallpaper awww shows right now. The per-theme picks live in Settings
+    // (wallpaperNight / wallpaperDay), so a theme switch swaps the picture.
     property string current: ""
 
     property var files: []
     property bool scanning: false
     property bool started: false
 
+    readonly property string mode: Settings.themeMode === "day" ? "day" : "night"
+
     readonly property string currentName: root.current.split("/").pop()
+
+    function pathFor(mode: string): string {
+        return mode === "day" ? Settings.wallpaperDay : Settings.wallpaperNight;
+    }
+
+    function nameFor(mode: string): string {
+        return root.pathFor(mode).split("/").pop();
+    }
+
+    function store(mode: string, path: string): void {
+        if (mode === "day")
+            Settings.wallpaperDay = path;
+        else
+            Settings.wallpaperNight = path;
+    }
 
     function isImage(path: string): bool {
         return /\.(jpe?g|png|webp|bmp|gif)$/i.test(path);
@@ -38,9 +55,16 @@ Singleton {
     }
 
     // Apply to one output, or to every output when output is empty or unknown.
-    function apply(path: string, output: string): void {
+    // mode names the theme the pick belongs to; empty means the active theme.
+    // A pick for the other theme is only stored, it shows up on the next switch.
+    function apply(path: string, output: string, mode: string): void {
         if (path === "" || !root.isImage(path))
             return;
+        const target = mode === "day" || mode === "night" ? mode : root.mode;
+        if (target !== root.mode) {
+            root.store(target, path);
+            return;
+        }
         const args = ["awww", "img",
             "--transition-type", "grow",
             "--transition-duration", "1",
@@ -54,15 +78,24 @@ Singleton {
             args.push("--outputs", output);
         args.push(path);
         Quickshell.execDetached(args);
+        // Before the settings write, so the settings handler sees no change.
         root.current = path;
-        Settings.wallpaperPath = path;
+        root.store(target, path);
         // The shell owns the wallpaper (per-output, its own transition), so
         // matugen only regenerates the palette — see services/Matugen.qml.
         Matugen.applyImage(path);
     }
 
-    function openPanel(): void {
-        Panels.toggleWallpaper(Compositor.focusedOutput);
+    // Show the active theme's wallpaper (theme switch, boot, settings edit).
+    function applyTheme(output: string): void {
+        const path = root.pathFor(root.mode);
+        if (path === "" || !root.isImage(path) || path === root.current)
+            return;
+        root.apply(path, output, root.mode);
+    }
+
+    function openPanel(mode: string): void {
+        Panels.toggleWallpaper(Compositor.focusedOutput, mode);
     }
 
     function boot(): void {
@@ -110,11 +143,13 @@ Singleton {
                 if (!match)
                     return;
                 const shown = match[1].trim();
-                if (root.current === "" && shown !== "") {
+                if (root.current === "" && shown !== "")
                     root.current = shown;
-                    if (Settings.wallpaperPath === "")
-                        Settings.wallpaperPath = shown;
-                }
+                // First run: whatever awww shows becomes this theme's pick.
+                if (shown !== "" && root.pathFor(root.mode) === "")
+                    root.store(root.mode, shown);
+                // A day shell on a night wallpaper (or the other way round).
+                root.applyTheme("");
             }
         }
     }
@@ -122,11 +157,18 @@ Singleton {
     Connections {
         target: Settings
 
-        function onWallpaperPathChanged(): void {
-            if (Settings.wallpaperPath === "" || Settings.wallpaperPath === root.current)
-                return;
-            root.current = Settings.wallpaperPath;
-            root.apply(root.current, "");
+        function onThemeModeChanged(): void {
+            root.applyTheme("");
+        }
+
+        function onWallpaperNightChanged(): void {
+            if (root.mode === "night")
+                root.applyTheme("");
+        }
+
+        function onWallpaperDayChanged(): void {
+            if (root.mode === "day")
+                root.applyTheme("");
         }
     }
 }

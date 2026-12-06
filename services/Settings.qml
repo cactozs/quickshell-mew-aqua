@@ -17,7 +17,9 @@ Singleton {
     property int barHeight: 44
     property bool aiIcons: false                  // icons drawn by IconGen
     property bool pixelIcons: false                // icon copies from PixelIcons
-    property string wallpaperPath: ""
+    // Wallpapers per theme: the shell shows the one for Settings.themeMode.
+    property string wallpaperNight: ""
+    property string wallpaperDay: ""
     property bool dnd: false
 
     property bool systemTheme: true
@@ -41,7 +43,8 @@ Singleton {
             barHeight: root.barHeight,
             aiIcons: root.aiIcons,
             pixelIcons: root.pixelIcons,
-            wallpaperPath: root.wallpaperPath,
+            wallpaperNight: root.wallpaperNight,
+            wallpaperDay: root.wallpaperDay,
             dnd: root.dnd,
             systemTheme: root.systemTheme,
             lockEnabled: root.lockEnabled,
@@ -71,8 +74,17 @@ Singleton {
                     root.aiIcons = data.aiIcons;
                 if (typeof data.pixelIcons === "boolean")
                     root.pixelIcons = data.pixelIcons;
-                if (typeof data.wallpaperPath === "string")
-                    root.wallpaperPath = data.wallpaperPath;
+                if (typeof data.wallpaperNight === "string")
+                    root.wallpaperNight = data.wallpaperNight;
+                if (typeof data.wallpaperDay === "string")
+                    root.wallpaperDay = data.wallpaperDay;
+                // Older builds kept one wallpaper; use it for both themes.
+                if (typeof data.wallpaperPath === "string" && data.wallpaperPath !== "") {
+                    if (root.wallpaperNight === "")
+                        root.wallpaperNight = data.wallpaperPath;
+                    if (root.wallpaperDay === "")
+                        root.wallpaperDay = data.wallpaperPath;
+                }
                 if (typeof data.dnd === "boolean")
                     root.dnd = data.dnd;
                 if (typeof data.systemTheme === "boolean")
@@ -108,7 +120,8 @@ Singleton {
     onBarHeightChanged: root.queueSave()
     onAiIconsChanged: root.queueSave()
     onPixelIconsChanged: root.queueSave()
-    onWallpaperPathChanged: root.queueSave()
+    onWallpaperNightChanged: root.queueSave()
+    onWallpaperDayChanged: root.queueSave()
     onDndChanged: root.queueSave()
     onSystemThemeChanged: root.queueSave()
     onLockEnabledChanged: root.queueSave()

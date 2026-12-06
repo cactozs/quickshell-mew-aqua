@@ -112,9 +112,16 @@ PixelPopup {
 
             PanelRow {
                 width: col.width
-                label: "обои"
-                value: Wallpaper.currentName !== "" ? Wallpaper.currentName : "не выбраны"
-                onClicked: Panels.toggleWallpaper(root.screenName)
+                label: "обои · ночь"
+                value: Wallpaper.nameFor("night") !== "" ? Wallpaper.nameFor("night") : "не выбраны"
+                onClicked: Panels.toggleWallpaper(root.screenName, "night")
+            }
+
+            PanelRow {
+                width: col.width
+                label: "обои · день"
+                value: Wallpaper.nameFor("day") !== "" ? Wallpaper.nameFor("day") : "не выбраны"
+                onClicked: Panels.toggleWallpaper(root.screenName, "day")
             }
 
             Rule {

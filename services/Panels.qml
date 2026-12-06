@@ -19,6 +19,8 @@ Singleton {
     property string powerMenuScreen: ""
     property string settingsScreen: ""
     property string wallpaperScreen: ""
+    // Which theme the open wallpaper picker edits: night | day.
+    property string wallpaperMode: ""
 
     readonly property bool launcherShown: root.launcherScreen !== ""
     readonly property bool quickSettingsShown: root.quickSettingsScreen !== ""
@@ -82,10 +84,11 @@ Singleton {
         root.settingsScreen = next;
     }
 
-    function toggleWallpaper(screen: string): void {
+    function toggleWallpaper(screen: string, mode: string): void {
         const next = root.wallpaperScreen === screen ? "" : screen;
         root.closeAll();
         root.wallpaperScreen = next;
+        root.wallpaperMode = next === "" ? "" : (mode === "day" || mode === "night" ? mode : Wallpaper.mode);
     }
 
     IpcHandler {
@@ -152,6 +155,7 @@ Singleton {
         function toggleOn(screen: string): void { root.toggleWallpaper(screen); }
         function toggle(): void { root.toggleWallpaper(Compositor.focusedOutput); }
         function close(): void { root.wallpaperScreen = ""; }
-        function set(path: string): void { Wallpaper.apply(path, Compositor.focusedOutput); }
+        function set(path: string): void { Wallpaper.apply(path, Compositor.focusedOutput, ""); }
+        function setFor(mode: string, path: string): void { Wallpaper.apply(path, Compositor.focusedOutput, mode); }
     }
 }

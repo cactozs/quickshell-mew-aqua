@@ -3,8 +3,9 @@ import "../../components"
 import "../../services"
 import "../../theme"
 
-// Wallpaper picker: thumbnails from ~/Pictures/Wallpapers. Click applies the
-// image through awww; nothing is drawn by the shell itself.
+// Wallpaper picker: thumbnails from ~/Pictures/Wallpapers. The switch at the
+// top picks which theme the choice belongs to: a pick for the other theme is
+// stored and shows up when that theme comes back.
 PixelPopup {
     id: root
 
@@ -17,6 +18,13 @@ PixelPopup {
     readonly property int columns: 3
     readonly property int gap: Theme.s2
 
+    // Theme being edited. The picker keeps the mode it was opened with, so
+    // switching tabs inside it does not reopen the panel.
+    readonly property string targetMode: Panels.wallpaperMode === "day" || Panels.wallpaperMode === "night"
+        ? Panels.wallpaperMode
+        : Wallpaper.mode
+    readonly property bool live: root.targetMode === Wallpaper.mode
+
     PanelTitle {
         id: header
 
@@ -24,7 +32,7 @@ PixelPopup {
         anchors.right: parent.right
         anchors.top: parent.top
         title: "обои"
-        meta: Wallpaper.files.length + " шт."
+        meta: (root.targetMode === "day" ? "дневная" : "ночная") + " · " + Wallpaper.files.length + " шт."
     }
 
     Item {
@@ -36,16 +44,26 @@ PixelPopup {
         anchors.topMargin: Theme.s2
         height: Theme.control
 
-        PixelText {
+        Row {
             anchors.left: parent.left
-            anchors.right: refresh.left
-            anchors.rightMargin: Theme.s2
             anchors.verticalCenter: parent.verticalCenter
-            text: "~/Pictures/Wallpapers"
-            family: Theme.monoFont
-            pixelSize: Theme.micro
-            color: Theme.muted
-            elide: Text.ElideMiddle
+            spacing: Theme.s1
+
+            PixelButton {
+                width: 80
+                height: Theme.control
+                text: "ночь"
+                active: root.targetMode === "night"
+                onClicked: Panels.wallpaperMode = "night"
+            }
+
+            PixelButton {
+                width: 80
+                height: Theme.control
+                text: "день"
+                active: root.targetMode === "day"
+                onClicked: Panels.wallpaperMode = "day"
+            }
         }
 
         PixelButton {
@@ -80,7 +98,7 @@ PixelPopup {
 
             required property string modelData
 
-            readonly property bool selected: Wallpaper.current === cell.modelData
+            readonly property bool selected: Wallpaper.pathFor(root.targetMode) === cell.modelData
             readonly property bool hovered: mouse.containsMouse
 
             width: grid.cellWidth
@@ -146,7 +164,7 @@ PixelPopup {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
-                    Wallpaper.apply(cell.modelData, root.screenName);
+                    Wallpaper.apply(cell.modelData, root.screenName, root.targetMode);
                     Panels.closeAll();
                 }
             }
@@ -169,7 +187,9 @@ PixelPopup {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        text: "или перетащи картинку на рабочий стол"
+        text: root.live
+            ? "или перетащи картинку на рабочий стол"
+            : "для " + (root.targetMode === "day" ? "дневной" : "ночной") + " темы · применится при переключении"
         family: Theme.monoFont
         pixelSize: Theme.micro
         color: Theme.muted
