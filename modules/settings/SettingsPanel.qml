@@ -19,6 +19,7 @@ PixelPopup {
         anchors.right: parent.right
         anchors.top: parent.top
         title: "настройки"
+        icon: "gear"
     }
 
     Flickable {
@@ -52,6 +53,7 @@ PixelPopup {
             SettingRow {
                 width: col.width
                 label: "дневная тема"
+                icon: "sun"
                 checked: Settings.themeMode === "day"
                 onToggled: Settings.themeMode = Settings.themeMode === "day" ? "night" : "day"
             }
@@ -59,6 +61,7 @@ PixelPopup {
             SettingRow {
                 width: col.width
                 label: "анимации"
+                icon: "bubble"
                 checked: Settings.motion
                 onToggled: Settings.motion = !Settings.motion
             }
@@ -66,6 +69,7 @@ PixelPopup {
             SettingRow {
                 width: col.width
                 label: "пиксельные иконки"
+                icon: "icons"
                 value: PixelIcons.busy
                     ? PixelIcons.done + "/" + PixelIcons.total
                     : (Object.keys(PixelIcons.icons).length + " готово")
@@ -80,6 +84,7 @@ PixelPopup {
             PanelRow {
                 width: col.width
                 label: "сделать иконки пиксельными"
+                icon: "icons"
                 value: PixelIcons.error !== "" ? PixelIcons.error : ""
                 danger: PixelIcons.error !== ""
                 onClicked: PixelIcons.start()
@@ -88,6 +93,7 @@ PixelPopup {
             SettingRow {
                 width: col.width
                 label: "иконки от нейросети"
+                icon: "image"
                 value: IconGen.busy
                     ? IconGen.done + "/" + IconGen.total
                     : (Object.keys(IconGen.icons).length + " готово")
@@ -98,6 +104,7 @@ PixelPopup {
             PanelRow {
                 width: col.width
                 label: IconGen.busy ? "остановить генерацию" : "сгенерировать иконки"
+                icon: "image"
                 value: IconGen.error !== "" ? IconGen.error : IconGen.busy ? "стой" : ""
                 danger: IconGen.error !== ""
                 onClicked: IconGen.start()
@@ -106,6 +113,7 @@ PixelPopup {
             SettingRow {
                 width: col.width
                 label: "не беспокоить"
+                icon: "bellOff"
                 checked: Settings.dnd
                 onToggled: Settings.dnd = !Settings.dnd
             }
@@ -113,6 +121,7 @@ PixelPopup {
             PanelRow {
                 width: col.width
                 label: "обои · ночь"
+                icon: "image"
                 value: Wallpaper.nameFor("night") !== "" ? Wallpaper.nameFor("night") : "не выбраны"
                 onClicked: Panels.toggleWallpaper(root.screenName, "night")
             }
@@ -120,6 +129,7 @@ PixelPopup {
             PanelRow {
                 width: col.width
                 label: "обои · день"
+                icon: "image"
                 value: Wallpaper.nameFor("day") !== "" ? Wallpaper.nameFor("day") : "не выбраны"
                 onClicked: Panels.toggleWallpaper(root.screenName, "day")
             }
@@ -140,6 +150,7 @@ PixelPopup {
             SettingRow {
                 width: col.width
                 label: "применять system theme"
+                icon: "sun"
                 value: (Settings.themeMode === "day" ? "светлая" : "тёмная") + " · gtk · qt · foot"
                 checked: Settings.systemTheme
                 onToggled: {
@@ -164,6 +175,7 @@ PixelPopup {
             SettingRow {
                 width: col.width
                 label: "блокировка экрана"
+                icon: "lock"
                 checked: Settings.lockEnabled
                 onToggled: Settings.lockEnabled = !Settings.lockEnabled
             }
@@ -171,6 +183,7 @@ PixelPopup {
             SettingRow {
                 width: col.width
                 label: "кафеин"
+                icon: "coffee"
                 value: Caffeine.active ? "вкл" : Caffeine.enabled ? "пауза" : ""
                 checked: Caffeine.enabled
                 onToggled: Caffeine.toggle()

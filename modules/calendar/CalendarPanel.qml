@@ -76,6 +76,7 @@ PixelPopup {
         anchors.right: parent.right
         anchors.top: parent.top
         title: "календарь"
+        icon: "calendar"
     }
 
     Item {

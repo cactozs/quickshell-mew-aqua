@@ -145,6 +145,7 @@ PixelPopup {
         anchors.right: parent.right
         anchors.top: parent.top
         title: "запуск"
+        icon: "tank"
         meta: root.results.length + "/" + root.allEntries.length
     }
 

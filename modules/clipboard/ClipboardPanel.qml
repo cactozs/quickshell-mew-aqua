@@ -95,6 +95,7 @@ PixelPopup {
         anchors.right: parent.right
         anchors.top: parent.top
         title: "буфер обмена"
+        icon: "clipboard"
         meta: root.confirmWipe ? "ещё раз" : String(Clipboard.entries.length)
     }
 

@@ -22,36 +22,43 @@ PixelPopup {
     readonly property var toggles: [
         {
             label: "wifi",
+            icon: "wifi",
             active: Network.wifiEnabled,
             action: () => Network.setWifiEnabled(!Network.wifiEnabled)
         },
         {
             label: "ночной свет",
+            icon: "moon",
             active: NightLight.enabled,
             action: () => NightLight.toggle()
         },
         {
             label: "микрофон",
+            icon: "mic",
             active: !Audio.micMuted,
             action: () => Audio.toggleMicMute()
         },
         {
             label: "не беспокоить",
+            icon: "bellOff",
             active: Settings.dnd,
             action: () => { Settings.dnd = !Settings.dnd; }
         },
         {
             label: "кафеин",
+            icon: "coffee",
             active: Caffeine.enabled,
             action: () => Caffeine.toggle()
         },
         {
             label: "дневная тема",
+            icon: "sun",
             active: Settings.themeMode === "day",
             action: () => root.toggleTheme()
         },
         {
             label: "анимации",
+            icon: "bubble",
             active: Settings.motion,
             action: () => { Settings.motion = !Settings.motion; }
         }
@@ -64,6 +71,7 @@ PixelPopup {
         anchors.right: parent.right
         anchors.top: parent.top
         title: "быстрые настройки"
+        icon: "bubble"
     }
 
     Column {
@@ -112,6 +120,7 @@ PixelPopup {
 
                     width: Theme.cellWidth(controls.width, 2, Theme.s2)
                     label: modelData.label
+                    icon: modelData.icon
                     checked: modelData.active
                     onToggled: modelData.action()
                 }

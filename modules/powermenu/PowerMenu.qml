@@ -36,14 +36,14 @@ PixelPopup {
         {
             id: "logout",
             label: "выйти",
-            icon: "close",
+            icon: "logout",
             dangerous: true,
             command: Compositor.quitCommand
         },
         {
             id: "reboot",
             label: "перезагрузка",
-            icon: "power",
+            icon: "restart",
             dangerous: true,
             command: ["systemctl", "reboot"]
         },
@@ -78,6 +78,7 @@ PixelPopup {
         anchors.right: parent.right
         anchors.top: parent.top
         title: "питание"
+        icon: "power"
         meta: root.confirmAction === "" ? "" : "ещё раз"
     }
 

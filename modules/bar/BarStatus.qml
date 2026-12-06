@@ -21,7 +21,7 @@ Row {
 
     PixelIcon {
         anchors.verticalCenter: parent.verticalCenter
-        name: "wifi"
+        name: Network.online ? "wifi" : "wifiOff"
         color: Network.online ? Theme.accent : Theme.disabled
         accent: Network.online ? Theme.accent : Theme.disabled
         pixelSize: 2
@@ -43,7 +43,7 @@ Row {
 
         PixelIcon {
             anchors.centerIn: parent
-            name: "volume"
+            name: Audio.effectiveMuted ? "volumeOff" : "volume"
             color: Audio.effectiveMuted ? Theme.disabled : Theme.text
             accent: Audio.effectiveMuted ? Theme.disabled : Theme.accent
             pixelSize: 2

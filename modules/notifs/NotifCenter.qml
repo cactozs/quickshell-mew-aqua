@@ -20,6 +20,7 @@ PixelPopup {
         anchors.right: parent.right
         anchors.top: parent.top
         title: "уведомления"
+        icon: "bell"
         meta: Notifs.unread > 0 ? String(Notifs.unread) : ""
     }
 

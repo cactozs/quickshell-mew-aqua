@@ -8,6 +8,7 @@ Item {
 
     property string label: ""
     property string value: ""
+    property string icon: ""
     property bool checked: false
 
     signal toggled()
@@ -20,8 +21,21 @@ Item {
         color: root.hovered ? Theme.raised : "transparent"
     }
 
-    PixelText {
+    PixelIcon {
+        id: iconItem
+
         anchors.left: parent.left
+        anchors.leftMargin: Theme.s2
+        anchors.verticalCenter: parent.verticalCenter
+        visible: root.icon !== ""
+        name: root.icon
+        color: root.checked ? Theme.accent : Theme.muted
+        accent: root.checked ? Theme.accent : Theme.muted
+        pixelSize: 2
+    }
+
+    PixelText {
+        anchors.left: root.icon !== "" ? iconItem.right : parent.left
         anchors.leftMargin: Theme.s2
         anchors.right: check.left
         anchors.rightMargin: Theme.s2

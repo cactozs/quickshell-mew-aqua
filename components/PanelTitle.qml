@@ -8,11 +8,23 @@ Item {
 
     property string title: ""
     property string meta: ""
+    property string icon: ""
 
     implicitHeight: 28
 
-    PixelText {
+    PixelIcon {
+        id: iconItem
+
         anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        visible: root.icon !== ""
+        name: root.icon
+        pixelSize: 2
+    }
+
+    PixelText {
+        anchors.left: root.icon !== "" ? iconItem.right : parent.left
+        anchors.leftMargin: root.icon !== "" ? Theme.s2 : 0
         anchors.verticalCenter: parent.verticalCenter
         text: root.title
         family: Theme.headingFont

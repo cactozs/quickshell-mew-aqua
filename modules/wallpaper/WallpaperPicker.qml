@@ -32,6 +32,7 @@ PixelPopup {
         anchors.right: parent.right
         anchors.top: parent.top
         title: "обои"
+        icon: "image"
         meta: (root.targetMode === "day" ? "дневная" : "ночная") + " · " + Wallpaper.files.length + " шт."
     }
 
