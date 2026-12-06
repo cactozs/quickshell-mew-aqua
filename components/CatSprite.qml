@@ -1,277 +1,170 @@
-// The cat as a loaf, drawn after the sleeping ginger tabby: a big round head
-// with pink-lined ears, a white muzzle around the pink nose, a striped ginger
-// back, a white bib and tucked paws, and a tail curled around the rump. 28x16
-// cells of 3px each, facing right; the last
-// row holds the contact shadow on the plate.
-//
-// The bar shows the reference loaf while asleep and switches to the animated
-// pixel face when woken or petted. `blinking` swaps the awake face briefly.
-import QtQuick
-
-Item {
+// Code-defined 112x56 pixel cat. Edit the palette and row strings to change the sprite.
+PixelSprite {
     id: root
 
-    property string variant: "ginger"
-    property string mood: "sleep"       // sleep | awake | happy
+    property string mood: "sleep" // sleep | awake | happy
     property bool blinking: false
-    property int pixelSize: 3
+    pixelSize: 1
 
-    implicitWidth: 28 * root.pixelSize
-    implicitHeight: 16 * root.pixelSize
-
-    readonly property var variants: ({
-        ginger: {
-            "#": "#d98232",
-            "+": "#f4bd72",
-            "t": "#f8d49b",
-            "s": "#ad5d27",
-            "S": "#87431f",
-            "-": "#0a1220",
-            "o": "#d99a45",
-            "i": "#fffaf0",
-            "p": "#0a1220",
-            "e": "#e78ea4",
-            "n": "#f0829c",
-            "w": "#fbf4ea",
-            "v": "#d6babe",
-            "z": "#99060d18"
-        },
-        cream: {
-            "#": "#f3deb5",
-            "+": "#fff6dc",
-            "s": "#d1b684",
-            "S": "#b98f5a",
-            "-": "#0a1220",
-            "o": "#6ec3ff",
-            "i": "#fffaf0",
-            "p": "#0a1220",
-            "e": "#e8a2b4",
-            "n": "#e8a2b4",
-            "w": "#fffaf0",
-            "v": "#e2d4c6",
-            "z": "#99060d18"
-        },
-        gray: {
-            "#": "#8c97a6",
-            "+": "#c5ceda",
-            "s": "#5f6a7a",
-            "S": "#4c5768",
-            "-": "#0a1220",
-            "o": "#ffd25e",
-            "i": "#fffaf0",
-            "p": "#0a1220",
-            "e": "#e79ab0",
-            "n": "#e79ab0",
-            "w": "#eef0f4",
-            "v": "#c3c8d2",
-            "z": "#99060d18"
-        },
-        black: {
-            "#": "#1b1b26",
-            "+": "#3a3a52",
-            "s": "#0e0e16",
-            "S": "#2c2c3e",
-            "-": "#0a1220",
-            "o": "#9cff7a",
-            "i": "#f5f5f7",
-            "p": "#0a1220",
-            "e": "#c46a80",
-            "n": "#c46a80",
-            "w": "#f5f5f7",
-            "v": "#c9c9d4",
-            "z": "#99060d18"
-        },
-        white: {
-            "#": "#f5f5f7",
-            "+": "#fffaf0",
-            "s": "#c9c9d4",
-            "S": "#d8d8e2",
-            "-": "#0a1220",
-            "o": "#ffd25e",
-            "i": "#fffaf0",
-            "p": "#0a1220",
-            "e": "#ff9aa8",
-            "n": "#ff9aa8",
-            "w": "#ffffff",
-            "v": "#dcdce2",
-            "z": "#99060d18"
-        }
+    // Each character selects one fur, shadow, face, or eye color; . is transparent.
+    readonly property var catPalette: ({
+        "#": "#070305",
+        "a": "#2e1211",
+        "b": "#5c1c15",
+        "c": "#751605",
+        "d": "#4a405a",
+        "e": "#9a250f",
+        "f": "#bf4126",
+        "g": "#d64810",
+        "h": "#e45519",
+        "i": "#da5226",
+        "j": "#f87732",
+        "k": "#e77450",
+        "l": "#539c46",
+        "m": "#fd8139",
+        "n": "#ee8959",
+        "o": "#8edc51",
+        "p": "#6d5396",
+        "q": "#b66daa",
+        "r": "#d6a1a5",
+        "s": "#b79ddf",
+        "t": "#b89de3",
+        "u": "#d69cdf",
+        "v": "#f0cdde",
+        "w": "#f5d9f5",
+        "x": "#fae4f7"
     })
 
     readonly property var sleepFrames: [
-        // frame 0
         [
-            "................--....--....",
-            "...............-e#-..-#e-...",
-            "..............-#ee-..-ee#-..",
-            "..............-####--####-..",
-            ".............-++#tS##St#ss-.",
-            ".............-++########ss-.",
-            ".............-++--####--ss-.",
-            ".....--------#++#wwnnww#ssv-",
-            "....-+##-+#SS##+www--wwss-..",
-            "...-+##-+##SS#SSwwvwww---...",
-            "...-+#-++##SS#SSwwvss-......",
-            "...-+#-++##SS###wwvss-......",
-            "...-+##-++SS##wwwv---.......",
-            "....----++SS#www-++s--......",
-            "........--------------......",
-            ".........zzzzzzzzzzzzz......"
-        ],
-        // frame 1
-        [
-            "............................",
-            "................--....--....",
-            "...............-e#-..-#e-...",
-            "..............-#ee-..-ee#-..",
-            "..............-####--####-..",
-            ".............-++#tS##St#ss-.",
-            ".............-++########ss-.",
-            ".............-++--####--ss-.",
-            ".....--------#++#wwnnww#ssv-",
-            "....-+##-+#SS##+www--wwss-..",
-            "...-+##-+##SS#SSwwvwww---...",
-            "...-+#-++##SS#SSwwvss-......",
-            "...-+##-++SS##wwwv---.......",
-            "....----++SS#www-++s--......",
-            "........--------------......",
-            ".........zzzzzzzzzzzzz......"
+            "................................................................................................................",
+            "................................................................................................................",
+            "................................................................................................................",
+            "................................................................................................................",
+            "................................................................................................................",
+            "................................................................................................................",
+            "................................................................................................................",
+            "................................................................................................................",
+            "................................................................................................................",
+            "................................................................................................................",
+            "................................................................................................................",
+            "................................................................................................................",
+            "................................................................................................................",
+            "......................................cccccccccccccccccc........................................................",
+            "...............................ceeghhghhhgggmmmmmgggmmmmccccc................................eeecc..............",
+            ".............................cchhjmjjmjjgggghmmmmhggggmmmggggccc.............................gmmmc..............",
+            "..........................cccjjmmhhjmmjjjggggmmmjjhgggmmmggggmmjeccc.......................juuuumc..............",
+            "..........................cccjjmmhhjmmmmjggggmmmmjhgggmmmggggmmjeccc.......................juuuumc..............",
+            ".......................cccjjjmmmjhgggghhjmjgggggmmmhgggmjjgggjmmjgggcc...................cnruuuuuc..............",
+            ".......................ceejjjjmmmjmghghhjmmhggggjmmjgggmjjgggjmmggggee...................enquuuuuc..............",
+            ".....................cejjjhgggmmmmmmmmmmhjmmggggjmmmgggmjmgggjmmgghhmjccc............cccerquuuuuec..............",
+            "...................ecjjhgggjjhggggmmmmmmjjmmmhhggmmmggghhmgggjjjghmmmmgggccc.........cnuuquuuuuuec..............",
+            ".................eejjjjjjjjjjjjmmjggmmmmmmmmmmmhghmmmmgggmmggjmmghmmmggghmmmgecccccccjuqquuuuuuuec..............",
+            "................ejjjjhhhjjjgghhmmmmmggjjwmmmmmmjggjmmmgggmjggjjmhhmjmggjjmmmjmcmmmjjhjjjjgeeuuuue...............",
+            "................ejjjjhhhjjjgghhmmmmmggjjxmmmmmmmggjmmmgggmjggjjmhhjjmggjjmmmjmcmmmmmhjjjjeccuuuue...............",
+            "..............cejhhhggggggjjjjmmmmmmjjggqwwmmmmmmggmmmgggmjggjmmhgjjmhjjmmmjm#mjmmmmmmjmmmjjcukkc...............",
+            ".............cjjhggggghjjjjjjjgggggggmmmj#swvmmmmjgmjjjgggmggjmmmgjjmmjjjmjm#ghjmmmmmmmmjjmmjeggc...............",
+            "............chgggggghjjjjmhgggggggggggggjjm#xxxmjjjgmmmgghjhhmmmmhjjmmjjjmmh#ghgmmjmmmmhhgmjjjjjgc..............",
+            "..........ccjhggghhhjjjhgggggggggjjmgggghjmm#wwxmmjgmmmggjmhhmmmmjmmmmmjmjj#jjhggggjmmmmmjghmmgggjec............",
+            "..........ccigghhjjjjjhggggggjjjjjmmjmgggjjjjaawwjjgjjmggmjhhjmmjmvvmmmmjhh#jjmmhhgghmmmmjhgmmgggjgm............",
+            ".........effggghjjjjjhgggggjjmjjjjjjjjmmghjjj##wwmjhjjmjjmmhhmmxmjnnmmmhhhh#jmmmmmjjghmjjjhhmmggjmgjfcc.........",
+            ".........effggghjjjjjhgggggjjmjjjjjjmjmmghjjj##wwmjhjjmjjmmhhmmxmjnnmmmhhhh#jmmmmmjjghjjjjhhmmggjmgjfcc.........",
+            ".........eggghhhjjjjggggjjjjjjjjjggggjjjjhhjwmm#wwxjmmjhmmmmmmmxwmmmmmmjg##jmjmmvvmmmg#jjmjjjjggjjgjjccccccccc..",
+            ".........effhhhjjjjggggjjjjjgggggghhjjmmmjhjjxxdwwwxjjmjjxmmmmwxwxjmmjmmj##wxjmmjjmmmm#xxxmmjgmmjmgjmccjjjjjjjec",
+            "........efgghjjjhgggghjjjjgggggggjjjmjjjmmmmjxxpswwwwwjmmwmmmmwwwmmmmmmhg##xwxxmmmjmmmx##xxnmgjjxmgmmjjajjheeeee",
+            ".......eefhhhjjhgggghjjjgggghjjjhjmrwjhhmjjvwwwrtwwwwwmmmxmjjwwwwwwwmjggggg#wwxxvv#emmxxx#xxhjxxxgjmgmm#eeequuu.",
+            ".....eehhgiijjggggggjjjgggjjjjwwwwwwjwjjmxjmwxxdtxwwxxnvwwmwwwwwtwwwwjggggg#swttxxxa#jxxx#xxjxxxxgmmjmm#qqquuu..",
+            "...eehjjgfiihjggghhjjjjgjjjjwwwwwwwwwwwwwwwwxxxdttwwwwmwwwwwwwwwtwxxjjjjhffg#uwwttxxx#xwxx#xxxxxfxjgmjj#qquu....",
+            "...eehjjgfiihjggghhjjjjgjjjjwwwwwwwwwwwwwwwwxxxdttwwwwnwwwwwwwwwtwxxjjjjhffg#uwwttxxx#xxxx#xxxxxfxjgmmj#qquu....",
+            "..ehhjjjjeeehhgghhhhjjgjjjjwwwwwwwwwwwwwwwwwwtt#tttwwwxxwwwwwtwwpwwwwmvjjjmh#txwwwtxwxxxxxxxxxxxxjgjjhhcquu.....",
+            ".egjjjjjee##egggfhhhh##########wwwwwtwwwwwwwt##tttttttwxtwxtttxtswwwwwwwwwwwj#ttwwwtwxxxwxxxxxxxjjrjjjjecq......",
+            ".eiiijjejjee#eefe####ggjjjjjwxw####tvwttwttt#aaqqqqqppttttttttttptttwwwwwwwwww##ttwwwwxxwwfxxx##wxxmjjjf#.......",
+            "eiiiijijjjjjh####ggghgjjjjjwwwwwxww##tttqwwwwwwxwwwv#######tttttptttwwwwwwwwwwwqssswwwxwww#ixx###xxmmjjb........",
+            "eiiiigfjjjjjjjhhihhhgjjjjjxwwwwwwxjjj#qqwwwwwwwwwwxwxxxxxxx###ttpttttwwwwwwwwwwwdddpqxwwwxxa#xwwx##njii#........",
+            "eiiiieehhjjjhhhhhhhhgjhhkktuuwwwwjjjjj##wwwwxwwwwwwwwwwxxxxrrqpsptttttwwvwwwwwwwwwv##ssvvw#xxxwxjjj#hee.........",
+            "eiiiieehhjjjhhhhhhhhgjhhkktuuwwwwjjjjj##wwwwwwwwwwwwwwwxxxxrrqpsptttttwwvwwwwwwwwwv##ssvvw#xxxxxjjj#hee.........",
+            ".eiiieehhjjjhehhhhhheiiittttttthhhhjjjjj#xwwxwwwwwwwwwxxxxxxxxx#sptttttttwwwxwwwttwwwtd#####wwtttxjj#...........",
+            "..eeeeeefiiiiieeeeeeeeeeeepqsstiihhhjhjj#tuwtwwwwwwwwwwwxjxxxxx#p.pptttttttutwwpssxwwpqtttwx#####wxbeee.........",
+            "......eeeeeeeee................eeeeiiiff#ttttttttwwwwwwwwwjxxxjx#...ptttttttttwsxxwwpttttwxxxxxxx###............",
+            "...................................eee...pppptttttttttwwwwjwwxkx#....pppttttttttttvqstwwwwwxxxxxxxxx###.........",
+            ".............................................pppppttttttwwqwwxft........pppppttttttqttwwwwwwxxxxxxxxxxx#........",
+            "..................................................ppppttttstttq................pttpsttwwwwwwwwwxixxxixxx#.......",
+            "..................................................ppppttttstttq................pttpsttwwwwwwwwxxixxxixxx#.......",
+            "......................................................ppttsttt....................pppttttttvxwxxwgxxwkkx#.......",
+            ".....................................................................................pppptttttwwwfxwxqqt#.......",
+            ".........................................................................................ppppttttfttppp.........",
         ]
     ]
 
     readonly property var awakeFrames: [
-        // frame 0
         [
-            "................--....--....",
-            "...............-e#-..-#e-...",
-            "..............-#ee-..-ee#-..",
-            "..............-####--####-..",
-            ".............-++#tS##St#ss-.",
-            ".............-++io####ioss-.",
-            ".............-++op####opss-.",
-            ".....--------#++#wwnnww#ssv-",
-            "....-+##-+#SS##+www--wwss-..",
-            "...-+##-+##SS#SSwwvwww---...",
-            "...-+#-++##SS#SSwwvss-......",
-            "...-+#-++##SS###wwvss-......",
-            "...-+##-++SS##wwwv---.......",
-            "....----++SS#www-++s--......",
-            "........--------------......",
-            ".........zzzzzzzzzzzzz......"
-        ],
-        // frame 1
-        [
-            "................--....--....",
-            "...............-e#-..-#e-...",
-            "..............-#ee-..-ee#-..",
-            "..............-####--####-..",
-            ".............-++#tS##St#ss-.",
-            ".............-++io####ioss-.",
-            ".............-++op####opss-.",
-            ".....--------#++#wwnnww#ssv-",
-            "....-+---+#SS##+www--wwss-..",
-            "...-+##-+##SS#SSwwvwww---...",
-            "...-+#--++#SS#SSwwvss-......",
-            "...-+#--+##SS###wwvss-......",
-            "...-+#--++SS##wwwv---.......",
-            "....----++SS#www-++s--......",
-            "........--------------......",
-            ".........zzzzzzzzzzzzz......"
+            "................................................................................................................",
+            "...................................................................................bcb#.........................",
+            "..................................................................................aeffba........................",
+            ".................................................................................#mruukib.......................",
+            ".................................................................................#kruucen.......................",
+            "................................................................................abruuuqkn.......................",
+            "................................................................................bcuuuuuqeca.....................",
+            "...............................................................................bkkuuuuuqeca.....................",
+            "...............................................................................ckkuuuuuuqea.....................",
+            "...............................................................................ckkuuuuuuqca#....................",
+            "..............................................................................#kefquuuqqqjfc...............ccccb",
+            "..............................................................................#kffqquuqqejfcbbb.........#bbkkfcb",
+            "..............................................................................#jffqqqqkffjieeeeaaa.....aaeejiecb",
+            ".....................................#accccccccccccccccb##..#.................#jeeeefjjjjjjjgjjgjfcccccjjjeqqqeb",
+            "................................cefiieggggggjjjjjggggjjnccccb.................#jeemkjjjjjjmjhjjgjjigiijjjeqqqqeb",
+            ".............................aaafjjjjkjjggggjjjjjhgggjjmkfffebbba.............#jjjjjjjhhhjjjjmjjghjghjjeekqqquba",
+            "..........................cccjjjjgghjjjjjgggggjjjjjgggjjjggggjjjjccc.........acjmmmmjghhhgjmmggjghjgjjjqqqquuua.",
+            ".......................###eeejjjjgghjjjjjggggghjjjjggghjjjgggjjjjeee###......acjjjjmjjjjjghjmggmghjjhjjecqquuc..",
+            ".......................bccjjjjjjjjjgggggjjjggggjjjjggggjjjgggjjjjgggccb.....bcijjjjjjjrvvnnjjgivghjjhjjecqqqba..",
+            ".....................bbkkkhggghjjjjjjjjjhjjjhggjjjjjjggjjjgggjjjjgghkkfbba..cemjjjjjjmwwxvnnjgfwghmnhjjecqqfc...",
+            "...................bcjjjhggjjjgggjjjjjjjjjjjjjhgghjjjggjjjgggjjjjggjjjjggec.ijjgggggf#ld##qxxjkwnrwihjjmjica....",
+            ".................##eejjhhggjjjgggjjjjjjjjjjjjjhgghjjjggggjghgjjjjggjjjjggee.gggghjjrr#xr#la#wnnxvxvgjjjjjje.....",
+            ".................bcjjjjjjjjjjjjjjggggjjjjjjjjjjgghjjjjgggjjhgjjjjggjjggghhj.gggghjmvv#xr#la#wnnxwxwfnnnmjjc.....",
+            "................cjjjjhhghjjggghjjjjjgggjrjjjjjjjgggjjjgggjjhgjjjjggjjgggjjj.fgjvnmmvv####ol#wxxxxxxx###njjia....",
+            "...............cjjjgggggggjjjjjjjjjjjjgfwwvwjjjjjhgjjjgggjjhgjjjjggjjhgjjjj.fgjjrvjnnvooool#sxxxwwv#q#l#amja....",
+            ".............##cjgiiggggggjjjjjjjjjjjjjj#swwvkjjjhgjjjgggjjhgjjjjggjjhhjjjj.qnrjnnjjnrddddlpsxwwxrddd#l##iha....",
+            ".............bcjiggggggjjjjjhjgggggggjjjja#wwrjjjjjjjjjgggjhgjjjjggjjjjhjjj.ssskkkjmmn####pxsxxwxp#l##l##gga....",
+            "............ciiggggggjjjjjhgggggggggggggjjj##wwjjjjggjjgggjhhjjjjhgjjjjgjjjk#dswwwvvwwwwwwwxwvvxxp#lloowvjja....",
+            "...........biigggggjjjjggggggggggjjjgggggjjjk#wvkjjggjjhgjjhgjjjjjhjjjjjjjjh#dswwwwwwwwxwwwwwkkknrva#aankjja....",
+            "...........bigggggijjjjggggggggggjjjgggggjjjkavwnnjggjjhgjjhgjjjjjjnjjjjjjjhadswwwwwwwwxwwwwwkfknrx###akjjja....",
+            ".........#bfgggghjjjgggggggjjjjjjggggjjjgghjnkbvwvrigjjjjjjjhjjvwkvrjjjjhhjgffpstswwwwwwwwwwwwx#xxxxwxvjjme.....",
+            ".........acfggghgjjjgggggggjjjjjjggggjjjggghwnj#wwwnjjjhhjjjjjjvwnkkjjjjggggffpdstswwwwwwwwwwdaqxxxxwxwnnea.....",
+            ".........acfghhgjjjggggggjjjhgggggggggjjjgggvvv#wwwvrjjhhnjjjkrvwvnjjjjjjhhgffp#qsswwwwwwwwww##sxxxwwwxrnc......",
+            ".........befhhhhjjjggggjjjjjhggggggjjjjjjjjhjvw#wwwwrnjjhvjjjnwwwvnjjjjjjjjggksp##sssswwwwwwxuu#xxxwwwwwvb......",
+            ".......bbefigjjjiggggjjjjgggghhhhjjkkjjhjjjnnvw#sswwwvjjjvjjjwwwwwwwjjjjgghjjifspp##astsswwwwwwwsvxwsup.........",
+            ".......ccefigjjjgggihjjjjgggghjikkkrrjjhjjjnwww#sswwwvjjkvjjkwwwwwwwnjgggghjjjispp##asttswwwwwwwuvwwssp.........",
+            ".....ccigiegjjjggggjjjjgggjjjjrwwwwwvknjjnjjwww#sswwwwjnwwjvwwwwwwwwwjggggggjjjssspppdssttvwwwwwwussp...........",
+            "...#chjjjfeihjjggghjjjjggjjjrwwwwwwwwwwwwwwwwww#ssswwwnrwwwwwwwwwwwwjjjjjjjjgggirsttsstssppppppppppsqb..........",
+            "..beijjjjieehhhggghjjjgjjjjvvwwwwwwwwwwwwwwwwssptstwwwwwwwwwwswwwwwwwrjnjjjjjjghkqwwwvtstpppppppssswqb..........",
+            "..cehjjjjiebihggghhjjjgjjjnwwwwwwwwwwwwwwwwwwqssssswwwwwuvwwwswstwwwwrkwkjjjjjghffwwwwsstpppppppssswqb..........",
+            ".#fgjjhjjee#egggffhihe##########wwwwuwwwwwwwsa#sssttsswwswwusswsswwwwwwwwwwrjjjjffswwwwutttsttsssvwwqb..........",
+            "bciigjieejjc#eeeeeb##bfjjjjjrwww###ttutstttt########ppsssssstsstssttwwwwwwwwwwvvvvstsswwwwwwwwwwwwws##..........",
+            "begggjffjjjjga####egggjjjjjvwwwwwvw##sttwwwwwwwwwwww#######pttssstttwwwwwwwwwwwwwwpssswwwwwwwwwwwwws#dd.........",
+            "begggifijjjjhjifffiggjjjjjrvwwwwwrrbbssswwwwwwwwwwww#######pssttssttwwwwwwwwwwwwww#ssswwwwwwwwwwwwwpdww.........",
+            "begggeeggjjjhggggggggjjhhnsuwuwwwjjjjjb#wwwwwwwwwwwwwwwwwwxxsppqssssstswwuwwwwwwwwvpppddduuuswwuspapwwwwwwrrr...",
+            "bbiigeeghgjjhggggggffghhhrttutwwvhhjjjcavwwwwwwwwwwwwwwwwxwxxd#pssstttswwswwwwwwwwwssp###sssswwssd#swwwwwwwxx...",
+            ".#eefeeggghigefggggeeigggrtttttuhggjjjjkptwwwtvwwwwwwwwwwxxwwxxa#ppstttssvwsswwwwswwwwppp####sss#psswwwwwwwwwxa.",
+            "..bcceeeefffffeebbbbbaaaaaadddpqfffgjihipssstsstswwwwwwwwrvwwvkxw.#ptsststsssswspuwwvssttvwwwqpppppppssvuwwrwwvv",
+            ".....beeeeeeeeee...............bceeiigfepttsssstssssuwwwwwjvwvjxv...pttsstsssttpswwwupssswwwwxxxa###dsstswwrwwvv",
+            "..................................#eeea.dppppsssttttsswwwwjvwvkwv...#pppptttttsptsvspsswwwwwwwwwxxxxp##tsssrwwrs",
+            "...................................###..addddqstststsswwwwvwwvkvv...#ddddtsttsspssssqtwwwwwwwwwwwwwwxxx#sssqssa.",
+            "..................................................dpppssssqusuqd...............dpsppttwwwwwwwwwwivwwwfvx........",
+            "..................................................adddststqstspd...............addppsswwwwwwwwwwwkrwwvrx........",
+            "......................................................ppssqssp....................pppdtssssswwwwwfrwwwqx........",
+            "......................................................................................###ssssstwvfkwwup.........",
+            ".........................................................................................pppppsssfqsspp.........",
         ]
     ]
-
     readonly property var blinkFrames: [
-        // frame 0
-        [
-            "................--....--....",
-            "...............-e#-..-#e-...",
-            "..............-#ee-..-ee#-..",
-            "..............-####--####-..",
-            ".............-++#tS##St#ss-.",
-            ".............-++########ss-.",
-            ".............-++--####--ss-.",
-            ".....--------#++#wwnnww#ssv-",
-            "....-+##-+#SS##+www--wwss-..",
-            "...-+##-+##SS#SSwwvwww---...",
-            "...-+#-++##SS#SSwwvss-......",
-            "...-+#-++##SS###wwvss-......",
-            "...-+##-++SS##wwwv---.......",
-            "....----++SS#www-++s--......",
-            "........--------------......",
-            ".........zzzzzzzzzzzzz......"
-        ]
+        root.awakeFrames[0].map(row => row.replace(/[lo]/g, "m"))
     ]
 
-    readonly property var happyFrames: [
-        // frame 0
-        [
-            "................--....--....",
-            "...............-e#-..-#e-...",
-            "..............-#ee-..-ee#-..",
-            "..............-####--####-..",
-            ".............-++#tS##St#ss-.",
-            ".............-++-o####o-ss-.",
-            ".............-++o-####-oss-.",
-            ".....--------#++#wwnnww#ssv-",
-            "....-+##-+#SS##+www--wwss-..",
-            "...-+##-+##SS#SSww-nn----...",
-            "...-+#-++##SS#SSwwvss-......",
-            "...-+#-++##SS###wwvss-......",
-            "...-+##-++SS##wwwv---.......",
-            "....----++SS#www-++s--......",
-            "........--------------......",
-            ".........zzzzzzzzzzzzz......"
-        ],
-        // frame 1
-        [
-            "............................",
-            "................--....--....",
-            "...............-e#-..-#e-...",
-            "..............-#ee-..-ee#-..",
-            "..............-####--####-..",
-            ".............-++#tS##St#ss-.",
-            ".............-++-o####o-ss-.",
-            ".............-++o-####-oss-.",
-            ".....--------#++#wwnnww#ssv-",
-            "....-+##-+#SS##+www--wwss-..",
-            "...-+##-+##SS#SSww-nn----...",
-            "...-+#-++##SS#SSwwvss-......",
-            "...-+##-++SS##wwwv---.......",
-            "....----++SS#www-++s--......",
-            "........--------------......",
-            ".........zzzzzzzzzzzzz......"
-        ]
-    ]
+    readonly property var shownFrames: root.mood === "sleep"
+        ? root.sleepFrames
+        : (root.blinking ? root.blinkFrames : root.awakeFrames)
 
-
-    readonly property var baseFrames: root.mood === "awake"
-        ? root.awakeFrames
-        : (root.mood === "happy" ? root.happyFrames : root.sleepFrames)
-
-    readonly property var shownFrames: {
-        if (!root.blinking || root.mood !== "awake")
-            return root.baseFrames;
-        return root.blinkFrames;
-    }
-
-    Image {
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        width: parent.width
-        height: width * (root.mood === "sleep" ? 37 / 96 : 71 / 144)
-        source: root.mood === "sleep" ? "cat-loaf.png" : "cat-awake.png"
-        fillMode: Image.PreserveAspectFit
-        smooth: false
-        visible: true
-    }
-
-    PixelSprite {
-        anchors.fill: parent
-        frames: root.shownFrames
-        palette: root.variants[root.variant] ?? root.variants.ginger
-        pixelSize: root.pixelSize
-        animated: true
-        fps: root.mood === "happy" ? 4 : 2
-        visible: false
-    }
+    frames: root.shownFrames
+    palette: root.catPalette
+    animated: false
 }

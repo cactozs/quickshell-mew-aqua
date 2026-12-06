@@ -178,7 +178,6 @@ PanelWindow {
 
             x: 16
             y: -height + cat.bottomGap + cat.dip
-            variant: "ginger"
             awake: Caffeine.enabled
         }
     }

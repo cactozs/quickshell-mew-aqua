@@ -167,8 +167,7 @@ Item {
 
         CatSprite {
             anchors.horizontalCenter: parent.horizontalCenter
-            pixelSize: 3
-            variant: "ginger"
+            pixelSize: 2
             mood: LockAuth.busy ? "awake" : "sleep"
         }
 

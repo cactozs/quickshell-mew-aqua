@@ -6,15 +6,11 @@ import "../../components"
 import "../../services"
 import "../../theme"
 
-// The bar cat: sits as a loaf on the top edge of the plate, chin on its
-// tucked paws. Asleep by default (the sprite breathes, eyes closed). Hovering
-// wakes it, it blinks and sways its tail; a click is a pet, so it squints,
-// squashes, wags and puffs hearts. A fresh notification makes it stir for a
-// moment.
+// The bar cat switches between hand-editable sleeping and awake pixel poses.
+// Petting puffs hearts; notifications briefly wake it.
 Item {
     id: root
 
-    property string variant: "ginger"
     property bool awake: false          // outside wake: caffeine, lock unlock
     property bool hovered: false
     property bool petted: false
@@ -26,9 +22,8 @@ Item {
     readonly property bool alert: root.awake || root.hovered || root.petted || root.stirred
     readonly property string mood: root.petted ? "happy" : (root.alert ? "awake" : "sleep")
 
-    // The loaf illustration is wider than the animated fallback sprite.
     width: 112
-    height: 48
+    height: 56
 
     readonly property int bottomGap: 3
     readonly property int dip: 8
@@ -37,7 +32,6 @@ Item {
         id: cat
 
         anchors.fill: parent
-        variant: root.variant
         mood: root.mood
         blinking: root.blinking
     }
