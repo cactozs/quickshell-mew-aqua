@@ -1,27 +1,33 @@
 // The cat as a loaf, drawn after the sleeping ginger tabby: a big round head
-// with pink-lined ears, closed eyes, a white muzzle around the pink nose, a
-// striped ginger back, a white bib and front paws tucked under the chin, and a
-// tail curled around the rump. 28x16 cells of 3px each, facing right; the last
+// with pink-lined ears, a white muzzle around the pink nose, a striped ginger
+// back, a white bib and tucked paws, and a tail curled around the rump. 28x16
+// cells of 3px each, facing right; the last
 // row holds the contact shadow on the plate.
 //
-// The bar drives `mood`; `blinking` swaps the awake face for a closed-eye
-// frame. Sleeping and happy frames carry their own breathing/squash, so the
-// host does not animate `y`.
-PixelSprite {
+// The bar shows the reference loaf while asleep and switches to the animated
+// pixel face when woken or petted. `blinking` swaps the awake face briefly.
+import QtQuick
+
+Item {
     id: root
 
     property string variant: "ginger"
     property string mood: "sleep"       // sleep | awake | happy
     property bool blinking: false
+    property int pixelSize: 3
+
+    implicitWidth: 28 * root.pixelSize
+    implicitHeight: 16 * root.pixelSize
 
     readonly property var variants: ({
         ginger: {
-            "#": "#e8943a",
-            "+": "#f7c27a",
-            "s": "#b86a22",
-            "S": "#9f4c1a",
+            "#": "#d98232",
+            "+": "#f4bd72",
+            "t": "#f8d49b",
+            "s": "#ad5d27",
+            "S": "#87431f",
             "-": "#0a1220",
-            "o": "#8be26b",
+            "o": "#d99a45",
             "i": "#fffaf0",
             "p": "#0a1220",
             "e": "#e78ea4",
@@ -99,10 +105,10 @@ PixelSprite {
             "...............-e#-..-#e-...",
             "..............-#ee-..-ee#-..",
             "..............-####--####-..",
-            ".............-++#SS##SS#ss-.",
+            ".............-++#tS##St#ss-.",
             ".............-++########ss-.",
             ".............-++--####--ss-.",
-            ".....--------#++#wwnnww#ss-.",
+            ".....--------#++#wwnnww#ssv-",
             "....-+##-+#SS##+www--wwss-..",
             "...-+##-+##SS#SSwwvwww---...",
             "...-+#-++##SS#SSwwvss-......",
@@ -119,10 +125,10 @@ PixelSprite {
             "...............-e#-..-#e-...",
             "..............-#ee-..-ee#-..",
             "..............-####--####-..",
-            ".............-++#SS##SS#ss-.",
+            ".............-++#tS##St#ss-.",
             ".............-++########ss-.",
             ".............-++--####--ss-.",
-            ".....--------#++#wwnnww#ss-.",
+            ".....--------#++#wwnnww#ssv-",
             "....-+##-+#SS##+www--wwss-..",
             "...-+##-+##SS#SSwwvwww---...",
             "...-+#-++##SS#SSwwvss-......",
@@ -140,10 +146,10 @@ PixelSprite {
             "...............-e#-..-#e-...",
             "..............-#ee-..-ee#-..",
             "..............-####--####-..",
-            ".............-++#SS##SS#ss-.",
+            ".............-++#tS##St#ss-.",
             ".............-++io####ioss-.",
             ".............-++op####opss-.",
-            ".....--------#++#wwnnww#ss-.",
+            ".....--------#++#wwnnww#ssv-",
             "....-+##-+#SS##+www--wwss-..",
             "...-+##-+##SS#SSwwvwww---...",
             "...-+#-++##SS#SSwwvss-......",
@@ -159,10 +165,10 @@ PixelSprite {
             "...............-e#-..-#e-...",
             "..............-#ee-..-ee#-..",
             "..............-####--####-..",
-            ".............-++#SS##SS#ss-.",
+            ".............-++#tS##St#ss-.",
             ".............-++io####ioss-.",
             ".............-++op####opss-.",
-            ".....--------#++#wwnnww#ss-.",
+            ".....--------#++#wwnnww#ssv-",
             "....-+---+#SS##+www--wwss-..",
             "...-+##-+##SS#SSwwvwww---...",
             "...-+#--++#SS#SSwwvss-......",
@@ -181,10 +187,10 @@ PixelSprite {
             "...............-e#-..-#e-...",
             "..............-#ee-..-ee#-..",
             "..............-####--####-..",
-            ".............-++#SS##SS#ss-.",
+            ".............-++#tS##St#ss-.",
             ".............-++########ss-.",
             ".............-++--####--ss-.",
-            ".....--------#++#wwnnww#ss-.",
+            ".....--------#++#wwnnww#ssv-",
             "....-+##-+#SS##+www--wwss-..",
             "...-+##-+##SS#SSwwvwww---...",
             "...-+#-++##SS#SSwwvss-......",
@@ -203,10 +209,10 @@ PixelSprite {
             "...............-e#-..-#e-...",
             "..............-#ee-..-ee#-..",
             "..............-####--####-..",
-            ".............-++#SS##SS#ss-.",
+            ".............-++#tS##St#ss-.",
             ".............-++-o####o-ss-.",
             ".............-++o-####-oss-.",
-            ".....--------#++#wwnnww#ss-.",
+            ".....--------#++#wwnnww#ssv-",
             "....-+##-+#SS##+www--wwss-..",
             "...-+##-+##SS#SSww-nn----...",
             "...-+#-++##SS#SSwwvss-......",
@@ -223,10 +229,10 @@ PixelSprite {
             "...............-e#-..-#e-...",
             "..............-#ee-..-ee#-..",
             "..............-####--####-..",
-            ".............-++#SS##SS#ss-.",
+            ".............-++#tS##St#ss-.",
             ".............-++-o####o-ss-.",
             ".............-++o-####-oss-.",
-            ".....--------#++#wwnnww#ss-.",
+            ".....--------#++#wwnnww#ssv-",
             "....-+##-+#SS##+www--wwss-..",
             "...-+##-+##SS#SSww-nn----...",
             "...-+#-++##SS#SSwwvss-......",
@@ -248,10 +254,24 @@ PixelSprite {
         return root.blinkFrames;
     }
 
-    frames: root.shownFrames
-    palette: root.variants[root.variant] ?? root.variants.ginger
-    pixelSize: 3
-    animated: true
-    // Sleeping breathes once per two seconds; a happy tail wags fast.
-    fps: root.mood === "happy" ? 4 : (root.mood === "sleep" ? 1 : 2)
+    Image {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        width: parent.width
+        height: width * 37 / 96
+        source: "cat-loaf.png"
+        fillMode: Image.PreserveAspectFit
+        smooth: false
+        visible: true
+    }
+
+    PixelSprite {
+        anchors.fill: parent
+        frames: root.shownFrames
+        palette: root.variants[root.variant] ?? root.variants.ginger
+        pixelSize: root.pixelSize
+        animated: true
+        fps: root.mood === "happy" ? 4 : 2
+        visible: false
+    }
 }

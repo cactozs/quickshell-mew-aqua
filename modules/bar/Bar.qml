@@ -14,7 +14,7 @@ PanelWindow {
     required property ShellScreen modelData
 
     readonly property int plateHeight: Theme.barHeight
-    // The cat hangs 37px over the plate; the rest is headroom for hearts.
+    // The cat hangs over the plate; the rest is headroom for hearts.
     readonly property int catOverhang: 54
     readonly property string screenName: root.modelData.name
 

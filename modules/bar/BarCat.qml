@@ -26,10 +26,8 @@ Item {
     readonly property bool alert: root.awake || root.hovered || root.petted || root.stirred
     readonly property string mood: root.petted ? "happy" : (root.alert ? "awake" : "sleep")
 
-    // 28x16 cells of 3px. The last sprite row is the contact shadow on the
-    // plate; the cat's lower rows dip into it, so it reads as sitting over the
-    // bar's edge.
-    width: 84
+    // The loaf illustration is wider than the animated fallback sprite.
+    width: 112
     height: 48
 
     readonly property int bottomGap: 3
@@ -56,7 +54,7 @@ Item {
 
             readonly property int burst: root.heartBurst
 
-            x: 40 + heart.index * 16
+            x: 29 + heart.index * 20
             y: -8
             z: -1
             pixelSize: 2
