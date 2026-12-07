@@ -33,6 +33,11 @@ Row {
                 color: chip.active ? Theme.signal
                     : chip.hovered || chip.occupied ? Theme.raised
                     : "transparent"
+
+                Behavior on color {
+                    enabled: Theme.motion
+                    ColorAnimation { duration: Theme.animFast }
+                }
             }
 
             PixelText {

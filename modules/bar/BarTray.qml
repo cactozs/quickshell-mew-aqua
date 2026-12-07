@@ -50,6 +50,11 @@ Row {
             Rectangle {
                 anchors.fill: parent
                 color: item.hovered ? Theme.raised : "transparent"
+
+                Behavior on color {
+                    enabled: Theme.motion
+                    ColorAnimation { duration: Theme.animFast }
+                }
             }
 
             IconImage {

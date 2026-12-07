@@ -19,6 +19,11 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: root.hovered ? Theme.raised : "transparent"
+
+        Behavior on color {
+            enabled: Theme.motion
+            ColorAnimation { duration: Theme.animFast }
+        }
     }
 
     PixelIcon {
@@ -68,6 +73,11 @@ Item {
         color: root.checked ? Theme.accent : "transparent"
         border.width: Theme.border
         border.color: root.checked ? Theme.accent : Theme.line
+
+        Behavior on color {
+            enabled: Theme.motion
+            ColorAnimation { duration: Theme.animFast }
+        }
 
         Rectangle {
             anchors.centerIn: parent

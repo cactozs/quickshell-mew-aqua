@@ -46,10 +46,30 @@ PanelWindow {
             model: Notifs.popups
 
             Item {
+                id: wrap
+
                 required property var modelData
 
                 width: cards.width
                 height: rowItem.implicitHeight + Theme.border * 2
+                // Toasts arrive in two frames instead of popping: the plate
+                // blooms from a quarter opacity, then settles.
+                opacity: 0
+
+                SequentialAnimation {
+                    id: appear
+
+                    PropertyAction { target: wrap; property: "opacity"; value: 0.3 }
+                    PauseAnimation { duration: 45 }
+                    PropertyAction { target: wrap; property: "opacity"; value: 1 }
+                }
+
+                Component.onCompleted: {
+                    if (Theme.motion)
+                        appear.restart();
+                    else
+                        wrap.opacity = 1;
+                }
 
                 PixelPanel {
                     id: card

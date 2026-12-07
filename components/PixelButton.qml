@@ -20,6 +20,11 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: root.hovered || root.active ? Theme.raised : "transparent"
+
+        Behavior on color {
+            enabled: Theme.motion
+            ColorAnimation { duration: Theme.animFast }
+        }
     }
 
     Rectangle {
@@ -28,7 +33,12 @@ Item {
         anchors.bottom: parent.bottom
         height: Theme.border
         color: Theme.signal
-        visible: root.active
+        opacity: root.active ? 1 : 0
+
+        Behavior on opacity {
+            enabled: Theme.motion
+            NumberAnimation { duration: Theme.animFast }
+        }
     }
 
     PixelText {
