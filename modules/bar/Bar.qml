@@ -91,7 +91,7 @@ PanelWindow {
             Rule {
                 anchors.verticalCenter: parent.verticalCenter
                 vertical: true
-                implicitHeight: 20
+                implicitHeight: Theme.control
             }
 
             BarWorkspaces {
@@ -134,7 +134,7 @@ PanelWindow {
             Rule {
                 anchors.verticalCenter: parent.verticalCenter
                 vertical: true
-                implicitHeight: 20
+                implicitHeight: Theme.control
                 visible: root.width > 860
             }
 

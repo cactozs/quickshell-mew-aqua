@@ -9,7 +9,9 @@ PixelPopup {
 
     open: Panels.calendarScreen === root.screenName
     panelWidth: 360
-    panelHeight: 380
+    // Six week rows plus the optional "back to today" row: the plate measures
+    // itself instead of leaving a strip of empty water at the bottom.
+    autoHeight: true
     panelNamespace: "quickshell:mew-calendar"
     onCloseRequested: Panels.closeAll()
 
@@ -176,6 +178,11 @@ PixelPopup {
                 Rectangle {
                     anchors.fill: parent
                     color: day.hovered ? Theme.raised : "transparent"
+
+                    Behavior on color {
+                        enabled: Theme.motion
+                        ColorAnimation { duration: Theme.animFast }
+                    }
                 }
 
                 Rectangle {
@@ -209,17 +216,22 @@ PixelPopup {
         }
     }
 
-    PixelText {
+    Row {
+        id: todayRow
+
+        anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: days.bottom
         anchors.topMargin: Theme.s2
-        text: "сегодня"
-        pixelSize: Theme.micro
-        color: Theme.monthOffset === 0 ? Theme.muted : Theme.accent
+        // Shown only when browsing another month; height 0 keeps the plate
+        // from measuring an invisible row.
+        visible: root.monthOffset !== 0
+        height: root.monthOffset !== 0 ? Theme.control : 0
 
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
+        PixelButton {
+            width: 96
+            height: Theme.control
+            text: "сегодня"
             onClicked: root.monthOffset = 0
         }
     }

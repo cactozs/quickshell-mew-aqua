@@ -9,7 +9,9 @@ PixelPopup {
 
     open: Panels.quickSettingsScreen === root.screenName
     panelWidth: 400
-    panelHeight: 400
+    // One slider less when the machine has no backlight: the plate drops that
+    // row instead of keeping a hole where the slider used to be.
+    panelHeight: 400 - (Brightness.available ? 0 : 48)
     panelNamespace: "quickshell:mew-quicksettings"
     // Opens under the gear, not in the middle of the screen.
     anchorSide: "right"
@@ -64,6 +66,17 @@ PixelPopup {
         }
     ]
 
+    // An odd number of toggles leaves one over. It cannot be a full-width
+    // cell inside the Grid: that widens column 0 and pushes the second column
+    // out of the panel. So the grid takes the pairs and the leftover gets its
+    // own full-width row underneath.
+    readonly property var pairedToggles: root.toggles.length % 2 === 0
+        ? root.toggles
+        : root.toggles.slice(0, root.toggles.length - 1)
+    readonly property var lastToggle: root.toggles.length % 2 === 0
+        ? null
+        : root.toggles[root.toggles.length - 1]
+
     PanelTitle {
         id: header
 
@@ -107,23 +120,38 @@ PixelPopup {
         }
 
         Grid {
+            id: grid
+
             width: parent.width
             columns: 2
             columnSpacing: Theme.s2
             rowSpacing: Theme.s1
 
             Repeater {
-                model: root.toggles
+                model: root.pairedToggles
 
                 SettingRow {
                     required property var modelData
 
-                    width: Theme.cellWidth(controls.width, 2, Theme.s2)
+                    width: Theme.cellWidth(grid.width, 2, Theme.s2)
                     label: modelData.label
                     icon: modelData.icon
                     checked: modelData.active
                     onToggled: modelData.action()
                 }
+            }
+        }
+
+        SettingRow {
+            width: parent.width
+            visible: root.lastToggle !== null
+            height: visible ? implicitHeight : 0
+            label: root.lastToggle !== null ? root.lastToggle.label : ""
+            icon: root.lastToggle !== null ? root.lastToggle.icon : ""
+            checked: root.lastToggle !== null ? root.lastToggle.active : false
+            onToggled: {
+                if (root.lastToggle !== null)
+                    root.lastToggle.action();
             }
         }
 

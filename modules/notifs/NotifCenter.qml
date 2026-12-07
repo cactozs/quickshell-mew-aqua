@@ -77,12 +77,27 @@ PixelPopup {
             onDismissed: Notifs.dismiss(modelData)
         }
 
-        PixelText {
+        EmptyState {
             anchors.centerIn: parent
             visible: Notifs.list.length === 0
-            text: "тихо"
-            pixelSize: Theme.body
-            color: Theme.muted
+            icon: "bell"
+            title: "тихо"
+            hint: "кот спит, ничего не пришло"
+        }
+    }
+
+    Item {
+        anchors.right: parent.right
+        anchors.rightMargin: -Theme.s1
+        anchors.top: list.top
+        anchors.bottom: list.bottom
+        width: Theme.border
+
+        PixelScrollBar {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            flickable: list
         }
     }
 }
+

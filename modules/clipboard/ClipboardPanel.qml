@@ -153,6 +153,11 @@ PixelPopup {
             Rectangle {
                 anchors.fill: parent
                 color: row.selected || row.hovered ? Theme.raised : "transparent"
+
+                Behavior on color {
+                    enabled: Theme.motion
+                    ColorAnimation { duration: Theme.animFast }
+                }
             }
 
             Rectangle {
@@ -261,14 +266,30 @@ PixelPopup {
             }
         }
 
-        PixelText {
+        EmptyState {
             anchors.centerIn: parent
             visible: root.results.length === 0
-            text: !Clipboard.available ? "cliphist не найден"
-                : root.query !== "" ? "ничего не найдено"
-                : "история пуста"
-            pixelSize: Theme.body
-            color: Theme.muted
+            icon: !Clipboard.available ? "clipboard" : "fish"
+            title: !Clipboard.available ? "cliphist не найден"
+                : root.query !== "" ? "mew?"
+                : "пусто, как в миске"
+            hint: !Clipboard.available ? "поставь cliphist и wl-clipboard"
+                : root.query !== "" ? "ничего не нашлось"
+                : "скопируй текст или картинку"
+        }
+    }
+
+    Item {
+        anchors.right: parent.right
+        anchors.rightMargin: -Theme.s1
+        anchors.top: list.top
+        anchors.bottom: list.bottom
+        width: Theme.border
+
+        PixelScrollBar {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            flickable: list
         }
     }
 

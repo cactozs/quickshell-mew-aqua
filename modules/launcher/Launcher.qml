@@ -170,6 +170,8 @@ PixelPopup {
     }
 
     Item {
+        id: listBox
+
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: search.bottom
@@ -201,6 +203,11 @@ PixelPopup {
                 Rectangle {
                     anchors.fill: parent
                     color: row.selected || row.hovered ? Theme.raised : "transparent"
+
+                    Behavior on color {
+                        enabled: Theme.motion
+                        ColorAnimation { duration: Theme.animFast }
+                    }
                 }
 
                 Rectangle {
@@ -282,12 +289,26 @@ PixelPopup {
                 }
             }
 
-            PixelText {
+            EmptyState {
                 anchors.centerIn: parent
                 visible: root.results.length === 0
-                text: "ничего не найдено"
-                pixelSize: Theme.body
-                color: Theme.muted
+                icon: "fish"
+                title: root.query === "" ? "тут пусто" : "mew?"
+                hint: root.query === "" ? "ни одного приложения" : "ничего не нашлось"
+            }
+        }
+
+        Item {
+            anchors.right: parent.right
+            anchors.rightMargin: -Theme.s1
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: Theme.border
+
+            PixelScrollBar {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                flickable: list
             }
         }
     }
@@ -299,15 +320,6 @@ PixelPopup {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         height: 16
-
-        PixelText {
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-            text: root.results.length + "/" + root.allEntries.length
-            family: Theme.monoFont
-            pixelSize: Theme.micro
-            color: Theme.muted
-        }
 
         Row {
             anchors.right: parent.right

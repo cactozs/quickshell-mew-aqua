@@ -9,7 +9,9 @@ PixelPopup {
 
     open: Panels.powerMenuScreen === root.screenName
     panelWidth: 340
-    panelHeight: 300
+    // The list is five rows and a hint: let the plate fit them instead of
+    // carrying 40px of empty water at the bottom.
+    autoHeight: true
     panelNamespace: "quickshell:mew-powermenu"
     onCloseRequested: {
         root.confirmAction = "";
@@ -71,51 +73,54 @@ PixelPopup {
             root.confirmAction = "";
     }
 
-    PanelTitle {
-        id: header
+    Column {
+        id: page
 
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        title: "питание"
-        icon: "power"
-        meta: root.confirmAction === "" ? "" : "ещё раз"
-    }
+        spacing: Theme.s2
 
-    Column {
-        id: actionsColumn
+        PanelTitle {
+            id: header
 
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: header.bottom
-        anchors.topMargin: Theme.s2
-        spacing: 0
+            width: parent.width
+            title: "питание"
+            icon: "power"
+            meta: root.confirmAction === "" ? "" : "ещё раз"
+        }
 
-        Repeater {
-            model: root.actions
+        Column {
+            id: actionsColumn
 
-            PanelRow {
-                required property var modelData
+            width: parent.width
+            spacing: 0
 
-                width: actionsColumn.width
-                rowHeight: Theme.rowHLoose
-                label: modelData.label
-                icon: modelData.icon
-                danger: modelData.dangerous && root.confirmAction === modelData.id
-                marked: root.confirmAction === modelData.id
-                value: modelData.dangerous && root.confirmAction === modelData.id ? "?" : ""
-                onClicked: root.runAction(modelData)
+            Repeater {
+                model: root.actions
+
+                PanelRow {
+                    required property var modelData
+
+                    width: actionsColumn.width
+                    rowHeight: Theme.rowHLoose
+                    label: modelData.label
+                    icon: modelData.icon
+                    danger: modelData.dangerous && root.confirmAction === modelData.id
+                    marked: root.confirmAction === modelData.id
+                    value: modelData.dangerous && root.confirmAction === modelData.id ? "?" : ""
+                    onClicked: root.runAction(modelData)
+                }
             }
         }
-    }
 
-    PixelText {
-        anchors.left: parent.left
-        anchors.bottom: parent.bottom
-        text: root.confirmAction === ""
-            ? "выбери действие"
-            : "нажми ещё раз, чтобы подтвердить"
-        pixelSize: Theme.micro
-        color: root.confirmAction === "" ? Theme.muted : Theme.alert
+        PixelText {
+            width: parent.width
+            text: root.confirmAction === ""
+                ? "выбери действие"
+                : "нажми ещё раз, чтобы подтвердить"
+            pixelSize: Theme.micro
+            color: root.confirmAction === "" ? Theme.muted : Theme.alert
+        }
     }
 }

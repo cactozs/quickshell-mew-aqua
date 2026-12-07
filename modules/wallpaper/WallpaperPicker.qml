@@ -109,6 +109,11 @@ PixelPopup {
                 anchors.fill: parent
                 anchors.margins: root.gap / 2
                 color: cell.hovered ? Theme.raised : "transparent"
+
+                Behavior on color {
+                    enabled: Theme.motion
+                    ColorAnimation { duration: Theme.animFast }
+                }
             }
 
             Rectangle {
@@ -171,14 +176,26 @@ PixelPopup {
             }
         }
 
-        PixelText {
+        EmptyState {
             anchors.centerIn: parent
             visible: Wallpaper.files.length === 0
-            width: grid.width
-            text: Wallpaper.scanning ? "ищу обои…" : "в папке нет картинок"
-            pixelSize: Theme.body
-            color: Theme.muted
-            horizontalAlignment: Text.AlignHCenter
+            icon: "image"
+            title: Wallpaper.scanning ? "ищу обои…" : "в папке нет картинок"
+            hint: Wallpaper.scanning ? "" : "положи их в ~/Pictures/Wallpapers"
+        }
+    }
+
+    Item {
+        anchors.right: parent.right
+        anchors.rightMargin: -Theme.s1
+        anchors.top: grid.top
+        anchors.bottom: grid.bottom
+        width: Theme.border
+
+        PixelScrollBar {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            flickable: grid
         }
     }
 

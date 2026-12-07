@@ -12,7 +12,11 @@ PanelWindow {
 
     property bool open: false
     property int panelWidth: 640
+    // Fixed height, or `autoHeight: true` to grow with the top-anchored
+    // children (childrenRect of the body). Nothing in such a panel may be
+    // anchored to the bottom, or the measurement feeds itself.
     property int panelHeight: 480
+    property bool autoHeight: false
     property string panelNamespace: "quickshell:mew-popup"
     property bool takeKeyboardFocus: true
     // Where the plate sits horizontally: centered (clock, launcher) or under
@@ -69,11 +73,17 @@ PanelWindow {
     Item {
         id: surface
 
+        // Frames of the reveal: the plate climbs the last 6px in two steps.
+        property int rise: 0
+
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Theme.barHeight + Theme.s2
+            - (Theme.motion ? surface.rise : 0)
         x: root.plateX
         width: root.panelWidth
-        height: root.panelHeight
+        height: root.autoHeight
+            ? Math.ceil(body.childrenRect.height) + Theme.s3 * 2
+            : root.panelHeight
 
         MouseArea {
             anchors.fill: parent
@@ -91,6 +101,17 @@ PanelWindow {
             shadowOffset: Theme.border
         }
 
+        // Water line along the bottom of the glass: the one aquarium cue every
+        // panel shares. Sits inside the frame, under the 12px content margin.
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: Theme.border * 2
+            height: Theme.border
+            color: Theme.alpha(Theme.accent, 0.16)
+        }
+
         Item {
             id: body
 
@@ -103,5 +124,24 @@ PanelWindow {
             focus: root.open
             Keys.onEscapePressed: root.closeRequested()
         }
+
+        SequentialAnimation {
+            id: reveal
+
+            PropertyAction { target: surface; property: "rise"; value: 6 }
+            PauseAnimation { duration: 45 }
+            PropertyAction { target: surface; property: "rise"; value: 2 }
+            PauseAnimation { duration: 45 }
+            PropertyAction { target: surface; property: "rise"; value: 0 }
+        }
+    }
+
+    onOpenChanged: {
+        if (!root.open || !Theme.motion) {
+            surface.rise = 0;
+            return;
+        }
+        surface.rise = 6;
+        reveal.restart();
     }
 }
