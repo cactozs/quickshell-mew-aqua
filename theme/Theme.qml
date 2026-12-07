@@ -110,7 +110,7 @@ Singleton {
     // Material 3 roles -> mew.aqua roles. One accent (primary) for anything
     // you can act on, tertiary for the current selection and time, error for
     // danger. Everything else is a neutral surface.
-    function buildPalette(fallback: var, m: var): var {
+    function buildPalette(fallback: var, m: var, dark: bool): var {
         if (!m || m.primary === undefined || m.surface === undefined)
             return fallback;
         return {
@@ -133,12 +133,16 @@ Singleton {
             lemon: m.tertiary,
             lilac: m.secondary_container,
             error: m.error,
-            shadow: m.surface_container_lowest
+            // A hard offset shadow only reads as a shadow when it is darker
+            // than the plate. M3's lowest surface is white in light schemes,
+            // so there the shadow is mixed out of the text colour instead.
+            shadow: dark ? m.surface_container_lowest
+                : root.blend(m.on_surface, m.surface_container, 0.22)
         };
     }
 
-    readonly property var night: root.buildPalette(root.fallbackNight, Matugen.dark)
-    readonly property var day: root.buildPalette(root.fallbackDay, Matugen.light)
+    readonly property var night: root.buildPalette(root.fallbackNight, Matugen.dark, true)
+    readonly property var day: root.buildPalette(root.fallbackDay, Matugen.light, false)
 
     readonly property var p: root.mode === "day" ? root.day : root.night
     readonly property bool light: root.mode === "day"
@@ -169,6 +173,10 @@ Singleton {
     readonly property color raised: root.p.raised
     readonly property color line: root.p.outline
     readonly property color ink: root.p.ink
+    // A dark edge for hard offsets (key feet, 1px feet of raised blocks).
+    // `ink` is the text colour "on accent" and turns white in the day theme,
+    // where a foot drawn with it disappears into the cream plate.
+    readonly property color edge: root.light ? root.p.text : root.p.ink
     readonly property color scrim: root.p.deepest
     readonly property color text: root.p.text
     readonly property color muted: root.p.muted

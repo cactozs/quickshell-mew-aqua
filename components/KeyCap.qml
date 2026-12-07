@@ -21,7 +21,7 @@ Item {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         height: Theme.border
-        color: Theme.ink
+        color: Theme.edge
     }
 
     PixelText {
