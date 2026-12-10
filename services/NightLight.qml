@@ -10,6 +10,8 @@ Singleton {
 
     property bool enabled: false
 
+    readonly property int temperature: Settings.nightLightTemp
+
     function setEnabled(value: bool): void {
         root.enabled = value;
         if (value) {
@@ -44,7 +46,20 @@ Singleton {
         interval: 120
         onTriggered: {
             if (root.enabled)
-                Quickshell.execDetached(["wlsunset", "-t", "4200", "-T", "6500"]);
+                Quickshell.execDetached(["wlsunset", "-t", String(root.temperature),
+                    "-T", "6500"]);
+        }
+    }
+
+    // A new temperature while wlsunset already runs: restart it on the value.
+    Connections {
+        target: Settings
+
+        function onNightLightTempChanged(): void {
+            if (!root.enabled)
+                return;
+            Quickshell.execDetached(["pkill", "wlsunset"]);
+            startTimer.restart();
         }
     }
 }

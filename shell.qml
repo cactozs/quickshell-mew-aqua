@@ -98,6 +98,7 @@ ShellRoot {
     Component.onCompleted: {
         // Wake lazy singletons used only by IPC or timers.
         Settings.themeMode;
+        AutoTheme.enabled;
         Compositor.workspaces;
         Caffeine.enabled;
         Panels.launcherShown;

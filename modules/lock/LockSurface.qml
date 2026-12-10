@@ -171,7 +171,7 @@ Item {
 
                     anchors.left: parent.left
                     anchors.bottom: parent.bottom
-                    text: Qt.formatDateTime(clock.date, "HH:mm")
+                    text: Qt.formatDateTime(clock.date, Settings.clock24h ? "HH:mm" : "h:mm AP")
                     family: Theme.displayFont
                     pixelSize: Theme.hero
                     lineHeight: 1

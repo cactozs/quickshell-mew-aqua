@@ -11,6 +11,8 @@ Column {
     width: parent ? parent.width : implicitWidth
     spacing: Theme.s3
 
+    Component.onCompleted: Audio.refreshDevices()
+
     SettingsCard {
         width: root.width
         title: "выход"
@@ -99,6 +101,68 @@ Column {
                 width: parent.width
                 text: "звук идёт через wpctl и слушается pactl, поэтому громкость "
                     + "с клавиш и отсюда — одно и то же значение"
+            }
+        }
+    }
+
+    SettingsCard {
+        width: root.width
+        title: "выход по умолчанию"
+        note: "выбор сохраняется и возвращается при следующем запуске"
+
+        Column {
+            width: parent.width
+
+            Repeater {
+                model: Audio.sinks
+
+                delegate: PanelRow {
+                    required property var modelData
+
+                    width: parent.width
+                    label: modelData.description
+                    icon: "volume"
+                    marked: modelData.isDefault
+                    value: modelData.isDefault ? "сейчас" : ""
+                    onClicked: Audio.setDefaultSink(modelData.name)
+                }
+            }
+
+            CardNote {
+                width: parent.width
+                visible: Audio.sinks.length === 0
+                text: Audio.devicesRead ? "pactl не нашёл выходов" : "читаю устройства…"
+            }
+        }
+    }
+
+    SettingsCard {
+        width: root.width
+        title: "вход по умолчанию"
+        note: "микрофон, в который пишут приложения по умолчанию"
+
+        Column {
+            width: parent.width
+
+            Repeater {
+                model: Audio.sources
+
+                delegate: PanelRow {
+                    required property var modelData
+
+                    width: parent.width
+                    label: modelData.description
+                    icon: "mic"
+                    marked: modelData.isDefault
+                    value: modelData.isDefault ? "сейчас" : ""
+                    onClicked: Audio.setDefaultSource(modelData.name)
+                }
+            }
+
+            CardNote {
+                width: parent.width
+                visible: Audio.sources.length === 0
+                text: Audio.devicesRead ? "pactl не нашёл входов" : "читаю устройства…"
             }
         }
     }

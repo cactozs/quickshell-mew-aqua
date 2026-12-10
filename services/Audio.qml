@@ -29,6 +29,16 @@ Singleton {
     property bool volDirty: false
     property bool micDirty: false
 
+    // Devices for the settings page. List entries are { name, description,
+    // isDefault }, fished out of `pactl -f json`.
+    property var sinks: []
+    property var sources: []
+    property string defaultSink: ""
+    property string defaultSource: ""
+    property bool devicesRead: false
+    property bool devicesDirty: false
+    property bool restored: false
+
     function volumeLabel(): string {
         return root.effectiveMuted ? "mute" : root.percent + "%";
     }
@@ -45,6 +55,46 @@ Singleton {
 
     function toggleMicMute(): void {
         Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"]);
+    }
+
+    function refreshDevices(): void {
+        if (devProc.running) {
+            root.devicesDirty = true;
+            return;
+        }
+        devProc.running = true;
+    }
+
+    function deviceExists(list: var, name: string): bool {
+        for (const device of list) {
+            if (device.name === name)
+                return true;
+        }
+        return false;
+    }
+
+    function setDefaultSink(name: string): void {
+        Settings.audioSink = name;
+        Quickshell.execDetached(["pactl", "set-default-sink", name]);
+        devRefresh.restart();
+    }
+
+    function setDefaultSource(name: string): void {
+        Settings.audioSource = name;
+        Quickshell.execDetached(["pactl", "set-default-source", name]);
+        devRefresh.restart();
+    }
+
+    // The shell owns the default device: a saved pick that is present wins over
+    // whatever PipeWire restored, once per shell start.
+    function restoreDefaults(): void {
+        root.restored = true;
+        if (Settings.audioSink !== "" && Settings.audioSink !== root.defaultSink
+                && root.deviceExists(root.sinks, Settings.audioSink))
+            Quickshell.execDetached(["pactl", "set-default-sink", Settings.audioSink]);
+        if (Settings.audioSource !== "" && Settings.audioSource !== root.defaultSource
+                && root.deviceExists(root.sources, Settings.audioSource))
+            Quickshell.execDetached(["pactl", "set-default-source", Settings.audioSource]);
     }
 
     function queueVol(): void {
@@ -120,6 +170,61 @@ Singleton {
         onTriggered: events.running = true
     }
 
+    Timer {
+        id: devRefresh
+
+        interval: 200
+        onTriggered: root.refreshDevices()
+    }
+
+    Process {
+        id: devProc
+
+        command: ["sh", "-c",
+            "pactl -f json list sinks; echo @@; pactl -f json list sources; "
+            + "echo @@; pactl get-default-sink; pactl get-default-source"]
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const parts = text.split("@@");
+                let sinks = [];
+                let sources = [];
+                try {
+                    sinks = JSON.parse(parts[0] ?? "[]");
+                    sources = JSON.parse(parts[1] ?? "[]");
+                } catch (e) {
+                    console.warn("mew.aqua: cannot parse pactl devices:", e);
+                }
+                const defaults = String(parts[2] ?? "").trim().split("\n");
+                root.defaultSink = defaults[0] ?? "";
+                root.defaultSource = defaults[1] ?? "";
+                root.sinks = sinks.map(d => ({
+                    name: String(d.name ?? ""),
+                    description: String(d.description ?? d.name ?? ""),
+                    isDefault: d.name === root.defaultSink
+                }));
+                // Sink monitors are sources too; they are not microphones.
+                root.sources = sources.filter(d => !String(d.name ?? "").endsWith(".monitor"))
+                    .map(d => ({
+                        name: String(d.name ?? ""),
+                        description: String(d.description ?? d.name ?? ""),
+                        isDefault: d.name === root.defaultSource
+                    }));
+                const first = !root.devicesRead;
+                root.devicesRead = true;
+                if (first && !root.restored)
+                    root.restoreDefaults();
+            }
+        }
+
+        onExited: {
+            if (!root.devicesDirty)
+                return;
+            root.devicesDirty = false;
+            devProc.running = true;
+        }
+    }
+
     Process {
         id: volProc
 
@@ -168,5 +273,8 @@ Singleton {
         }
     }
 
-    Component.onCompleted: coalesce.restart()
+    Component.onCompleted: {
+        coalesce.restart();
+        root.refreshDevices();
+    }
 }

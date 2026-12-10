@@ -83,19 +83,30 @@ Column {
 
             Item {
                 width: parent.width
-                height: Theme.listRow
+                height: 44
 
-                PixelText {
+                PixelInput {
+                    id: folderInput
+
                     anchors.left: parent.left
                     anchors.leftMargin: Theme.s2
+                    anchors.right: parent.right
+                    anchors.rightMargin: Theme.s2
                     anchors.verticalCenter: parent.verticalCenter
+                    placeholder: "~/Pictures/Wallpapers"
                     text: Wallpaper.directory.replace(Quickshell.env("HOME") ?? "", "~")
-                    family: Theme.monoFont
-                    pixelSize: Theme.micro
-                    color: Theme.muted
-                    elide: Text.ElideMiddle
-                    width: parent.width - 220
+                    onAccepted: {
+                        Settings.wallpaperDir = folderInput.text.trim();
+                        Wallpaper.scan();
+                    }
+                    onEscapePressed: folderInput.text = Wallpaper.directory.replace(
+                        Quickshell.env("HOME") ?? "", "~")
                 }
+            }
+
+            Item {
+                width: parent.width
+                height: Theme.listRow
 
                 Row {
                     anchors.right: parent.right

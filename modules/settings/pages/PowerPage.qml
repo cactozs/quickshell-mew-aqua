@@ -93,6 +93,14 @@ Column {
                 onToggled: NightLight.toggle()
             }
 
+            StepperRow {
+                width: parent.width
+                label: "ночной свет, K"
+                value: Settings.nightLightTemp + " K"
+                onMinus: Settings.nightLightTemp = Math.max(2500, Settings.nightLightTemp - 100)
+                onPlus: Settings.nightLightTemp = Math.min(6500, Settings.nightLightTemp + 100)
+            }
+
             Item {
                 width: parent.width
                 height: Brightness.available ? 52 : 0

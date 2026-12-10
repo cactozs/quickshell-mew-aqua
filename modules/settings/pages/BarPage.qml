@@ -62,15 +62,33 @@ Column {
     SettingsCard {
         width: root.width
         title: "что на панели"
-        note: "состав фиксирован: слева вода и воркспейсы, справа статус и кнопки"
+        note: "слева вода и воркспейсы, справа статус и кнопки — их не выключить"
 
         Column {
             width: parent.width
 
+            SettingRow {
+                width: parent.width
+                label: "кот на кромке"
+                icon: "paw"
+                value: Settings.barCat ? "вкл" : "выкл"
+                checked: Settings.barCat
+                onToggled: Settings.barCat = !Settings.barCat
+            }
+
+            SettingRow {
+                width: parent.width
+                label: "рыбы в аквариуме"
+                icon: "fish"
+                value: Settings.barFish ? "вкл" : "выкл"
+                checked: Settings.barFish
+                onToggled: Settings.barFish = !Settings.barFish
+            }
+
             CardNote {
                 width: parent.width
-                text: "лончер-аквариум · воркспейсы niri · часы · аквариум с рыбами "
-                    + "и котом · нагрузка · трей · уведомления · быстрые настройки"
+                text: "лончер-аквариум · воркспейсы niri · часы · аквариум "
+                    + "· нагрузка · трей · уведомления · быстрые настройки"
             }
 
             CardNote {

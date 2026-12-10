@@ -12,7 +12,8 @@ Singleton {
 
     readonly property string directory: {
         const home = Quickshell.env("HOME") ?? "";
-        return home + "/Pictures/Wallpapers";
+        const pick = String(Settings.wallpaperDir).replace(/^~/, home);
+        return pick !== "" ? pick : home + "/Pictures/Wallpapers";
     }
 
     // Wallpaper awww shows right now. The per-theme picks live in Settings
@@ -169,6 +170,10 @@ Singleton {
         function onWallpaperDayChanged(): void {
             if (root.mode === "day")
                 root.applyTheme("");
+        }
+
+        function onWallpaperDirChanged(): void {
+            root.scan();
         }
     }
 }

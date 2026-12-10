@@ -116,7 +116,7 @@ PanelWindow {
 
             BarAquarium {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: root.width > 1100
+                visible: root.width > 1100 && Settings.barFish
                 swimmingRight: true
                 variant: "gold"
             }
@@ -177,6 +177,7 @@ PanelWindow {
             id: cat
 
             x: 16
+            visible: Settings.barCat
             y: -height + cat.bottomGap + cat.dip
             awake: Caffeine.enabled
         }

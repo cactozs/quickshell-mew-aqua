@@ -13,13 +13,20 @@ Singleton {
     property bool ready: false
 
     property string themeMode: "night"          // night | day
+    property bool autoTheme: false                // theme follows the clock
+    property string dayStart: "08:00"             // HH:MM
+    property string nightStart: "20:00"           // HH:MM
+    property bool clock24h: true
     property bool motion: true
+    property bool barCat: true
+    property bool barFish: true
     property int barHeight: 44
     property bool aiIcons: false                  // icons drawn by IconGen
     property bool pixelIcons: false                // icon copies from PixelIcons
     // Wallpapers per theme: the shell shows the one for Settings.themeMode.
     property string wallpaperNight: ""
     property string wallpaperDay: ""
+    property string wallpaperDir: ""             // empty = ~/Pictures/Wallpapers
     property bool dnd: false
 
     property bool systemTheme: true
@@ -27,6 +34,9 @@ Singleton {
     property int lockTimeout: 300               // seconds
     property int monitorOffTimeout: 450         // seconds
     property bool caffeine: false                 // keep the session awake
+    property int nightLightTemp: 4200            // kelvin
+    property string audioSink: ""                 // pactl sink name, empty = system pick
+    property string audioSource: ""               // pactl source name
 
     function queueSave(): void {
         if (!root.ready)
@@ -39,18 +49,28 @@ Singleton {
             return;
         store.setText(JSON.stringify({
             themeMode: root.themeMode,
+            autoTheme: root.autoTheme,
+            dayStart: root.dayStart,
+            nightStart: root.nightStart,
+            clock24h: root.clock24h,
             motion: root.motion,
+            barCat: root.barCat,
+            barFish: root.barFish,
             barHeight: root.barHeight,
             aiIcons: root.aiIcons,
             pixelIcons: root.pixelIcons,
             wallpaperNight: root.wallpaperNight,
             wallpaperDay: root.wallpaperDay,
+            wallpaperDir: root.wallpaperDir,
             dnd: root.dnd,
             systemTheme: root.systemTheme,
             lockEnabled: root.lockEnabled,
             lockTimeout: root.lockTimeout,
             monitorOffTimeout: root.monitorOffTimeout,
-            caffeine: root.caffeine
+            caffeine: root.caffeine,
+            nightLightTemp: root.nightLightTemp,
+            audioSink: root.audioSink,
+            audioSource: root.audioSource
         }, null, 2));
     }
 
@@ -66,8 +86,20 @@ Singleton {
                 const data = JSON.parse(text());
                 if (typeof data.themeMode === "string")
                     root.themeMode = data.themeMode;
+                if (typeof data.autoTheme === "boolean")
+                    root.autoTheme = data.autoTheme;
+                if (typeof data.dayStart === "string" && /^\d{1,2}:\d{2}$/.test(data.dayStart))
+                    root.dayStart = data.dayStart;
+                if (typeof data.nightStart === "string" && /^\d{1,2}:\d{2}$/.test(data.nightStart))
+                    root.nightStart = data.nightStart;
+                if (typeof data.clock24h === "boolean")
+                    root.clock24h = data.clock24h;
                 if (typeof data.motion === "boolean")
                     root.motion = data.motion;
+                if (typeof data.barCat === "boolean")
+                    root.barCat = data.barCat;
+                if (typeof data.barFish === "boolean")
+                    root.barFish = data.barFish;
                 if (Number.isFinite(data.barHeight))
                     root.barHeight = Math.max(36, Math.min(64, data.barHeight));
                 if (typeof data.aiIcons === "boolean")
@@ -78,6 +110,8 @@ Singleton {
                     root.wallpaperNight = data.wallpaperNight;
                 if (typeof data.wallpaperDay === "string")
                     root.wallpaperDay = data.wallpaperDay;
+                if (typeof data.wallpaperDir === "string")
+                    root.wallpaperDir = data.wallpaperDir;
                 // Older builds kept one wallpaper; use it for both themes.
                 if (typeof data.wallpaperPath === "string" && data.wallpaperPath !== "") {
                     if (root.wallpaperNight === "")
@@ -97,6 +131,12 @@ Singleton {
                     root.monitorOffTimeout = Math.max(60, Math.min(7200, data.monitorOffTimeout));
                 if (typeof data.caffeine === "boolean")
                     root.caffeine = data.caffeine;
+                if (Number.isFinite(data.nightLightTemp))
+                    root.nightLightTemp = Math.max(2500, Math.min(6500, data.nightLightTemp));
+                if (typeof data.audioSink === "string")
+                    root.audioSink = data.audioSink;
+                if (typeof data.audioSource === "string")
+                    root.audioSource = data.audioSource;
             } catch (e) {
                 console.warn("mew.aqua: settings parse failed:", e);
             }
@@ -116,16 +156,26 @@ Singleton {
     }
 
     onThemeModeChanged: root.queueSave()
+    onAutoThemeChanged: root.queueSave()
+    onDayStartChanged: root.queueSave()
+    onNightStartChanged: root.queueSave()
+    onClock24hChanged: root.queueSave()
     onMotionChanged: root.queueSave()
+    onBarCatChanged: root.queueSave()
+    onBarFishChanged: root.queueSave()
     onBarHeightChanged: root.queueSave()
     onAiIconsChanged: root.queueSave()
     onPixelIconsChanged: root.queueSave()
     onWallpaperNightChanged: root.queueSave()
     onWallpaperDayChanged: root.queueSave()
+    onWallpaperDirChanged: root.queueSave()
     onDndChanged: root.queueSave()
     onSystemThemeChanged: root.queueSave()
     onLockEnabledChanged: root.queueSave()
     onLockTimeoutChanged: root.queueSave()
     onMonitorOffTimeoutChanged: root.queueSave()
     onCaffeineChanged: root.queueSave()
+    onNightLightTempChanged: root.queueSave()
+    onAudioSinkChanged: root.queueSave()
+    onAudioSourceChanged: root.queueSave()
 }
