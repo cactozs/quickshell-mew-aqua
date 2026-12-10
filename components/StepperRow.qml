@@ -63,7 +63,7 @@ Item {
         }
 
         PixelText {
-            width: 48
+            width: 64
             anchors.verticalCenter: parent.verticalCenter
             text: root.value
             family: Theme.monoFont

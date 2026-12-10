@@ -18,6 +18,9 @@ Singleton {
     property string calendarScreen: ""
     property string powerMenuScreen: ""
     property string settingsScreen: ""
+    // Which page the settings app shows. The app validates it against its own
+    // list, so an unknown name just falls back to the first page.
+    property string settingsPage: "appearance"
     property string wallpaperScreen: ""
     // Which theme the open wallpaper picker edits: night | day.
     property string wallpaperMode: ""
@@ -84,6 +87,15 @@ Singleton {
         root.settingsScreen = next;
     }
 
+    // Open the settings app on a named page (IPC and the quick settings
+    // button both use this so a page can be linked directly).
+    function openSettings(screen: string, page: string): void {
+        root.closeAll();
+        if (page !== "")
+            root.settingsPage = page;
+        root.settingsScreen = screen;
+    }
+
     function toggleWallpaper(screen: string, mode: string): void {
         const next = root.wallpaperScreen === screen ? "" : screen;
         root.closeAll();
@@ -146,6 +158,8 @@ Singleton {
 
         function toggleOn(screen: string): void { root.toggleSettings(screen); }
         function toggle(): void { root.toggleSettings(Compositor.focusedOutput); }
+        function open(page: string): void { root.openSettings(Compositor.focusedOutput, page); }
+        function page(name: string): void { root.settingsPage = name; }
         function close(): void { root.settingsScreen = ""; }
     }
 

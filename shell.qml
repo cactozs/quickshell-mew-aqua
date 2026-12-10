@@ -66,7 +66,7 @@ ShellRoot {
     Variants {
         model: Quickshell.screens
 
-        SettingsPanel {}
+        SettingsApp {}
     }
 
     Variants {
