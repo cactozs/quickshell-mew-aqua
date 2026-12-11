@@ -14,12 +14,28 @@ Item {
         "четверг", "пятница", "суббота"
     ]
 
+    readonly property var months: [
+        "января", "февраля", "марта", "апреля", "мая", "июня",
+        "июля", "августа", "сентября", "октября", "ноября", "декабря"
+    ]
+
     readonly property bool failed: LockAuth.error !== ""
     readonly property bool typing: LockAuth.password.length > 0
     readonly property string catMood: LockAuth.busy || root.failed ? "awake" : "sleep"
+    // Locked is obvious from the plate itself; the line greets instead.
+    readonly property string greeting: {
+        const h = clock.date.getHours();
+        if (h < 5)
+            return "доброй ночи";
+        if (h < 12)
+            return "доброе утро";
+        if (h < 18)
+            return "добрый день";
+        return "добрый вечер";
+    }
     readonly property string statusLabel: LockAuth.busy
         ? "проверяю…"
-        : (root.failed ? "не пускает" : "экран заблокирован")
+        : (root.failed ? "не пускает" : root.greeting)
     readonly property color statusColor: LockAuth.busy
         ? Theme.signal
         : (root.failed ? Theme.alert : Theme.muted)
@@ -207,7 +223,7 @@ Item {
 
                     PixelText {
                         width: 128
-                        text: Qt.formatDateTime(clock.date, "dd.MM.yyyy")
+                        text: clock.date.getDate() + " " + root.months[clock.date.getMonth()]
                         family: Theme.monoFont
                         pixelSize: Theme.micro
                         color: Theme.muted
@@ -243,13 +259,14 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     name: "fish"
                     pixelSize: 2
-                    color: field.focused ? Theme.accent : Theme.muted
-                    accent: field.focused ? Theme.accent : Theme.muted
+                    color: root.failed ? Theme.alert
+                        : (field.focused ? Theme.accent : Theme.muted)
+                    accent: color
                 }
 
                 PixelText {
                     anchors.left: input.left
-                    anchors.leftMargin: 14
+                    anchors.leftMargin: Theme.s1
                     anchors.verticalCenter: parent.verticalCenter
                     visible: !root.typing
                     text: "пароль"
@@ -279,6 +296,9 @@ Item {
                             PixelIcon {
                                 name: "fish"
                                 pixelSize: 1
+                                // Match the caret's height so the 8px fish is
+                                // centered in the 16px row instead of riding high.
+                                height: 16
                                 color: Theme.accent
                                 accent: Theme.dot
                             }
@@ -311,7 +331,7 @@ Item {
                     id: input
 
                     anchors.left: fieldIcon.right
-                    anchors.leftMargin: Theme.s1
+                    anchors.leftMargin: Theme.s2
                     anchors.right: parent.right
                     anchors.rightMargin: Theme.s2
                     anchors.top: parent.top
@@ -321,6 +341,10 @@ Item {
                     selectionColor: "transparent"
                     selectedTextColor: "transparent"
                     cursorVisible: false
+                    // The fish-school caret below is the only cursor: Qt's own
+                    // caret would sit on the invisible spaces and show as a
+                    // second "|".
+                    cursorDelegate: Item {}
                     clip: true
                     echoMode: TextInput.Password
                     passwordCharacter: " "
@@ -328,14 +352,19 @@ Item {
                     font.pixelSize: Theme.title
                     font.hintingPreference: Font.PreferFullHinting
                     renderType: Text.NativeRendering
-                    enabled: !LockAuth.busy
+                    // readOnly, not disabled: disabling clears active focus and the
+                    // next attempt would need a click.
+                    readOnly: LockAuth.busy
                     focus: true
                     text: LockAuth.password
                     onTextChanged: LockAuth.password = text
 
                     Keys.onReturnPressed: LockAuth.tryUnlock()
                     Keys.onEnterPressed: LockAuth.tryUnlock()
-                    Keys.onEscapePressed: LockAuth.password = ""
+                    Keys.onEscapePressed: {
+                        if (!LockAuth.busy)
+                            LockAuth.password = "";
+                    }
                 }
 
                 // Focus lives in the fill and the underline, not in a border.
@@ -344,7 +373,9 @@ Item {
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     height: Theme.border
-                    color: field.focused ? Theme.accent : "transparent"
+                    color: root.failed
+                        ? Theme.alert
+                        : (field.focused ? Theme.accent : "transparent")
                 }
             }
 
