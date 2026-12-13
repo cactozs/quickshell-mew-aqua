@@ -88,8 +88,12 @@ fi`;
         const home = Quickshell.env("HOME");
         const backup = home + "/.config/quickshell/state/theme-backup";
         const isDark = root.dark ? "true" : "false";
-        const gtkScheme = root.dark ? "prefer-dark" : "prefer-light";
-        const gtkTheme = root.dark ? "Adwaita-dark" : "Adwaita";
+        // GNOME's own spelling: "default" IS light. Apps that only test for
+        // "prefer-dark" (browsers do) still land on the right side.
+        const gtkScheme = root.dark ? "prefer-dark" : "default";
+        // Always plain Adwaita: "Adwaita-dark" is a GTK3-only name and GTK4
+        // rejects it. The prefer-dark flag below is what actually picks dark.
+        const gtkTheme = "Adwaita";
 
         return `set -eu
 HOME=${JSON.stringify(home)}
@@ -191,32 +195,20 @@ EOF
 # Without them foot derives the titlebar from the color theme above.
 if [ -f "$HOME/.config/foot/foot.ini" ]; then
   backup "$HOME/.config/foot/foot.ini" "foot.ini"
-  python3 - <<'PY'
-from pathlib import Path
-p = Path.home()/'.config/foot/foot.ini'
-try:
-    lines = p.read_text().splitlines(keepends=True)
-except Exception:
-    raise SystemExit(0)
-keys = ('color', 'button-color', 'button-minimize-color',
-        'button-maximize-color', 'button-close-color')
-section = ''
-out = []
-for line in lines:
-    text = line.strip()
-    if text.startswith('[') and text.endswith(']'):
-        section = text[1:-1].strip()
-        out.append(line)
-        continue
-    if section == 'csd' and '=' in text:
-        name = text.split('=', 1)[0].strip()
-        if name in keys:
-            continue
-    out.append(line)
-new = ''.join(out)
-if new != ''.join(lines):
-    p.write_text(new)
-PY
+  awk '
+    index($1, "[") == 1 {
+      section = substr($1, 2, length($1) - 2)
+      print
+      next
+    }
+    section == "csd" && /^[[:space:]]*(color|button-color|button-minimize-color|button-maximize-color|button-close-color)[[:space:]]*=/ { next }
+    { print }
+  ' "$HOME/.config/foot/foot.ini" > "$HOME/.config/foot/foot.ini.qs-new"
+  if [ "$(cat "$HOME/.config/foot/foot.ini.qs-new")" != "$(cat "$HOME/.config/foot/foot.ini")" ]; then
+    mv "$HOME/.config/foot/foot.ini.qs-new" "$HOME/.config/foot/foot.ini"
+  else
+    rm -f "$HOME/.config/foot/foot.ini.qs-new"
+  fi
 fi
 
 # gtk
@@ -259,10 +251,19 @@ gtk-theme-name=${gtkTheme}
 EOF
 done
 
-# gsettings: what libadwaita apps actually read, so they follow live
+# system appearance: this is the key that makes third-party apps follow.
+# Browsers, libadwaita apps and anything using the XDG door ask
+# xdg-desktop-portal for org.freedesktop.appearance color-scheme, and the GTK
+# portal backend answers straight out of dconf. Writing the dconf key makes the
+# portal emit SettingChanged, so open browsers repaint without a restart.
+# gsettings needs glib on PATH; the raw dconf write does not, so try both.
 if command -v gsettings >/dev/null 2>&1; then
   gsettings set org.gnome.desktop.interface color-scheme ${gtkScheme} 2>/dev/null || true
   gsettings set org.gnome.desktop.interface gtk-theme ${gtkTheme} 2>/dev/null || true
+fi
+if command -v dconf >/dev/null 2>&1; then
+  dconf write /org/gnome/desktop/interface/color-scheme "'${gtkScheme}'" 2>/dev/null || true
+  dconf write /org/gnome/desktop/interface/gtk-theme "'${gtkTheme}'" 2>/dev/null || true
 fi
 
 # qt6ct
@@ -277,18 +278,14 @@ disabled_colors=${p.disabled}, ${p.surface}, ${p.raised}, ${p.surface}, ${p.bgDe
 EOF
 cp "$HOME/.config/qt6ct/colors/mew-aqua.conf" "$HOME/.config/qt5ct/colors/mew-aqua.conf" 2>/dev/null || true
 if [ -f "$HOME/.config/qt6ct/qt6ct.conf" ]; then
-  python3 - <<'PY'
-from pathlib import Path
-import re
-p = Path.home()/'.config/qt6ct/qt6ct.conf'
-s = p.read_text()
-s2 = re.sub(r'(?m)^color_scheme_path=.*$', 'color_scheme_path=' + str(Path.home()/'.config/qt6ct/colors/mew-aqua.conf'), s)
-if 'custom_palette=' in s2:
-    s2 = re.sub(r'(?m)^custom_palette=.*$', 'custom_palette=true', s2)
-else:
-    s2 = s2.replace('[Appearance]', '[Appearance]\\ncustom_palette=true', 1)
-p.write_text(s2)
-PY
+  sed -i "s|^color_scheme_path=.*|color_scheme_path=$HOME/.config/qt6ct/colors/mew-aqua.conf|" "$HOME/.config/qt6ct/qt6ct.conf"
+  if grep -q '^custom_palette=' "$HOME/.config/qt6ct/qt6ct.conf"; then
+    sed -i 's|^custom_palette=.*|custom_palette=true|' "$HOME/.config/qt6ct/qt6ct.conf"
+  elif grep -q '^\\[Appearance\\]' "$HOME/.config/qt6ct/qt6ct.conf"; then
+    sed -i '/^\\[Appearance\\]/a custom_palette=true' "$HOME/.config/qt6ct/qt6ct.conf"
+  else
+    printf '[Appearance]\ncustom_palette=true\n' >> "$HOME/.config/qt6ct/qt6ct.conf"
+  fi
 fi
 
 # fish
@@ -456,28 +453,15 @@ cat > "$HOME/.config/zed/themes/mew-aqua.json" <<'EOF'
   ]
 }
 EOF
-python3 - <<'PY'
-from pathlib import Path
-import re
-p = Path.home()/'.config/zed/settings.json'
-try:
-    s = p.read_text()
-except Exception:
-    raise SystemExit(0)
-new = '''  "theme": {
-    "mode": "system",
-    "light": "mew-aqua",
-    "dark": "mew-aqua"
-  }'''
-if '"theme"' in s:
-    s2 = re.sub(r'"theme"\\s*:\\s*\\{[^}]*\\}', new, s, flags=re.S)
-    if s2 == s:
-        s2 = re.sub(r'"theme"\\s*:\\s*"[^"]*"', new, s)
-    s = s2
-else:
-    s = s.replace('{', '{\\n' + new + ',', 1)
-p.write_text(s)
-PY
+# mode "system" is what makes Zed follow the portal instead of a fixed theme
+if [ -f "$HOME/.config/zed/settings.json" ]; then
+  if grep -q '"theme"' "$HOME/.config/zed/settings.json"; then
+    sed -i -E 's|"theme"[[:space:]]*:[[:space:]]*\\{[^}]*\\}|"theme": { "mode": "system", "light": "mew-aqua", "dark": "mew-aqua" }|' "$HOME/.config/zed/settings.json"
+    sed -i -E 's|"theme"[[:space:]]*:[[:space:]]*"[^"]*"|"theme": { "mode": "system", "light": "mew-aqua", "dark": "mew-aqua" }|' "$HOME/.config/zed/settings.json"
+  else
+    sed -i '0,/^{/s||{"theme": { "mode": "system", "light": "mew-aqua", "dark": "mew-aqua" },|' "$HOME/.config/zed/settings.json"
+  fi
+fi
 
 # niri reload (safe)
 niri msg action load-config-file >/dev/null 2>&1 || true
