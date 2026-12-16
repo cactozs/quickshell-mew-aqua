@@ -19,6 +19,10 @@ PanelWindow {
     readonly property string screenName: root.modelData.name
 
     screen: root.modelData
+    // Mod+P (`qs ipc call bar toggle`) unmaps the bar: no exclusive zone, no
+    // input. The lock timers read Caffeine.active directly, so hiding the bar
+    // does not take caffeine with it.
+    visible: !Settings.barHidden
 
     anchors {
         bottom: true

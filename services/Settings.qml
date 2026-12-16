@@ -20,6 +20,7 @@ Singleton {
     property bool motion: true
     property bool barCat: true
     property bool barFish: true
+    property bool barHidden: false                 // Mod+P hides the whole bar
     property int barHeight: 44
     property bool aiIcons: false                  // icons drawn by IconGen
     property bool pixelIcons: false                // icon copies from PixelIcons
@@ -56,6 +57,7 @@ Singleton {
             motion: root.motion,
             barCat: root.barCat,
             barFish: root.barFish,
+            barHidden: root.barHidden,
             barHeight: root.barHeight,
             aiIcons: root.aiIcons,
             pixelIcons: root.pixelIcons,
@@ -100,6 +102,8 @@ Singleton {
                     root.barCat = data.barCat;
                 if (typeof data.barFish === "boolean")
                     root.barFish = data.barFish;
+                if (typeof data.barHidden === "boolean")
+                    root.barHidden = data.barHidden;
                 if (Number.isFinite(data.barHeight))
                     root.barHeight = Math.max(36, Math.min(64, data.barHeight));
                 if (typeof data.aiIcons === "boolean")
@@ -163,6 +167,7 @@ Singleton {
     onMotionChanged: root.queueSave()
     onBarCatChanged: root.queueSave()
     onBarFishChanged: root.queueSave()
+    onBarHiddenChanged: root.queueSave()
     onBarHeightChanged: root.queueSave()
     onAiIconsChanged: root.queueSave()
     onPixelIconsChanged: root.queueSave()

@@ -69,6 +69,15 @@ Column {
 
             SettingRow {
                 width: parent.width
+                label: "панель на экране"
+                icon: "layout"
+                value: Settings.barHidden ? "скрыта" : "видна"
+                checked: !Settings.barHidden
+                onToggled: Settings.barHidden = !Settings.barHidden
+            }
+
+            SettingRow {
+                width: parent.width
                 label: "кот на кромке"
                 icon: "paw"
                 value: Settings.barCat ? "вкл" : "выкл"
@@ -93,8 +102,8 @@ Column {
 
             CardNote {
                 width: parent.width
-                text: "панель прячется за окнами только по exclusive zone: "
-                    + "разверни окно, и она останется на месте"
+                text: "Mod+P прячет и возвращает панель целиком; состояние живёт "
+                    + "в state/settings.json и переживает перезапуск оболочки"
             }
         }
     }

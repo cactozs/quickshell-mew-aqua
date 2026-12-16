@@ -103,6 +103,19 @@ Singleton {
         root.wallpaperMode = next === "" ? "" : (mode === "day" || mode === "night" ? mode : Wallpaper.mode);
     }
 
+    // The bar hides through a setting, not through Panels state: it has to
+    // survive a shell restart, and the bar is built per screen from Settings.
+    IpcHandler {
+        target: "bar"
+
+        function toggle(): void { Settings.barHidden = !Settings.barHidden; }
+        // enable/disable rather than show/hide: `qs ipc call bar show` is
+        // rejected by the CLI (the name collides with its own subcommands).
+        function enable(): void { Settings.barHidden = false; }
+        function disable(): void { Settings.barHidden = true; }
+        function status(): string { return Settings.barHidden ? "hidden" : "shown"; }
+    }
+
     IpcHandler {
         target: "launcher"
 
