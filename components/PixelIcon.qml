@@ -20,8 +20,8 @@ Item {
     // top-left of a fill, `-` ink detail (eye, water line, shadow), `+` the
     // accent. Shapes read as silhouettes, so they survive the mono callers
     // that set color and accent to the same role.
-    // Every glyph is 8x8 so a 16px slot stays 16px at pixelSize 2; the tank is
-    // the one 10x10 glyph.
+    // Most glyphs are 8x8 so a 16px slot stays 16px at pixelSize 2; the tank is
+    // 10x10 and bluetooth 9x9, which still fit the 20px slot.
     readonly property var icons: ({
         paw: [
             "........",
@@ -206,15 +206,18 @@ Item {
             ".#....#.",
             "..####.."
         ],
+        // The real rune: a full-height stem, the X crossing at its midpoint and
+        // the two right-hand bows running from the stem ends to the X.
         bluetooth: [
-            "...#....",
-            "...#.#..",
-            "...#..#.",
-            "...#...#",
-            "...#..#.",
-            "...#.#..",
-            "...#....",
-            "...#...."
+            "....#....",
+            ".#..##...",
+            "..#.#.#..",
+            "...###...",
+            "....#....",
+            "...###...",
+            "..#.#.#..",
+            ".#..##...",
+            "....#...."
         ],
         calendar: [
             ".#....#.",
