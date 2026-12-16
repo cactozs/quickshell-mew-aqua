@@ -79,7 +79,7 @@ PanelWindow {
             label: "обновления",
             icon: "restart",
             group: "система",
-            hint: "пакеты arch и состояние оболочки",
+            hint: "поколения, nixpkgs и сборка",
             page: "UpdatesPage"
         },
         {
