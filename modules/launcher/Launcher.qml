@@ -20,6 +20,19 @@ PixelPopup {
         return raw.split(/\s+/).filter(part => part !== "").concat(["-e"]);
     }
 
+    // Commands run through interactive fish so its aliases (ll, gs, ...) work,
+    // and the window waits for a key after the command exits so the output of
+    // one-shot commands (ls, free, lsblk) does not flash by.
+    function shellScript(payload: string): string {
+        return payload
+            + "\nset -l launcher_rc $status"
+            + "\necho"
+            + "\nif test $launcher_rc -ne 0"
+            + "\n    echo \"код выхода: $launcher_rc\""
+            + "\nend"
+            + "\nread -n 1 -P 'нажми enter, чтобы закрыть'";
+    }
+
     property string query: ""
     property int currentIndex: 0
 
@@ -392,7 +405,7 @@ PixelPopup {
         if (result.kind === "cmd") {
             Panels.closeAll();
             Quickshell.execDetached({
-                command: root.terminalCommand.concat(["sh", "-c", result.payload])
+                command: root.terminalCommand.concat(["fish", "-ic", root.shellScript(result.payload)])
             });
             return;
         }
