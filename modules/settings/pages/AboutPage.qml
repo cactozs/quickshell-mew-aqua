@@ -28,7 +28,7 @@ Column {
 
         command: ["sh", "-c",
             "printf 'хост\\t%s\\n' \"$(uname -n)\"; "
-            + "printf 'система\\t%s\\n' \"$(grep -m1 '^PRETTY_NAME' /etc/os-release"
+            + "printf 'система\\t%s\\n' \"$(bgrep --no-config -m 1 '^PRETTY_NAME' /etc/os-release"
             + " | cut -d= -f2- | tr -d '\\\"')\"; "
             + "printf 'ядро\\t%s\\n' \"$(uname -r)\"; "
             + "printf 'uptime\\t%s\\n' \"$(uptime -p 2>/dev/null | sed 's/^up //')\"; "

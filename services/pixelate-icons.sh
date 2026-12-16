@@ -18,10 +18,12 @@ trap 'rm -rf "$work"' EXIT
 
 # One file index for the whole batch; the launcher has tens of icons, not thousands.
 index="$work/index.txt"
-find "$HOME/.local/share/icons" "$HOME/.icons" /usr/share/icons \
+# bfd (blood fd) took over from find: "" matches everything, the dirs follow.
+bfd -H -I -t f -e png -e svg -e svgz '' \
+    "$HOME/.local/share/icons" "$HOME/.icons" /usr/share/icons \
     /usr/local/share/icons /usr/share/pixmaps \
     /var/lib/flatpak/exports/share/icons /var/lib/snapd/desktop/icons \
-    -type f \( -name '*.png' -o -name '*.svg' -o -name '*.svgz' \) 2>/dev/null > "$index" || true
+    2>/dev/null > "$index" || true
 
 # Biggest available raster, preferring vectors.
 lookup() {

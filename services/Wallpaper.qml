@@ -107,15 +107,16 @@ Singleton {
         queryProc.running = true;
     }
 
-    // Accumulates find output until the process exits.
+    // Accumulates bfd output until the process exits.
     property var pending: []
 
     Process {
         id: listProc
 
-        command: ["find", root.directory, "-type", "f",
-            "(", "-iname", "*.jpg", "-o", "-iname", "*.jpeg", "-o", "-iname", "*.png",
-            "-o", "-iname", "*.webp", "-o", "-iname", "*.bmp", "-o", "-iname", "*.gif", ")"]
+        // bfd (blood fd): "" is the match-everything pattern, the dir is the root.
+        command: ["bfd", "-H", "-I", "-t", "f",
+            "-e", "jpg", "-e", "jpeg", "-e", "png",
+            "-e", "webp", "-e", "bmp", "-e", "gif", "", root.directory]
 
         stdout: SplitParser {
             onRead: line => {

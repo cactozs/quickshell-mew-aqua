@@ -279,9 +279,9 @@ EOF
 cp "$HOME/.config/qt6ct/colors/mew-aqua.conf" "$HOME/.config/qt5ct/colors/mew-aqua.conf" 2>/dev/null || true
 if [ -f "$HOME/.config/qt6ct/qt6ct.conf" ]; then
   sed -i "s|^color_scheme_path=.*|color_scheme_path=$HOME/.config/qt6ct/colors/mew-aqua.conf|" "$HOME/.config/qt6ct/qt6ct.conf"
-  if grep -q '^custom_palette=' "$HOME/.config/qt6ct/qt6ct.conf"; then
+  if bgrep -q '^custom_palette=' "$HOME/.config/qt6ct/qt6ct.conf"; then
     sed -i 's|^custom_palette=.*|custom_palette=true|' "$HOME/.config/qt6ct/qt6ct.conf"
-  elif grep -q '^\\[Appearance\\]' "$HOME/.config/qt6ct/qt6ct.conf"; then
+  elif bgrep -q '^\\[Appearance\\]' "$HOME/.config/qt6ct/qt6ct.conf"; then
     sed -i '/^\\[Appearance\\]/a custom_palette=true' "$HOME/.config/qt6ct/qt6ct.conf"
   else
     printf '[Appearance]\ncustom_palette=true\n' >> "$HOME/.config/qt6ct/qt6ct.conf"
@@ -455,7 +455,7 @@ cat > "$HOME/.config/zed/themes/mew-aqua.json" <<'EOF'
 EOF
 # mode "system" is what makes Zed follow the portal instead of a fixed theme
 if [ -f "$HOME/.config/zed/settings.json" ]; then
-  if grep -q '"theme"' "$HOME/.config/zed/settings.json"; then
+  if bgrep -q '"theme"' "$HOME/.config/zed/settings.json"; then
     sed -i -E 's|"theme"[[:space:]]*:[[:space:]]*\\{[^}]*\\}|"theme": { "mode": "system", "light": "mew-aqua", "dark": "mew-aqua" }|' "$HOME/.config/zed/settings.json"
     sed -i -E 's|"theme"[[:space:]]*:[[:space:]]*"[^"]*"|"theme": { "mode": "system", "light": "mew-aqua", "dark": "mew-aqua" }|' "$HOME/.config/zed/settings.json"
   else
