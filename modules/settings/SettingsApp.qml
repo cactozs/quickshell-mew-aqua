@@ -24,6 +24,7 @@ PanelWindow {
             icon: "sun",
             group: "оболочка",
             hint: "тема, анимации, иконки",
+            keywords: "день ночь расписание тема по расписанию 24 часа формат анимации движение системные темы matugen иконки пиксельные",
             page: "AppearancePage"
         },
         {
@@ -32,6 +33,7 @@ PanelWindow {
             icon: "image",
             group: "оболочка",
             hint: "картинки для ночи и дня",
+            keywords: "обои картинка ночь день папка pictures wallpapers перетащить",
             page: "WallpaperPage"
         },
         {
@@ -40,6 +42,7 @@ PanelWindow {
             icon: "layout",
             group: "оболочка",
             hint: "высота нижней панели",
+            keywords: "панель бар высота кот кромка рыбы скрыть показать mod+p",
             page: "BarPage"
         },
         {
@@ -48,6 +51,7 @@ PanelWindow {
             icon: "volume",
             group: "оболочка",
             hint: "громкость и микрофон",
+            keywords: "звук громкость микрофон выход вход устройство по умолчанию mute выключить звук wpctl pactl",
             page: "SoundPage"
         },
         {
@@ -56,6 +60,7 @@ PanelWindow {
             icon: "bell",
             group: "оболочка",
             hint: "не беспокоить и история",
+            keywords: "уведомления днд не беспокоить режим история очистить тосты",
             page: "NotificationsPage"
         },
         {
@@ -64,6 +69,7 @@ PanelWindow {
             icon: "wifi",
             group: "система",
             hint: "wi-fi и устройства",
+            keywords: "сеть wi-fi wifi вайфай беспроводная подключение пароль ключ сети устройства networkmanager",
             page: "NetworkPage"
         },
         {
@@ -72,7 +78,17 @@ PanelWindow {
             icon: "bluetooth",
             group: "система",
             hint: "адаптер и устройства",
+            keywords: "bluetooth блютуз адаптер поиск устройств сопряжение наушники",
             page: "BluetoothPage"
+        },
+        {
+            id: "weather",
+            label: "погода",
+            icon: "sun",
+            group: "система",
+            hint: "сейчас и на три дня",
+            keywords: "погода прогноз температура дождь снег ветер влажность город wttr",
+            page: "WeatherPage"
         },
         {
             id: "power",
@@ -80,6 +96,7 @@ PanelWindow {
             icon: "battery",
             group: "система",
             hint: "блокировка, таймауты, ночной свет",
+            keywords: "питание блокировка экран лок таймаут гаснет кафеин ночной свет яркость батарея заряд профиль производительность энергосбережение",
             page: "PowerPage"
         },
         {
@@ -88,6 +105,7 @@ PanelWindow {
             icon: "restart",
             group: "система",
             hint: "поколения, nixpkgs и сборка",
+            keywords: "обновления поколения сборка flake lock nixos nixpkgs nix проверить обновить пересобрать",
             page: "UpdatesPage"
         },
         {
@@ -96,6 +114,7 @@ PanelWindow {
             icon: "tank",
             group: "система",
             hint: "версии, железо, композитор",
+            keywords: "о системе версии железо композитор niri нагрузка cpu ram память процессор настройки экспорт копия сброс сбросить",
             page: "AboutPage"
         }
     ]
@@ -110,11 +129,35 @@ PanelWindow {
     readonly property var current: root.pages.find(page => page.id === root.currentId) ?? root.pages[0]
     readonly property int currentIndex: root.pages.findIndex(page => page.id === root.currentId)
 
+    // Search filters the rail by label, hint and the words each page carries.
+    // Empty query keeps the full list and the old arrow behaviour.
+    property string query: ""
+
+    function fold(text: string): string {
+        return String(text).toLowerCase().replace(/ё/g, "е");
+    }
+
+    readonly property var filteredPages: {
+        const q = root.fold(root.query.trim());
+        if (q === "")
+            return root.pages;
+        const words = q.split(/\s+/);
+        return root.pages.filter(page => {
+            const hay = root.fold(page.label + " " + page.group + " " + page.hint
+                + " " + (page.keywords ?? ""));
+            return words.every(word => hay.includes(word));
+        });
+    }
+
     function stepPage(delta: int): void {
-        if (root.pages.length === 0)
+        const list = root.filteredPages;
+        if (list.length === 0)
             return;
-        const next = (root.currentIndex + delta + root.pages.length) % root.pages.length;
-        Panels.settingsPage = root.pages[next].id;
+        let index = list.findIndex(page => page.id === root.currentId);
+        if (index < 0)
+            index = delta < 0 ? 0 : -1;
+        const next = (index + delta + list.length) % list.length;
+        Panels.settingsPage = list[next].id;
     }
 
     readonly property int railWidth: 216
@@ -272,13 +315,42 @@ PanelWindow {
                     color: Theme.line
                 }
 
+                PixelInput {
+                    id: search
+
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.leftMargin: Theme.s2
+                    anchors.rightMargin: Theme.s2
+                    anchors.topMargin: Theme.s2
+                    height: 36
+                    placeholder: "поиск по настройкам"
+
+                    onTextChanged: root.query = text
+                    onAccepted: {
+                        if (root.filteredPages.length > 0) {
+                            Panels.settingsPage = root.filteredPages[0].id;
+                            search.text = "";
+                        }
+                    }
+                    onEscapePressed: {
+                        if (search.text !== "")
+                            search.text = "";
+                        else
+                            Panels.closeAll();
+                    }
+                    onUpPressed: root.stepPage(-1)
+                    onDownPressed: root.stepPage(1)
+                }
+
                 Flickable {
                     id: navView
 
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.topMargin: Theme.s2
+                    anchors.top: search.bottom
+                    anchors.topMargin: Theme.s1
                     anchors.bottom: railFoot.top
                     anchors.bottomMargin: Theme.s2
                     contentWidth: width
@@ -292,7 +364,7 @@ PanelWindow {
                         width: navView.width
 
                         Repeater {
-                            model: root.pages
+                            model: root.filteredPages
 
                             delegate: Item {
                                 id: navItem
@@ -302,7 +374,7 @@ PanelWindow {
 
                                 readonly property bool active: modelData.id === root.currentId
                                 readonly property bool showsGroup: index === 0
-                                    || root.pages[index - 1].group !== modelData.group
+                                    || root.filteredPages[index - 1].group !== modelData.group
                                 readonly property bool hovered: navMouse.containsMouse
 
                                 width: navColumn.width
@@ -382,6 +454,24 @@ PanelWindow {
                                 }
                             }
                         }
+
+                        Item {
+                            visible: root.filteredPages.length === 0
+                            width: navColumn.width
+                            height: 48
+
+                            PixelText {
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.leftMargin: Theme.s3
+                                anchors.rightMargin: Theme.s3
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "ничего не нашлось"
+                                pixelSize: Theme.micro
+                                color: Theme.muted
+                                horizontalAlignment: Text.AlignHCenter
+                            }
+                        }
                     }
                 }
 
@@ -415,7 +505,7 @@ PanelWindow {
 
                         PixelText {
                             width: parent.width
-                            text: "↑ ↓ — страницы"
+                            text: "↑ ↓ — страницы · / — поиск"
                             family: Theme.monoFont
                             pixelSize: Theme.micro
                             color: Theme.disabled
@@ -548,6 +638,15 @@ PanelWindow {
                 Keys.onEscapePressed: Panels.closeAll()
                 Keys.onUpPressed: root.stepPage(-1)
                 Keys.onDownPressed: root.stepPage(1)
+                Keys.onPressed: event => {
+                    const slash = event.text === "/" || event.key === Qt.Key_Slash;
+                    const ctrlF = event.key === Qt.Key_F
+                        && (event.modifiers & Qt.ControlModifier);
+                    if (slash || ctrlF) {
+                        search.forceFocus();
+                        event.accepted = true;
+                    }
+                }
             }
         }
     }
@@ -566,6 +665,8 @@ PanelWindow {
     }
 
     onOpenChanged: {
+        if (!root.open)
+            search.text = "";
         if (!root.open || !Theme.motion) {
             frame.lift = 0;
             return;

@@ -23,6 +23,7 @@ Item {
     }
     readonly property bool critical: root.notification.critical ?? false
     readonly property bool hovered: mouse.containsMouse
+    readonly property var actions: root.notification.actions ?? []
 
     implicitHeight: body.implicitHeight + Theme.s2 * 2
 
@@ -116,6 +117,36 @@ Item {
             color: Theme.muted
             wrapMode: Text.Wrap
             maximumLineCount: 3
+        }
+
+        // Action buttons the app attached to the notification. Live only:
+        // persisted history drops actions because the callbacks are gone.
+        Item {
+            visible: root.actions.length > 0
+            width: parent.width
+            height: visible ? 28 : 0
+
+            Row {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Theme.s1
+
+                Repeater {
+                    model: root.actions
+
+                    delegate: PixelButton {
+                        required property var modelData
+
+                        height: 24
+                        text: modelData.text ?? ""
+                        onClicked: {
+                            if (typeof modelData.invoke === "function")
+                                modelData.invoke();
+                            root.dismissed();
+                        }
+                    }
+                }
+            }
         }
     }
 

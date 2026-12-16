@@ -157,22 +157,50 @@ Item {
                 Row {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: Theme.s1
-                    visible: Compositor.currentLayout !== ""
+                    spacing: Theme.s3
 
-                    PixelText {
-                        height: 16
-                        text: "раскладка"
-                        pixelSize: Theme.micro
-                        color: Theme.muted
+                    Row {
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: Theme.s1
+                        visible: Notifs.unread > 0
+
+                        PixelIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: "bell"
+                            color: Theme.attention
+                            accent: Theme.accent
+                            pixelSize: 2
+                        }
+
+                        PixelText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: String(Notifs.unread)
+                            family: Theme.monoFont
+                            pixelSize: Theme.micro
+                            color: Theme.attention
+                            bold: true
+                        }
                     }
 
-                    PixelText {
-                        height: 16
-                        text: Compositor.currentLayout.toUpperCase()
-                        pixelSize: Theme.micro
-                        color: Theme.accent
-                        bold: true
+                    Row {
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: Theme.s1
+                        visible: Compositor.currentLayout !== ""
+
+                        PixelText {
+                            height: 16
+                            text: "раскладка"
+                            pixelSize: Theme.micro
+                            color: Theme.muted
+                        }
+
+                        PixelText {
+                            height: 16
+                            text: Compositor.currentLayout.toUpperCase()
+                            pixelSize: Theme.micro
+                            color: Theme.accent
+                            bold: true
+                        }
                     }
                 }
             }
@@ -234,6 +262,88 @@ Item {
 
             Rule {
                 width: parent.width
+            }
+
+            // ---- now playing --------------------------------------------------
+            // Reads like the quick settings card: icon, title and artist,
+            // transport on the right. Gone when no player reports a track, so
+            // the plate keeps its old shape.
+            Item {
+                id: nowPlaying
+
+                visible: Media.hasTrack
+                width: parent.width
+                height: 36
+
+                PixelIcon {
+                    id: musicIcon
+
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "music"
+                    color: Media.playing ? Theme.accent : Theme.muted
+                    accent: Theme.accent
+                    pixelSize: 2
+                }
+
+                Column {
+                    anchors.left: musicIcon.right
+                    anchors.leftMargin: Theme.s2
+                    anchors.right: transport.left
+                    anchors.rightMargin: Theme.s2
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 0
+
+                    PixelText {
+                        width: parent.width
+                        text: Media.title !== "" ? Media.title : "—"
+                        pixelSize: Theme.body
+                        bold: true
+                        color: Theme.text
+                        elide: Text.ElideRight
+                    }
+
+                    PixelText {
+                        width: parent.width
+                        visible: Media.subtitle !== ""
+                        text: Media.subtitle
+                        pixelSize: Theme.micro
+                        color: Theme.muted
+                        elide: Text.ElideRight
+                    }
+                }
+
+                Row {
+                    id: transport
+
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: Theme.s1
+
+                    PixelButton {
+                        width: 24
+                        height: 24
+                        icon: "prev"
+                        visible: Media.canPrevious
+                        onClicked: Media.previous()
+                    }
+
+                    PixelButton {
+                        width: 24
+                        height: 24
+                        icon: Media.playing ? "pause" : "play"
+                        visible: Media.canToggle
+                        onClicked: Media.togglePlaying()
+                    }
+
+                    PixelButton {
+                        width: 24
+                        height: 24
+                        icon: "next"
+                        visible: Media.canNext
+                        onClicked: Media.next()
+                    }
+                }
             }
 
             // ---- password line ------------------------------------------------

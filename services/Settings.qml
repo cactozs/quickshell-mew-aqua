@@ -38,6 +38,7 @@ Singleton {
     property int nightLightTemp: 4200            // kelvin
     property string audioSink: ""                 // pactl sink name, empty = system pick
     property string audioSource: ""               // pactl source name
+    property string weatherCity: ""               // empty = wttr.in picks by IP
 
     function queueSave(): void {
         if (!root.ready)
@@ -70,7 +71,8 @@ Singleton {
             caffeine: root.caffeine,
             nightLightTemp: root.nightLightTemp,
             audioSink: root.audioSink,
-            audioSource: root.audioSource
+            audioSource: root.audioSource,
+            weatherCity: root.weatherCity
         };
     }
 
@@ -112,6 +114,7 @@ Singleton {
         root.nightLightTemp = 4200;
         root.audioSink = "";
         root.audioSource = "";
+        root.weatherCity = "";
         root.write();
     }
 
@@ -180,6 +183,8 @@ Singleton {
                     root.audioSink = data.audioSink;
                 if (typeof data.audioSource === "string")
                     root.audioSource = data.audioSource;
+                if (typeof data.weatherCity === "string")
+                    root.weatherCity = data.weatherCity;
             } catch (e) {
                 console.warn("mew.aqua: settings parse failed:", e);
             }
@@ -238,6 +243,7 @@ Singleton {
     onNightLightTempChanged: root.queueSave()
     onAudioSinkChanged: root.queueSave()
     onAudioSourceChanged: root.queueSave()
+    onWeatherCityChanged: root.queueSave()
 
     IpcHandler {
         target: "theme"

@@ -42,6 +42,7 @@ Singleton {
     readonly property bool canToggle: root.player?.canControl ?? false
     readonly property bool canNext: root.player?.canGoNext ?? false
     readonly property bool canPrevious: root.player?.canGoPrevious ?? false
+    readonly property bool canSeek: root.player?.positionSupported ?? false
     readonly property string title: root.player?.trackTitle ?? ""
     readonly property string artist: root.player?.trackArtist ?? ""
     readonly property string album: root.player?.trackAlbum ?? ""
@@ -82,6 +83,15 @@ Singleton {
     function previous(): void {
         if (root.canPrevious)
             root.player.previous();
+    }
+
+    function seek(seconds: real): void {
+        const p = root.player;
+        if (!p || !root.canSeek || root.length <= 0)
+            return;
+        const target = Math.max(0, Math.min(root.length, seconds));
+        p.position = target;
+        root.position = target;
     }
 
     function clock(seconds: real): string {

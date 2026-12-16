@@ -82,8 +82,20 @@ Column {
     }
 
     Item {
+        id: progressRow
+
         width: parent.width
         height: 14
+
+        property bool dragging: false
+        property real dragSeconds: 0
+        readonly property real shown: progressRow.dragging
+            ? progressRow.dragSeconds : Media.position
+
+        function seekAt(x: real): void {
+            const units = Math.max(1, track.width);
+            progressRow.dragSeconds = Math.max(0, Math.min(1, x / units)) * Media.length;
+        }
 
         Item {
             id: track
@@ -105,9 +117,38 @@ Column {
             Rectangle {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.round(parent.width * Media.progress / 2) * 2
+                width: Math.round(parent.width
+                    * Math.max(0, Math.min(1, progressRow.shown / Math.max(1, Media.length)))
+                    / 2) * 2
                 height: 6
                 color: Media.playing ? Theme.accent : Theme.muted
+            }
+
+            // Click or drag the line to seek; the time label follows the drag
+            // and nothing is sent to the player until the button is released.
+            MouseArea {
+                anchors.fill: parent
+                enabled: Media.canSeek && Media.length > 0
+                hoverEnabled: true
+                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+
+                onPressed: mouse => {
+                    progressRow.dragging = true;
+                    progressRow.seekAt(mouse.x);
+                }
+                onPositionChanged: mouse => {
+                    if (progressRow.dragging)
+                        progressRow.seekAt(mouse.x);
+                }
+                onReleased: mouse => {
+                    if (!progressRow.dragging)
+                        return;
+                    progressRow.seekAt(mouse.x);
+                    const target = progressRow.dragSeconds;
+                    progressRow.dragging = false;
+                    Media.seek(target);
+                }
+                onCanceled: progressRow.dragging = false
             }
         }
 
@@ -116,7 +157,7 @@ Column {
 
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            text: Media.clock(Media.position) + " / " + Media.clock(Media.length)
+            text: Media.clock(progressRow.shown) + " / " + Media.clock(Media.length)
             family: Theme.monoFont
             pixelSize: Theme.micro
             color: Theme.muted

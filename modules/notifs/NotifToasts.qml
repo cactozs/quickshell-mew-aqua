@@ -34,6 +34,15 @@ PanelWindow {
 
     mask: Region { item: cards }
 
+    // A hidden window (notification center open, screen locked) cannot keep
+    // the pointer hovering a toast, or it would never expire.
+    onVisibleChanged: {
+        if (!visible) {
+            for (const n of Notifs.popups)
+                n.hovered = false;
+        }
+    }
+
     Column {
         id: cards
 
@@ -69,6 +78,16 @@ PanelWindow {
                         appear.restart();
                     else
                         wrap.opacity = 1;
+                }
+
+                // Reading a long toast should not lose it: the countdown
+                // stops while the pointer sits on the card.
+                Connections {
+                    target: rowItem
+
+                    function onHoveredChanged(): void {
+                        wrap.modelData.hovered = rowItem.hovered;
+                    }
                 }
 
                 PixelPanel {

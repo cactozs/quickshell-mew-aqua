@@ -76,6 +76,7 @@ Singleton {
                         src: null,
                         time: d.time ?? 0,
                         timeout: d.timeout ?? 6000,
+                        remaining: d.timeout ?? 6000,
                         appName: d.appName ?? "",
                         appIcon: d.appIcon ?? "",
                         image: d.image ?? "",
@@ -115,6 +116,9 @@ Singleton {
         property var src
         property real time
         property real timeout
+        // Time left before a toast hides, paused while the pointer is on it.
+        property real remaining: 0
+        property bool hovered: false
         property string appName
         property string appIcon
         property string image
@@ -146,6 +150,7 @@ Singleton {
                 src: notif,
                 time: Date.now(),
                 timeout: notif.expireTimeout > 0 ? notif.expireTimeout : 6000,
+                remaining: notif.expireTimeout > 0 ? notif.expireTimeout : 6000,
                 appName: notif.appName ?? "",
                 appIcon: notif.appIcon ?? "",
                 image: notif.image ?? "",
@@ -167,14 +172,25 @@ Singleton {
         }
     }
 
+    property real tickAt: 0
+
     Timer {
         interval: 500
         repeat: true
         running: root.popups.length > 0
+        onRunningChanged: {
+            if (!running)
+                root.tickAt = 0;
+        }
         onTriggered: {
             const now = Date.now();
+            const dt = root.tickAt > 0 ? now - root.tickAt : interval;
+            root.tickAt = now;
             for (const n of root.list) {
-                if (n.popup && !n.critical && now - n.time > n.timeout)
+                if (!n.popup || n.critical || n.hovered)
+                    continue;
+                n.remaining -= dt;
+                if (n.remaining <= 0)
                     n.popup = false;
             }
         }
