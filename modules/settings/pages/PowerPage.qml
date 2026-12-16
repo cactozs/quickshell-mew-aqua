@@ -134,7 +134,63 @@ Column {
                 label: "батарея"
                 icon: "battery"
                 value: Math.round(Battery.percent * 100) + "%"
-                    + (Battery.charging ? " · заряжается" : Battery.full ? " · полная" : "")
+            }
+
+            InfoRow {
+                width: parent.width
+                visible: Battery.present
+                label: "время"
+                icon: "battery"
+                value: Battery.timeState
+            }
+
+            CardNote {
+                width: parent.width
+                visible: Battery.present && Battery.plugged
+                text: "на зарядке время до разрядки не считается: оно появится в панели, "
+                    + "как только ноут отключат от сети"
+            }
+        }
+    }
+
+    SettingsCard {
+        width: root.width
+        visible: PowerProfile.available
+        title: "профиль питания"
+
+        Column {
+            width: parent.width
+
+            Item {
+                width: parent.width
+                height: Theme.listRow
+
+                Row {
+                    x: Theme.s2
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - Theme.s2 * 2
+                    spacing: Theme.s1
+
+                    Repeater {
+                        model: PowerProfile.profiles
+
+                        delegate: PixelButton {
+                            required property string modelData
+
+                            width: Theme.cellWidth(parent.width, 3, Theme.s1)
+                            height: Theme.control
+                            text: PowerProfile.shortLabel(modelData)
+                            active: PowerProfile.current === modelData
+                            onClicked: PowerProfile.setProfile(modelData)
+                        }
+                    }
+                }
+            }
+
+            CardNote {
+                width: parent.width
+                text: "power-profiles-daemon ведёт amd_pstate; текущий — "
+                    + PowerProfile.label(PowerProfile.current)
             }
         }
     }

@@ -13,6 +13,8 @@ Singleton {
     readonly property int temperature: Settings.nightLightTemp
 
     function setEnabled(value: bool): void {
+        if (root.enabled === value)
+            return;
         root.enabled = value;
         if (value) {
             Quickshell.execDetached(["pkill", "wlsunset"]);
@@ -20,6 +22,7 @@ Singleton {
         } else {
             Quickshell.execDetached(["pkill", "wlsunset"]);
         }
+        Osd.show("nightlight", value ? 1 : 0, value ? "вкл" : "выкл");
     }
 
     function toggle(): void {
@@ -61,5 +64,14 @@ Singleton {
             Quickshell.execDetached(["pkill", "wlsunset"]);
             startTimer.restart();
         }
+    }
+
+    IpcHandler {
+        target: "nightlight"
+
+        function toggle(): void { root.toggle(); }
+        function enable(): void { root.setEnabled(true); }
+        function disable(): void { root.setEnabled(false); }
+        function status(): string { return root.enabled ? "on" : "off"; }
     }
 }

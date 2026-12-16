@@ -1,5 +1,6 @@
 import Quickshell
 import QtQuick
+import "components"
 import "modules/bar"
 import "modules/calendar"
 import "modules/clipboard"
@@ -83,6 +84,8 @@ ShellRoot {
 
     NotifToasts {}
 
+    IdleKeeper {}
+
     LockScreen {}
 
     // The wallpaper decides the palette, so a fresh start without
@@ -106,5 +109,9 @@ ShellRoot {
         Wallpaper.boot();
         SystemTheme.applyAll();
         Matugen.sync(Wallpaper.current);
+        // New singletons that only show up through bindings inside panels.
+        Media.title;
+        BluetoothState.enabled;
+        PowerProfile.current;
     }
 }

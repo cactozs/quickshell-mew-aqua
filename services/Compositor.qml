@@ -18,6 +18,7 @@ Singleton {
     readonly property string focusedOutput: root.backend.focusedOutput
     readonly property string currentLayout: root.backend.currentLayout
     readonly property var quitCommand: root.backend.quitCommand
+    readonly property bool focusedFullscreen: root.backend.focusedFullscreen ?? false
 
     function workspacesFor(output: string): var {
         return root.backend.workspacesFor(output);

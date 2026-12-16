@@ -29,6 +29,9 @@ Singleton {
 
     readonly property var quitCommand: ["mmsg", "dispatch", "quit"]
 
+    // mmsg does not expose window geometry; the bar never auto-hides here.
+    readonly property bool focusedFullscreen: false
+
     function layoutShortName(name: string): string {
         if (name === "")
             return "";

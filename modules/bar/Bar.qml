@@ -20,9 +20,10 @@ PanelWindow {
 
     screen: root.modelData
     // Mod+P (`qs ipc call bar toggle`) unmaps the bar: no exclusive zone, no
-    // input. The lock timers read Caffeine.active directly, so hiding the bar
-    // does not take caffeine with it.
-    visible: !Settings.barHidden
+    // input. A fullscreen window does the same, so the bar never sits on top
+    // of a video. The idle inhibitor lives in IdleKeeper, not here, so
+    // caffeine survives both cases.
+    visible: !Settings.barHidden && !Compositor.focusedFullscreen
 
     anchors {
         bottom: true
@@ -37,14 +38,6 @@ PanelWindow {
     color: "transparent"
 
     WlrLayershell.namespace: "quickshell:mew-bar"
-
-    // Caffeine holds a Wayland idle inhibitor on the always-present bar.
-    // IdleMonitor respects inhibitors, so this covers both the shell timers
-    // and external idle daemons.
-    IdleInhibitor {
-        window: root
-        enabled: Caffeine.active
-    }
 
     // The plate takes the bar's input; the cat sits above it and takes its own,
     // so hovering and petting it work.
@@ -125,6 +118,11 @@ PanelWindow {
                 variant: "gold"
             }
 
+            BarMedia {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: root.width > 1040 && Media.hasTrack
+            }
+
             Row {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.s3
@@ -194,5 +192,7 @@ PanelWindow {
         Brightness.percent;
         CapsLock.capsOn;
         SystemStats.cpu;
+        Media.title;
+        BluetoothState.enabled;
     }
 }

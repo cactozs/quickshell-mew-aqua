@@ -67,6 +67,14 @@ PanelWindow {
             page: "NetworkPage"
         },
         {
+            id: "bluetooth",
+            label: "bluetooth",
+            icon: "bluetooth",
+            group: "система",
+            hint: "адаптер и устройства",
+            page: "BluetoothPage"
+        },
+        {
             id: "power",
             label: "питание",
             icon: "battery",

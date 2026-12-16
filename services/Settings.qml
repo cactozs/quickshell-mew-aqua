@@ -45,10 +45,8 @@ Singleton {
         saveTimer.restart();
     }
 
-    function write(): void {
-        if (!root.ready)
-            return;
-        store.setText(JSON.stringify({
+    function payload(): var {
+        return {
             themeMode: root.themeMode,
             autoTheme: root.autoTheme,
             dayStart: root.dayStart,
@@ -73,7 +71,48 @@ Singleton {
             nightLightTemp: root.nightLightTemp,
             audioSink: root.audioSink,
             audioSource: root.audioSource
-        }, null, 2));
+        };
+    }
+
+    function write(): void {
+        if (!root.ready)
+            return;
+        store.setText(JSON.stringify(root.payload(), null, 2));
+    }
+
+    // A copy of settings.json the user can keep before a reset or a reinstall.
+    function exportSettings(): void {
+        if (!root.ready)
+            return;
+        exporter.setText(JSON.stringify(root.payload(), null, 2));
+    }
+
+    function resetToDefaults(): void {
+        root.themeMode = "night";
+        root.autoTheme = false;
+        root.dayStart = "08:00";
+        root.nightStart = "20:00";
+        root.clock24h = true;
+        root.motion = true;
+        root.barCat = true;
+        root.barFish = true;
+        root.barHidden = false;
+        root.barHeight = 44;
+        root.aiIcons = false;
+        root.pixelIcons = false;
+        root.wallpaperNight = "";
+        root.wallpaperDay = "";
+        root.wallpaperDir = "";
+        root.dnd = false;
+        root.systemTheme = true;
+        root.lockEnabled = true;
+        root.lockTimeout = 300;
+        root.monitorOffTimeout = 450;
+        root.caffeine = false;
+        root.nightLightTemp = 4200;
+        root.audioSink = "";
+        root.audioSource = "";
+        root.write();
     }
 
     FileView {
@@ -153,13 +192,25 @@ Singleton {
         }
     }
 
+    FileView {
+        id: exporter
+
+        path: Qt.resolvedUrl("../state/settings-export.json")
+        printErrors: false
+    }
+
     Timer {
         id: saveTimer
         interval: 250
         onTriggered: root.write()
     }
 
-    onThemeModeChanged: root.queueSave()
+    onThemeModeChanged: {
+        root.queueSave();
+        if (root.ready)
+            Osd.show("theme", root.themeMode === "day" ? 1 : 0,
+                root.themeMode === "day" ? "день" : "ночь");
+    }
     onAutoThemeChanged: root.queueSave()
     onDayStartChanged: root.queueSave()
     onNightStartChanged: root.queueSave()
@@ -174,7 +225,11 @@ Singleton {
     onWallpaperNightChanged: root.queueSave()
     onWallpaperDayChanged: root.queueSave()
     onWallpaperDirChanged: root.queueSave()
-    onDndChanged: root.queueSave()
+    onDndChanged: {
+        root.queueSave();
+        if (root.ready)
+            Osd.show("dnd", root.dnd ? 1 : 0, root.dnd ? "вкл" : "выкл");
+    }
     onSystemThemeChanged: root.queueSave()
     onLockEnabledChanged: root.queueSave()
     onLockTimeoutChanged: root.queueSave()
@@ -183,4 +238,25 @@ Singleton {
     onNightLightTempChanged: root.queueSave()
     onAudioSinkChanged: root.queueSave()
     onAudioSourceChanged: root.queueSave()
+
+    IpcHandler {
+        target: "theme"
+
+        function set(mode: string): void {
+            root.themeMode = mode === "day" ? "day" : "night";
+        }
+        function toggle(): void {
+            root.themeMode = root.themeMode === "day" ? "night" : "day";
+        }
+        function status(): string { return root.themeMode; }
+    }
+
+    IpcHandler {
+        target: "dnd"
+
+        function toggle(): void { root.dnd = !root.dnd; }
+        function enable(): void { root.dnd = true; }
+        function disable(): void { root.dnd = false; }
+        function status(): string { return root.dnd ? "on" : "off"; }
+    }
 }

@@ -21,6 +21,15 @@ Row {
 
     PixelIcon {
         anchors.verticalCenter: parent.verticalCenter
+        visible: BluetoothState.available && BluetoothState.enabled
+        name: "bluetooth"
+        color: BluetoothState.connected ? Theme.accent : Theme.muted
+        accent: BluetoothState.connected ? Theme.accent : Theme.muted
+        pixelSize: 2
+    }
+
+    PixelIcon {
+        anchors.verticalCenter: parent.verticalCenter
         name: Network.online ? "wifi" : "wifiOff"
         color: Network.online ? Theme.accent : Theme.disabled
         accent: Network.online ? Theme.accent : Theme.disabled
@@ -67,27 +76,69 @@ Row {
         }
     }
 
-    Row {
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: Theme.s1
-        visible: Battery.present
+    Item {
+        id: battery
 
-        PixelIcon {
-            anchors.verticalCenter: parent.verticalCenter
-            name: "battery"
-            color: Battery.charging ? Theme.accent
-                : Battery.percent < 0.2 ? Theme.alert
-                : Theme.muted
-            accent: Battery.charging ? Theme.accent : Theme.muted
-            pixelSize: 2
+        anchors.verticalCenter: parent.verticalCenter
+        visible: Battery.present
+        implicitWidth: batteryRow.implicitWidth
+        implicitHeight: Theme.control
+
+        property bool hovered: false
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.leftMargin: -Theme.s1
+            anchors.rightMargin: -Theme.s1
+            color: battery.hovered ? Theme.raised : "transparent"
+
+            Behavior on color {
+                enabled: Theme.motion
+                ColorAnimation { duration: Theme.animFast }
+            }
         }
 
-        PixelText {
+        Row {
+            id: batteryRow
+
             anchors.verticalCenter: parent.verticalCenter
-            text: Math.round(Battery.percent * 100) + "%"
-            family: Theme.monoFont
-            pixelSize: Theme.micro
-            color: Theme.text
+            spacing: Theme.s1
+
+            PixelIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                name: Battery.plugged ? "bolt" : "battery"
+                color: Battery.plugged ? Theme.accent
+                    : Battery.percent < 0.2 ? Theme.alert
+                    : Theme.muted
+                accent: Battery.plugged ? Theme.accent : Theme.muted
+                pixelSize: 2
+            }
+
+            PixelText {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Math.round(Battery.percent * 100) + "%"
+                family: Theme.monoFont
+                pixelSize: Theme.micro
+                color: Theme.text
+            }
+
+            PixelText {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: Battery.statusShort !== ""
+                text: Battery.statusShort
+                family: Theme.monoFont
+                pixelSize: Theme.micro
+                color: Theme.muted
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onEntered: battery.hovered = true
+            onExited: battery.hovered = false
+            onClicked: Panels.openSettings(Compositor.focusedOutput, "power")
         }
     }
 

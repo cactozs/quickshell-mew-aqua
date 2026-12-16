@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Io
 import Quickshell.Widgets
 import QtQuick
 import "../../components"
@@ -22,6 +23,200 @@ PixelPopup {
     property string query: ""
     property int currentIndex: 0
 
+    // Frecency: launch count plus last-used time per app id, kept in
+    // state/launcher.json. It lifts frequent apps over alphabetical ties
+    // without outranking a real name match.
+    property var frecency: ({})
+
+    function frecencyKey(entry): string {
+        return String(entry?.id ?? entry?.name ?? "");
+    }
+
+    function frecencyScore(entry): real {
+        const stat = root.frecency[root.frecencyKey(entry)];
+        if (!stat)
+            return 0;
+        const count = Number(stat.n ?? 0);
+        const ageDays = Math.max(0, (Date.now() - Number(stat.t ?? 0)) / 86400000);
+        const recency = ageDays < 1 ? 8 : ageDays < 7 ? 5 : ageDays < 30 ? 2 : 0;
+        return Math.min(30, Math.log2(1 + count) * 6) + recency;
+    }
+
+    function recordLaunch(entry): void {
+        const key = root.frecencyKey(entry);
+        if (key === "")
+            return;
+        const next = Object.assign({}, root.frecency);
+        const stat = next[key] ?? { n: 0, t: 0 };
+        next[key] = { n: Number(stat.n ?? 0) + 1, t: Date.now() };
+        root.frecency = next;
+        frecencyStore.setText(JSON.stringify(next, null, 2));
+    }
+
+    function formatNumber(value: real): string {
+        if (!Number.isFinite(value))
+            return "?";
+        const rounded = Math.round(value * 1e9) / 1e9;
+        if (Number.isInteger(rounded))
+            return String(rounded);
+        return String(Number(rounded.toFixed(6)));
+    }
+
+    // What counts as a calculator query without `=`: digits, operators,
+    // parentheses, at least one operator. So `2+2` just works, while `7zip`
+    // stays an app search.
+    function looksLikeMath(text: string): bool {
+        if (text === "" || !/[0-9]/.test(text) || !/[+\-*/%^(]/.test(text))
+            return false;
+        return /^[0-9\s+\-*/%^().,]+$/.test(text);
+    }
+
+    // Tiny recursive-descent parser: numbers, + - * / %, ^ / **,
+    // parentheses and unary minus; a comma works as a decimal point. No eval,
+    // so the launcher never runs text typed into it.
+    function evaluate(input: string): var {
+        let i = 0;
+        const source = input.replace(/,/g, ".");
+
+        function skip() {
+            while (i < source.length && " \t".indexOf(source.charAt(i)) !== -1)
+                i++;
+        }
+
+        function peek() {
+            skip();
+            return i < source.length ? source.charAt(i) : "";
+        }
+
+        function number() {
+            skip();
+            const start = i;
+            while (i < source.length && "0123456789.".indexOf(source.charAt(i)) !== -1)
+                i++;
+            if (start === i)
+                throw new Error("число");
+            const value = parseFloat(source.slice(start, i));
+            if (!Number.isFinite(value))
+                throw new Error("число");
+            return value;
+        }
+
+        function primary() {
+            const c = peek();
+            if (c === "(") {
+                i++;
+                const value = expr();
+                if (peek() !== ")")
+                    throw new Error("скобка");
+                i++;
+                return value;
+            }
+            if (c === "-") {
+                i++;
+                return -primary();
+            }
+            if (c === "+") {
+                i++;
+                return primary();
+            }
+            return number();
+        }
+
+        function power() {
+            const base = primary();
+            if (peek() === "^") {
+                i++;
+                return Math.pow(base, power());
+            }
+            return base;
+        }
+
+        function term() {
+            let value = power();
+            for (;;) {
+                skip();
+                if (source.charAt(i) === "*" && source.charAt(i + 1) === "*") {
+                    i += 2;
+                    value = Math.pow(value, power());
+                    continue;
+                }
+                const c = peek();
+                if (c === "*") {
+                    i++;
+                    value *= power();
+                } else if (c === "/") {
+                    i++;
+                    const d = power();
+                    if (d === 0)
+                        throw new Error("деление");
+                    value /= d;
+                } else if (c === "%") {
+                    i++;
+                    const d = power();
+                    if (d === 0)
+                        throw new Error("деление");
+                    value %= d;
+                } else {
+                    break;
+                }
+            }
+            return value;
+        }
+
+        function expr() {
+            let value = term();
+            for (;;) {
+                const c = peek();
+                if (c === "+") {
+                    i++;
+                    value += term();
+                } else if (c === "-") {
+                    i++;
+                    value -= term();
+                } else {
+                    break;
+                }
+            }
+            return value;
+        }
+
+        const value = expr();
+        skip();
+        if (i < source.length || !Number.isFinite(value))
+            throw new Error("хвост");
+        return value;
+    }
+
+    function urlFrom(text: string): string {
+        if (text === "" || /\s/.test(text))
+            return "";
+        if (/^https?:\/\//i.test(text))
+            return text;
+        if (/^www\.[\w-]+(\.[\w-]+)+(:\d+)?(\/\S*)?$/i.test(text))
+            return "https://" + text;
+        if (/^[\w-]+(\.[\w-]+)*\.[a-z]{2,}(:\d+)?(\/\S*)?$/i.test(text))
+            return "https://" + text;
+        return "";
+    }
+
+    FileView {
+        id: frecencyStore
+
+        path: Qt.resolvedUrl("../../state/launcher.json")
+        preload: true
+        printErrors: false
+
+        onLoaded: {
+            try {
+                const data = JSON.parse(text());
+                if (data && typeof data === "object" && !Array.isArray(data))
+                    root.frecency = data;
+            } catch (e) {
+                console.warn("mew.aqua: launcher frequency parse failed:", e);
+            }
+        }
+    }
+
     readonly property var allEntries: {
         const values = DesktopEntries.applications?.values ?? [];
         const out = [];
@@ -34,20 +229,99 @@ PixelPopup {
         return out;
     }
 
+    function appResult(entry, score: real): var {
+        return {
+            kind: "app",
+            name: entry.name ?? "",
+            subtitle: entry.genericName || entry.comment || "",
+            appId: entry.id ?? "",
+            icon: entry.icon ?? "",
+            payload: "",
+            entry: entry,
+            score: score
+        };
+    }
+
+    function calcResult(name: string, subtitle: string, payload: string): var {
+        return {
+            kind: "calc",
+            name: name,
+            subtitle: subtitle,
+            appId: "",
+            icon: "",
+            payload: payload,
+            entry: null,
+            score: 1000
+        };
+    }
+
+    // `= formula` or a bare `2+2` counts, `> command` runs in a terminal, a
+    // bare host or https link opens in the browser; everything else is the
+    // app search.
     readonly property var results: {
-        const q = root.query.toLowerCase().trim();
-        if (q === "") {
-            return root.allEntries.slice().sort((a, b) => a.name.localeCompare(b.name));
+        const trimmed = root.query.trim();
+        const q = trimmed.toLowerCase();
+
+        const explicitMath = trimmed.startsWith("=");
+        const bareMath = !explicitMath && root.looksLikeMath(trimmed);
+
+        if (explicitMath || bareMath) {
+            const body = explicitMath ? trimmed.slice(1).trim() : trimmed;
+            if (body === "")
+                return [];
+            try {
+                const text = root.formatNumber(root.evaluate(body));
+                return [root.calcResult("= " + text, "enter — скопировать", text)];
+            } catch (e) {
+                if (explicitMath)
+                    return [root.calcResult("= " + body, "не считается", "")];
+            }
         }
 
-        const scored = [];
-        for (const entry of root.allEntries) {
-            const score = root.scoreEntry(entry, q);
-            if (score > 0)
-                scored.push({ entry: entry, score: score });
+        if (trimmed.startsWith(">")) {
+            const cmd = trimmed.slice(1).trim();
+            if (cmd === "")
+                return [];
+            return [{
+                kind: "cmd",
+                name: cmd,
+                subtitle: "выполнить в терминале",
+                appId: "",
+                icon: "",
+                payload: cmd,
+                entry: null,
+                score: 1000
+            }];
         }
-        scored.sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name));
-        return scored.map(match => match.entry);
+
+        const synthetic = [];
+        const url = root.urlFrom(trimmed);
+        if (url !== "") {
+            synthetic.push({
+                kind: "url",
+                name: url,
+                subtitle: "открыть в браузере",
+                appId: "",
+                icon: "",
+                payload: url,
+                entry: null,
+                score: 1000
+            });
+        }
+
+        const apps = [];
+        if (q === "") {
+            for (const entry of root.allEntries)
+                apps.push(root.appResult(entry, root.frecencyScore(entry)));
+        } else {
+            for (const entry of root.allEntries) {
+                const score = root.scoreEntry(entry, q);
+                if (score > 0)
+                    apps.push(root.appResult(entry, score + root.frecencyScore(entry)));
+            }
+        }
+        apps.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+        return synthetic.concat(apps);
     }
 
     function matchQuality(text: string, q: string): int {
@@ -104,9 +378,33 @@ PixelPopup {
     }
 
     function activate(index: int): void {
-        const entry = root.results[index];
+        const result = root.results[index];
+        if (!result)
+            return;
+        if (result.kind === "calc") {
+            if (result.payload === "")
+                return;
+            Quickshell.execDetached(["wl-copy", String(result.payload)]);
+            Osd.show("copy", -1, "= " + result.payload);
+            Panels.closeAll();
+            return;
+        }
+        if (result.kind === "cmd") {
+            Panels.closeAll();
+            Quickshell.execDetached({
+                command: root.terminalCommand.concat(["sh", "-c", result.payload])
+            });
+            return;
+        }
+        if (result.kind === "url") {
+            Panels.closeAll();
+            Quickshell.execDetached(["xdg-open", result.payload]);
+            return;
+        }
+        const entry = result.entry;
         if (!entry)
             return;
+        root.recordLaunch(entry);
         Panels.closeAll();
         if (entry.runInTerminal) {
             Quickshell.execDetached({
@@ -156,7 +454,7 @@ PixelPopup {
         anchors.right: parent.right
         anchors.top: header.bottom
         anchors.topMargin: Theme.s3
-        placeholder: "найти приложение..."
+        placeholder: "найти приложение · = 2+2 · > команда"
 
         onTextChanged: {
             root.query = text;
@@ -232,8 +530,9 @@ PixelPopup {
                         id: appIcon
 
                         anchors.centerIn: parent
+                        visible: row.modelData.kind === "app"
                         size: 20
-                        appId: row.modelData.id ?? ""
+                        appId: row.modelData.appId ?? ""
                         source: (row.modelData.icon ?? "") !== ""
                             ? Quickshell.iconPath(row.modelData.icon, true)
                             : ""
@@ -241,8 +540,11 @@ PixelPopup {
 
                     PixelIcon {
                         anchors.centerIn: parent
-                        visible: (row.modelData.icon ?? "") === "" && !appIcon.hasIcon
-                        name: "fish"
+                        visible: row.modelData.kind !== "app"
+                            || ((row.modelData.icon ?? "") === "" && !appIcon.hasIcon)
+                        name: row.modelData.kind === "calc" ? "equals"
+                            : row.modelData.kind === "cmd" ? "terminal"
+                            : row.modelData.kind === "url" ? "web" : "fish"
                         color: Theme.accent
                         accent: Theme.dot
                         pixelSize: 2
@@ -268,9 +570,8 @@ PixelPopup {
 
                     PixelText {
                         width: parent.width
-                        visible: (row.modelData.genericName ?? "") !== ""
-                            || (row.modelData.comment ?? "") !== ""
-                        text: row.modelData.genericName || row.modelData.comment || ""
+                        visible: (row.modelData.subtitle ?? "") !== ""
+                        text: row.modelData.subtitle ?? ""
                         pixelSize: Theme.micro
                         color: Theme.muted
                         elide: Text.ElideRight

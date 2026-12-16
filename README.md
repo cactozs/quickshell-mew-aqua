@@ -19,8 +19,21 @@ qs -p ~/.config/quickshell
 - кот сидит буханкой на кромке панели, свесив брюхо на плашку: дышит, при
   наведении просыпается и моргает, на клик мурчит (жмурится, приседает, ходит
   хвостом, летят сердечки); новое уведомление заставляет его поднять голову;
-- лаунчер с поиском, быстрые настройки, календарь, центр уведомлений,
-  меню питания;
+- лаунчер с поиском: `2+2` или `= 2+2` считает (`,` как десятичная точка,
+  `^`/`**` степень) и кладёт результат в буфер с OSD-подтверждением,
+  `> cmd` открывает команду в терминале, голый домен или ссылка — в браузере;
+  частота запусков копится в `state/launcher.json` и поднимает частые
+  приложения выше;
+- медиа-плеер по MPRIS: строка «сейчас играет» в панели (клик — play/pause,
+  колесо — трек), блок с прогрессом и кнопками в быстрых настройках и OSD
+  при смене трека;
+- bluetooth: иконка в статусе, тумблер в быстрых настройках и страница в
+  настройках с поиском, сопряжением и подключением устройств; безымянные
+  BLE-маяки (имя = MAC) отфильтрованы, непарные показываются только на время
+  поиска;
+- wi-fi список в настройках: клик по сети подключает её, для новой
+  защищённой — поле пароля;
+- быстрые настройки, календарь, центр уведомлений, меню питания;
 - настройки — полноценное окно поверх рабочего стола, а не попап под панелью:
   рельс из девяти страниц (оформление, обои, панель, звук, уведомления,
   сеть, питание, обновления, о системе), карточки, `↑ ↓` листают страницы,
@@ -36,7 +49,19 @@ qs -p ~/.config/quickshell
 - OSD громкости, яркости, микрофона, Caps Lock и раскладки;
 - кафеин-режим: не даёт idle-локу и гашению экрана сработать, пока сессия
   не заблокирована. Состояние сохраняется в `state/settings.json`, ручная
-  блокировка, сон и закрытие крышки работают как обычно;
+  блокировка, сон и закрытие крышки работают как обычно. Inhibitor живёт на
+  отдельной 1×1 поверхности (`IdleKeeper`), поэтому не пропадает, когда
+  панель скрыта по `Mod+P` или фуллскрином;
+- панель сама убирается, когда активное окно развёрнуто на весь экран, и
+  возвращается, когда фуллскрин снят;
+- батарея в панели показывает процент и время до разрядки/зарядки (если
+  UPower ещё не оценил — считает по `energy / changeRate`); на питании от
+  сети вместо отсчёта — только молния, потому что UPower в этот момент
+  времени до разрядки не отдаёт. Клик по батарее открывает
+  страницу «питание», там есть строка «время» и пояснение; профиль питания
+  (`power-profiles-daemon`: макс / баланс / эконом) — там же;
+- «о системе» умеет сохранить копию настроек в `state/settings-export.json`
+  и сбросить их к дефолтам (с подтверждением);
 - экран блокировки с внутренней «рамкой аквариума»;
 - выбор обоев: сетка миниатюр из `~/Pictures/Wallpapers` (рекурсивно),
   картинка применяется через `awww`; можно перетащить файл из
@@ -51,13 +76,16 @@ qs -p ~/.config/quickshell
 
 ## Управление
 
-- иконка-аквариум — лаунчер (`↑ ↓`, `enter`, `esc`);
+- иконка-аквариум — лаунчер (`↑ ↓`, `enter`, `esc`; `= выражение`,
+  `> команда`, ссылка/домен);
 - номер — переход на воркспейс;
 - часы — календарь;
 - иконка громкости — mute, колесо — громкость;
 - колокол — уведомления, шестерёнка — быстрые настройки (панель
   открывается под шестерёнкой, у правого края);
+- строка трека в панели — play/pause, колесо — следующий/предыдущий;
 - кафеин — тумблер в быстрых настройках или `qs ipc call caffeine toggle`;
+- панель прячется сама на фуллскрине (niri);
 - `Mod+P` — спрятать / вернуть панель (`qs ipc call bar toggle`), состояние
   хранится в `state/settings.json`;
 - `Mod+V` — буфер обмена;
@@ -80,6 +108,34 @@ qs ipc call settings page power        # переключить страницу
 qs ipc call wallpaper toggle
 qs ipc call wallpaper set /path/to/image.jpg
 qs ipc call lock lock
+qs ipc call theme set day
+qs ipc call theme toggle
+qs ipc call theme status
+qs ipc call dnd toggle
+qs ipc call dnd status
+qs ipc call nightlight toggle
+qs ipc call nightlight status
+qs ipc call audio mute
+qs ipc call audio toggleMute
+qs ipc call audio volumeUp
+qs ipc call audio volumeDown
+qs ipc call audio setVolumePercent 40
+qs ipc call audio toggleMic
+qs ipc call audio status
+qs ipc call media toggle
+qs ipc call media next
+qs ipc call media previous
+qs ipc call media status
+qs ipc call bluetooth toggle
+qs ipc call bluetooth status
+qs ipc call network toggle
+qs ipc call network status
+qs ipc call powerprofile set performance
+qs ipc call powerprofile cycle
+qs ipc call powerprofile status
+qs ipc call wallpaper pick day
+qs ipc call settings exportCopy
+qs ipc call settings resetDefaults
 qs ipc call caffeine toggle
 qs ipc call caffeine enable
 qs ipc call caffeine disable
@@ -170,8 +226,9 @@ modules/bar/      нижняя панель
 modules/<panel>/  лаунчер, быстрые настройки, календарь, уведомления,
                   буфер обмена, питание, настройки, OSD, лок, обои
 services/         compositor (niri/mango), кафеин, звук, яркость, батарея,
-                  сеть, настройки, IPC, Clipboard (история cliphist),
-                  Matugen (палитра из обоев), Wallpaper, SystemTheme
+                  сеть, bluetooth, медиа (MPRIS), профиль питания, настройки,
+                  IPC, Clipboard (история cliphist), Matugen (палитра из
+                  обоев), Wallpaper, SystemTheme
 theme/            Theme.qml: палитры (matugen + запасные), семантические
                   роли, шкалы, шрифты
 style/            Colors.json / ColorsLight.json от matugen (в git не попадает)

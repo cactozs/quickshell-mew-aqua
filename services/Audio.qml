@@ -57,6 +57,15 @@ Singleton {
         Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"]);
     }
 
+    function setMuted(value: bool): void {
+        Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@",
+            value ? "1" : "0"]);
+    }
+
+    function changeVolume(delta: real): void {
+        root.setVolume(root.volume + delta);
+    }
+
     function refreshDevices(): void {
         if (devProc.running) {
             root.devicesDirty = true;
@@ -276,5 +285,18 @@ Singleton {
     Component.onCompleted: {
         coalesce.restart();
         root.refreshDevices();
+    }
+
+    IpcHandler {
+        target: "audio"
+
+        function toggleMute(): void { root.toggleMute(); }
+        function mute(): void { root.setMuted(true); }
+        function unmute(): void { root.setMuted(false); }
+        function toggleMic(): void { root.toggleMicMute(); }
+        function volumeUp(): void { root.changeVolume(0.05); }
+        function volumeDown(): void { root.changeVolume(-0.05); }
+        function setVolumePercent(percent: int): void { root.setVolume(percent / 100); }
+        function status(): string { return root.volumeLabel(); }
     }
 }

@@ -10,8 +10,9 @@ PixelPopup {
     open: Panels.quickSettingsScreen === root.screenName
     panelWidth: 400
     // One slider less when the machine has no backlight: the plate drops that
-    // row instead of keeping a hole where the slider used to be.
-    panelHeight: 400 - (Brightness.available ? 0 : 48)
+    // row instead of keeping a hole where the slider used to be. The media
+    // block grows the plate only while a player has a track.
+    panelHeight: 400 - (Brightness.available ? 0 : 48) + (Media.hasTrack ? 78 : 0)
     panelNamespace: "quickshell:mew-quicksettings"
     // Opens under the gear, not in the middle of the screen.
     anchorSide: "right"
@@ -21,13 +22,23 @@ PixelPopup {
         Settings.themeMode = Settings.themeMode === "day" ? "night" : "day";
     }
 
-    readonly property var toggles: [
-        {
+    readonly property var toggles: {
+        const list = [];
+        if (BluetoothState.available) {
+            list.push({
+                label: "bluetooth",
+                icon: "bluetooth",
+                active: BluetoothState.enabled,
+                action: () => BluetoothState.toggle()
+            });
+        }
+        list.push({
             label: "wifi",
             icon: "wifi",
             active: Network.wifiEnabled,
             action: () => Network.setWifiEnabled(!Network.wifiEnabled)
-        },
+        });
+        return list.concat([
         {
             label: "ночной свет",
             icon: "moon",
@@ -64,7 +75,8 @@ PixelPopup {
             active: Settings.motion,
             action: () => { Settings.motion = !Settings.motion; }
         }
-    ]
+        ]);
+    }
 
     // An odd number of toggles leaves one over. It cannot be a full-width
     // cell inside the Grid: that widens column 0 and pushes the second column
@@ -95,6 +107,10 @@ PixelPopup {
         anchors.top: header.bottom
         anchors.topMargin: Theme.s2
         spacing: Theme.s2
+
+        MediaCard {
+            width: parent.width
+        }
 
         PixelSlider {
             width: parent.width
@@ -167,7 +183,10 @@ PixelPopup {
         anchors.bottom: footer.top
         anchors.bottomMargin: Theme.s2
         text: "mew.aqua · " + (Network.online ? "сеть" : "нет сети")
-            + (Battery.present ? " · " + Math.round(Battery.percent * 100) + "%" : "")
+            + (Battery.present
+                ? " · " + Math.round(Battery.percent * 100) + "%"
+                    + (Battery.statusShort !== "" ? " · " + Battery.statusShort : "")
+                : "")
         family: Theme.monoFont
         pixelSize: Theme.micro
         color: Theme.muted

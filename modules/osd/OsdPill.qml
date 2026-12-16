@@ -21,6 +21,13 @@ PanelWindow {
         case "caps": return "капс";
         case "layout": return "раскладка";
         case "caffeine": return "кафеин";
+        case "theme": return "тема";
+        case "nightlight": return "ночной свет";
+        case "dnd": return "не беспокоить";
+        case "bluetooth": return "bluetooth";
+        case "profile": return "профиль питания";
+        case "copy": return "буфер обмена";
+        case "media": return "сейчас играет";
         default: return "состояние";
         }
     }
@@ -32,6 +39,13 @@ PanelWindow {
         case "caps": return "caps";
         case "layout": return "layout";
         case "caffeine": return "coffee";
+        case "theme": return Osd.label === "день" ? "sun" : "moon";
+        case "nightlight": return "moon";
+        case "dnd": return "bellOff";
+        case "bluetooth": return "bluetooth";
+        case "profile": return "battery";
+        case "copy": return "clipboard";
+        case "media": return "music";
         default: return "bubble";
         }
     }
@@ -46,6 +60,12 @@ PanelWindow {
             return Theme.clockColor;
         if (Osd.kind === "caffeine")
             return Osd.value >= 0.5 ? Theme.signal : Theme.muted;
+        if (Osd.kind === "theme")
+            return Osd.label === "день" ? Theme.signal : Theme.accent;
+        if (Osd.kind === "nightlight" || Osd.kind === "dnd" || Osd.kind === "bluetooth")
+            return Osd.value >= 0.5 ? Theme.signal : Theme.muted;
+        if (Osd.kind === "profile")
+            return Theme.signal;
         return Theme.accent;
     }
     readonly property string displayValue: {
@@ -113,6 +133,8 @@ PanelWindow {
                 height: 14
 
                 PixelText {
+                    id: kindText
+
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.kindLabel
@@ -123,11 +145,14 @@ PanelWindow {
                 PixelText {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
+                    width: Math.max(0, parent.width - kindText.implicitWidth - Theme.s2)
                     text: root.displayValue
                     family: Theme.monoFont
                     pixelSize: Theme.body
                     bold: true
                     color: root.hasBar ? Theme.text : root.accent
+                    horizontalAlignment: Text.AlignRight
+                    elide: Text.ElideRight
                 }
             }
 

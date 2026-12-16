@@ -14,6 +14,16 @@ Column {
     spacing: Theme.s3
 
     property var info: []
+    property bool confirmReset: false
+
+    function resetAll(): void {
+        if (!root.confirmReset) {
+            root.confirmReset = true;
+            return;
+        }
+        root.confirmReset = false;
+        Settings.resetToDefaults();
+    }
 
     function load(): void {
         if (infoProc.running)
@@ -154,6 +164,38 @@ Column {
                 width: parent.width
                 text: "mew.aqua: пиксельный аквариум для niri; цвета считаются из обоев, "
                     + "состояние лежит в state/settings.json"
+            }
+        }
+    }
+
+    SettingsCard {
+        width: root.width
+        title: "настройки"
+
+        Column {
+            width: parent.width
+
+            PanelRow {
+                width: parent.width
+                label: "сохранить копию"
+                icon: "clipboard"
+                value: "state/settings-export.json"
+                onClicked: Settings.exportSettings()
+            }
+
+            PanelRow {
+                width: parent.width
+                label: root.confirmReset ? "точно сбросить всё?" : "сбросить настройки"
+                icon: "restart"
+                value: root.confirmReset ? "ещё раз" : ""
+                danger: root.confirmReset
+                onClicked: root.resetAll()
+            }
+
+            CardNote {
+                width: parent.width
+                text: "копия ложится рядом с settings.json; сброс возвращает тему, панель, "
+                    + "обои, таймауты, звук и ночной свет к дефолтам"
             }
         }
     }

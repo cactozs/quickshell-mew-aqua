@@ -9,6 +9,8 @@ Item {
     property string placeholder: "поиск"
     property color accentColor: Theme.accent
     property bool fieldActive: input.activeFocus
+    // Mask the text for password prompts (wi-fi keys).
+    property bool password: false
 
     signal accepted()
     signal escapePressed()
@@ -51,6 +53,7 @@ Item {
         clip: true
 
         color: Theme.text
+        echoMode: root.password ? TextInput.Password : TextInput.Normal
         font.family: Theme.uiFont
         font.pixelSize: Theme.title
         font.hintingPreference: Font.PreferFullHinting

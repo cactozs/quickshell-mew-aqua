@@ -174,6 +174,9 @@ Singleton {
         function open(page: string): void { root.openSettings(Compositor.focusedOutput, page); }
         function page(name: string): void { root.settingsPage = name; }
         function close(): void { root.settingsScreen = ""; }
+        // `export` is a reserved word in QML JS, hence the longer names.
+        function exportCopy(): void { Settings.exportSettings(); }
+        function resetDefaults(): void { Settings.resetToDefaults(); }
     }
 
     IpcHandler {
@@ -184,5 +187,9 @@ Singleton {
         function close(): void { root.wallpaperScreen = ""; }
         function set(path: string): void { Wallpaper.apply(path, Compositor.focusedOutput, ""); }
         function setFor(mode: string, path: string): void { Wallpaper.apply(path, Compositor.focusedOutput, mode); }
+        // Open the picker on one theme's list: night | day.
+        function pick(mode: string): void {
+            root.toggleWallpaper(Compositor.focusedOutput, mode);
+        }
     }
 }

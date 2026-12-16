@@ -12,6 +12,30 @@ Singleton {
     property var workspaces: []
     property var keyboardLayouts: ({ names: [], currentIdx: 0 })
 
+    // Focused window, for the bar's fullscreen auto-hide. niri does not flag
+    // fullscreen directly; a fullscreen window loses its gaps and the bar's
+    // exclusive zone, so its tile size matches the output's logical size.
+    property var focusedWindow: null
+    property bool focusDirty: false
+
+    readonly property bool focusedFullscreen: {
+        const w = root.focusedWindow;
+        if (!w || w.is_floating || !w.layout || !Array.isArray(w.layout.tile_size))
+            return false;
+        const ws = root.workspaces.find(item => item.id === w.workspace_id);
+        const output = ws ? ws.output : root.focusedOutput;
+        let screen = null;
+        for (let i = 0; i < Quickshell.screens.length; i++) {
+            if (Quickshell.screens[i].name === output)
+                screen = Quickshell.screens[i];
+        }
+        if (!screen)
+            return false;
+        const tile = w.layout.tile_size;
+        return Math.abs(tile[0] - screen.width) <= 2
+            && Math.abs(tile[1] - screen.height) <= 2;
+    }
+
     readonly property string focusedOutput: {
         const focused = root.workspaces.find(w => w.is_focused);
         if (focused)
@@ -75,6 +99,13 @@ Singleton {
                 root.workspaces = ws;
         } else if (ev.WorkspaceActivated || ev.WorkspaceUrgencyChanged) {
             root.refreshWorkspaces();
+        } else if (ev.WindowsChanged) {
+            const windows = ev.WindowsChanged?.windows;
+            if (Array.isArray(windows))
+                root.focusedWindow = windows.find(w => w && w.is_focused) ?? null;
+        } else if (ev.WindowFocusChanged || ev.WindowLayoutsChanged
+                || ev.WindowOpenedOrChanged || ev.WindowClosed) {
+            root.refreshFocused();
         } else if (ev.KeyboardLayoutsChanged) {
             const kl = ev.KeyboardLayoutsChanged?.keyboard_layouts;
             if (kl && typeof kl === "object") {
@@ -109,6 +140,13 @@ Singleton {
             root.kbDirty = true;
         else
             kbProc.running = true;
+    }
+
+    function refreshFocused(): void {
+        if (focusProc.running)
+            root.focusDirty = true;
+        else
+            focusProc.running = true;
     }
 
     function scheduleReconnect(): void {
@@ -178,6 +216,43 @@ Singleton {
     }
 
     Process {
+        id: focusProc
+
+        command: ["niri", "msg", "-j", "focused-window"]
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const raw = text.trim();
+                if (raw === "") {
+                    root.focusedWindow = null;
+                    return;
+                }
+                try {
+                    root.focusedWindow = JSON.parse(raw);
+                } catch (e) {
+                    root.focusedWindow = null;
+                }
+            }
+        }
+
+        onExited: {
+            if (!root.focusDirty)
+                return;
+            root.focusDirty = false;
+            focusProc.running = true;
+        }
+    }
+
+    // Fullscreen toggling a window that already has focus may not emit an
+    // event we listen to; one cheap read every other second is the backstop.
+    Timer {
+        interval: 2000
+        repeat: true
+        running: true
+        onTriggered: root.refreshFocused()
+    }
+
+    Process {
         id: kbProc
 
         command: ["niri", "msg", "-j", "keyboard-layouts"]
@@ -207,5 +282,6 @@ Singleton {
     Component.onCompleted: {
         root.refreshWorkspaces();
         root.refreshKeyboardLayouts();
+        root.refreshFocused();
     }
 }
