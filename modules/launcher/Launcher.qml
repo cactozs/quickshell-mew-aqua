@@ -13,6 +13,7 @@ PixelPopup {
     panelWidth: 620
     panelHeight: 520
     panelNamespace: "quickshell:mew-launcher"
+    anchorSide: "left"
     onCloseRequested: Panels.closeAll()
 
     readonly property var terminalCommand: {

@@ -11,6 +11,7 @@ PixelPopup {
     panelWidth: 420
     panelHeight: 480
     panelNamespace: "quickshell:mew-notifs"
+    anchorSide: "right"
     onCloseRequested: Panels.closeAll()
 
     PanelTitle {
