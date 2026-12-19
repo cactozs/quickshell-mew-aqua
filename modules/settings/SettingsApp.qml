@@ -46,6 +46,15 @@ PanelWindow {
             page: "BarPage"
         },
         {
+            id: "widgets",
+            label: "виджеты",
+            icon: "clock",
+            group: "оболочка",
+            hint: "карточки на рабочем столе",
+            keywords: "виджеты рабочий стол карточки часы таймер календарь погода солнце система скрыть показать вернуть раскладку сетка",
+            page: "WidgetsPage"
+        },
+        {
             id: "sound",
             label: "звук",
             icon: "volume",

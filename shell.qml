@@ -12,6 +12,7 @@ import "modules/powermenu"
 import "modules/quicksettings"
 import "modules/settings"
 import "modules/wallpaper"
+import "modules/widgets"
 import "services"
 
 // mew.aqua — pixel aquarium shell for niri.
@@ -82,6 +83,12 @@ ShellRoot {
         WallpaperDrop {}
     }
 
+    Variants {
+        model: Quickshell.screens
+
+        WidgetLayer {}
+    }
+
     NotifToasts {}
 
     IdleKeeper {}
@@ -110,6 +117,7 @@ ShellRoot {
         SystemTheme.applyAll();
         Matugen.sync(Wallpaper.current);
         // New singletons that only show up through bindings inside panels.
+        DesktopWidgets.shown;
         Media.title;
         BluetoothState.enabled;
         PowerProfile.current;
