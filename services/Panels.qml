@@ -24,6 +24,8 @@ Singleton {
     property string wallpaperScreen: ""
     // Which theme the open wallpaper picker edits: night | day.
     property string wallpaperMode: ""
+    // "YYYY-MM-DD" the calendar opens on; empty means today's month, no day.
+    property string calendarDate: ""
 
     readonly property bool launcherShown: root.launcherScreen !== ""
     readonly property bool quickSettingsShown: root.quickSettingsScreen !== ""
@@ -40,6 +42,7 @@ Singleton {
         root.notificationsScreen = "";
         root.clipboardScreen = "";
         root.calendarScreen = "";
+        root.calendarDate = "";
         root.powerMenuScreen = "";
         root.settingsScreen = "";
         root.wallpaperScreen = "";
@@ -73,6 +76,13 @@ Singleton {
         const next = root.calendarScreen === screen ? "" : screen;
         root.closeAll();
         root.calendarScreen = next;
+    }
+
+    // Day clicked in the desktop widget: open the calendar on that day's note.
+    function openCalendarDay(screen: string, key: string): void {
+        root.closeAll();
+        root.calendarDate = key;
+        root.calendarScreen = screen;
     }
 
     function togglePowerMenu(screen: string): void {

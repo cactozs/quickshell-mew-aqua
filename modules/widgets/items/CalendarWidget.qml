@@ -1,10 +1,12 @@
 import Quickshell
 import QtQuick
 import "../../../components"
+import "../../../services"
 import "../../../theme"
 
 // Month grid with today marked in the accent colour. Arrows flip months,
-// Monday is the first column.
+// Monday is the first column. A note marks its day with a dot, and clicking a
+// day opens that day in the calendar popup.
 Item {
     id: root
 
@@ -12,6 +14,8 @@ Item {
     anchors.margins: Theme.s3
 
     property int monthOffset: 0
+    // Set by the widget frame: the popup opens on the screen the widget is on.
+    property string screenName: ""
 
     readonly property var months: [
         "январь", "февраль", "март", "апрель", "май", "июнь",
@@ -61,7 +65,8 @@ Item {
                 label: label,
                 inMonth: inMonth,
                 isToday: isToday,
-                weekend: i % 7 >= 5
+                weekend: i % 7 >= 5,
+                key: CalendarNotes.key(new Date(root.shownYear, root.shownMonth, dayNumber))
             });
         }
         return items;
@@ -169,6 +174,26 @@ Item {
                             : (cell.modelData.inMonth
                                 ? (cell.modelData.weekend ? Theme.muted : Theme.text)
                                 : Theme.disabled)
+                    }
+
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 2
+                        width: 4
+                        height: 4
+                        color: cell.modelData.isToday ? Theme.ink : Theme.accent
+                        visible: CalendarNotes.has(cell.modelData.key)
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: cell.modelData.inMonth
+                            ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: {
+                            if (cell.modelData.inMonth)
+                                Panels.openCalendarDay(root.screenName, cell.modelData.key);
+                        }
                     }
                 }
             }

@@ -100,8 +100,15 @@ Item {
         hovered: root.hovered
 
         Loader {
+            id: content
+
             anchors.fill: parent
             source: root.sourceFor(root.widgetId)
+            // Widgets that open popups (calendar) need the screen they sit on.
+            onLoaded: {
+                if (content.item && content.item.screenName !== undefined)
+                    content.item.screenName = root.screenName;
+            }
         }
     }
 }
