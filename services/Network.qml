@@ -96,16 +96,23 @@ Singleton {
             network.disconnect();
     }
 
+    property bool listed: false
+
     function setScanning(value: bool): void {
+        root.listed = value;
         const device = root.wifiDevice;
         if (device && device.scannerEnabled !== undefined)
             device.scannerEnabled = value;
+        if (value)
+            root.revision += 1;
     }
 
+    // Only the network page reads `networks`. Re-reading them while it is
+    // closed makes NetworkManager re-fetch every access point every 5 s.
     Timer {
         interval: 5000
         repeat: true
-        running: root.wifiEnabled
+        running: root.wifiEnabled && root.listed
         onTriggered: root.revision += 1
     }
 
