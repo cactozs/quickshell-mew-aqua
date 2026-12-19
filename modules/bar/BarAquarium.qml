@@ -7,12 +7,51 @@ import "../../theme"
 Item {
     id: root
 
-    property bool swimmingRight: true
     property string variant: "gold"
+
+    // The tank moves on one 5 fps tick in whole 2 px steps. Smooth tweens kept
+    // the bar repainting at display refresh rate the whole time (~15% CPU).
+    readonly property int stepMs: 200
+    readonly property int bubbleMs: 1600
+    property int fishX: 36
+    property int dir: -1 // -1 left, 1 right
+    property int elapsed: 0
 
     implicitWidth: 56
     implicitHeight: Theme.control
     clip: true
+
+    function step(): void {
+        root.elapsed += root.stepMs;
+        const next = root.fishX + root.dir * 2;
+        if (next < 4) {
+            root.fishX = 4;
+            root.dir = 1;
+        } else if (next > 36) {
+            root.fishX = 36;
+            root.dir = -1;
+        } else {
+            root.fishX = next;
+        }
+    }
+
+    // -1 until the bubble's start delay has passed, then its position in the cycle.
+    function bubblePhase(delay: int): int {
+        const t = root.elapsed - delay;
+        return t < 0 ? -1 : t % root.bubbleMs;
+    }
+
+    function bubbleY(delay: int): int {
+        const phase = root.bubblePhase(delay);
+        return phase < 0 ? 16 : 16 - 2 * Math.min(5, Math.floor(phase / 267));
+    }
+
+    function bubbleOpacity(delay: int): real {
+        const phase = root.bubblePhase(delay);
+        if (phase < 0 || phase >= 1335)
+            return 0;
+        return phase < 267 ? 0.4 : 0.8;
+    }
 
     Rectangle {
         anchors.fill: parent
@@ -75,26 +114,19 @@ Item {
     }
 
     FishSprite {
-        x: root.swimmingRight ? 36 : 4
+        x: root.fishX
         y: 6
         pixelSize: 2
         variant: root.variant
-        flip: root.swimmingRight
+        flip: root.dir === 1
         fps: 5
-
-        Behavior on x {
-            NumberAnimation {
-                duration: 11000
-                easing.type: Easing.InOutSine
-            }
-        }
     }
 
     Timer {
-        interval: 11000
+        interval: root.stepMs
         repeat: true
         running: Theme.motion
-        onTriggered: root.swimmingRight = !root.swimmingRight
+        onTriggered: root.step()
     }
 
     Repeater {
@@ -111,32 +143,9 @@ Item {
             width: 2
             height: 2
             x: modelData.x
-            y: 16
+            y: root.bubbleY(modelData.delay)
             color: Theme.alpha(Theme.cool, 0.7)
-            opacity: 0
-
-            SequentialAnimation on y {
-                loops: Animation.Infinite
-                running: Theme.motion
-
-                PauseAnimation { duration: bubble.modelData.delay }
-                NumberAnimation { from: 16; to: 6; duration: 1600 }
-                PropertyAction {
-                    target: bubble
-                    property: "y"
-                    value: 16
-                }
-            }
-
-            SequentialAnimation on opacity {
-                loops: Animation.Infinite
-                running: Theme.motion
-
-                PauseAnimation { duration: bubble.modelData.delay }
-                NumberAnimation { from: 0; to: 0.8; duration: 240 }
-                PauseAnimation { duration: 900 }
-                NumberAnimation { from: 0.8; to: 0; duration: 420 }
-            }
+            opacity: root.bubbleOpacity(modelData.delay)
         }
     }
 }

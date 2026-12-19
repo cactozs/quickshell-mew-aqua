@@ -114,7 +114,6 @@ PanelWindow {
             BarAquarium {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.width > 1100 && Settings.barFish
-                swimmingRight: true
                 variant: "gold"
             }
 
