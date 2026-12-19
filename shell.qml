@@ -7,6 +7,7 @@ import "modules/clipboard"
 import "modules/launcher"
 import "modules/lock"
 import "modules/notifs"
+import "modules/ocr"
 import "modules/osd"
 import "modules/powermenu"
 import "modules/quicksettings"
@@ -63,6 +64,24 @@ ShellRoot {
         model: Quickshell.screens
 
         ClipboardPanel {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        OcrOverlay {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        OcrPanel {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        SearchResults {}
     }
 
     Variants {

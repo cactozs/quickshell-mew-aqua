@@ -15,6 +15,10 @@ Singleton {
     property string quickSettingsScreen: ""
     property string notificationsScreen: ""
     property string clipboardScreen: ""
+    property string ocrScreen: ""
+    property string searchScreen: ""
+    // Which results the search menu shows: web (duckduckgo) | images.
+    property string searchKind: "web"
     property string calendarScreen: ""
     property string powerMenuScreen: ""
     property string settingsScreen: ""
@@ -41,6 +45,9 @@ Singleton {
         root.quickSettingsScreen = "";
         root.notificationsScreen = "";
         root.clipboardScreen = "";
+        root.ocrScreen = "";
+        root.searchScreen = "";
+        root.searchKind = "web";
         root.calendarScreen = "";
         root.calendarDate = "";
         root.powerMenuScreen = "";
@@ -70,6 +77,32 @@ Singleton {
         const next = root.clipboardScreen === screen ? "" : screen;
         root.closeAll();
         root.clipboardScreen = next;
+    }
+
+    // Ocr.start shows the overlay after niri writes the screenshot; the panel
+    // opens only once tesseract is done.
+    function startOcr(screen: string): void {
+        root.closeAll();
+        Ocr.start(screen);
+    }
+
+    function openOcr(screen: string): void {
+        root.closeAll();
+        root.ocrScreen = screen;
+    }
+
+    // The search menu replaces the OCR panel; closing it returns there, so the
+    // recognized text is not lost.
+    function openSearch(screen: string, kind: string): void {
+        root.closeAll();
+        root.searchKind = kind === "images" ? "images" : "web";
+        root.searchScreen = screen;
+    }
+
+    function closeSearch(): void {
+        root.searchScreen = "";
+        if (Ocr.cropPath !== "" && Ocr.screen !== "")
+            root.ocrScreen = Ocr.screen;
     }
 
     function toggleCalendar(screen: string): void {
@@ -166,6 +199,14 @@ Singleton {
         function toggle(): void { root.toggleClipboard(Compositor.focusedOutput); }
         function close(): void { root.clipboardScreen = ""; }
         function wipe(): void { Clipboard.wipe(); }
+    }
+
+    IpcHandler {
+        target: "ocr"
+
+        function startOn(screen: string): void { root.startOcr(screen); }
+        function start(): void { root.startOcr(Compositor.focusedOutput); }
+        function close(): void { root.ocrScreen = ""; }
     }
 
     IpcHandler {
