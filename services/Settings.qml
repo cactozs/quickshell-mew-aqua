@@ -22,8 +22,6 @@ Singleton {
     property bool barFish: true
     property bool barHidden: false                 // Mod+P hides the whole bar
     property int barHeight: 44
-    property bool aiIcons: false                  // icons drawn by IconGen
-    property bool pixelIcons: false                // icon copies from PixelIcons
     // Wallpapers per theme: the shell shows the one for Settings.themeMode.
     property string wallpaperNight: ""
     property string wallpaperDay: ""
@@ -58,8 +56,6 @@ Singleton {
             barFish: root.barFish,
             barHidden: root.barHidden,
             barHeight: root.barHeight,
-            aiIcons: root.aiIcons,
-            pixelIcons: root.pixelIcons,
             wallpaperNight: root.wallpaperNight,
             wallpaperDay: root.wallpaperDay,
             wallpaperDir: root.wallpaperDir,
@@ -100,8 +96,6 @@ Singleton {
         root.barFish = true;
         root.barHidden = false;
         root.barHeight = 44;
-        root.aiIcons = false;
-        root.pixelIcons = false;
         root.wallpaperNight = "";
         root.wallpaperDay = "";
         root.wallpaperDir = "";
@@ -148,10 +142,6 @@ Singleton {
                     root.barHidden = data.barHidden;
                 if (Number.isFinite(data.barHeight))
                     root.barHeight = Math.max(36, Math.min(64, data.barHeight));
-                if (typeof data.aiIcons === "boolean")
-                    root.aiIcons = data.aiIcons;
-                if (typeof data.pixelIcons === "boolean")
-                    root.pixelIcons = data.pixelIcons;
                 if (typeof data.wallpaperNight === "string")
                     root.wallpaperNight = data.wallpaperNight;
                 if (typeof data.wallpaperDay === "string")
@@ -225,8 +215,6 @@ Singleton {
     onBarFishChanged: root.queueSave()
     onBarHiddenChanged: root.queueSave()
     onBarHeightChanged: root.queueSave()
-    onAiIconsChanged: root.queueSave()
-    onPixelIconsChanged: root.queueSave()
     onWallpaperNightChanged: root.queueSave()
     onWallpaperDayChanged: root.queueSave()
     onWallpaperDirChanged: root.queueSave()

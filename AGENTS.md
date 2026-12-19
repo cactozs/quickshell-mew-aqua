@@ -11,7 +11,7 @@ the wallpaper, the system theme and the matugen palette.
 
 - `services/` — `pragma Singleton` state and backends: niri, audio, network,
   battery, notifications, settings, `Panels` (the whole popup/IPC contract),
-  `Matugen` (palette), `Wallpaper`, `SystemTheme`, `IconGen`/`PixelIcons`.
+  `Matugen` (palette), `Wallpaper`, `SystemTheme`.
 - `theme/Theme.qml` — design tokens: semantic colour roles, spacing scale,
   fonts. Its `fallbackNight`/`fallbackDay` palettes are the fallback for a
   fresh clone; otherwise colours come from `style/Colors.json` written by

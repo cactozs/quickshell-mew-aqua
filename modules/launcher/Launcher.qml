@@ -549,7 +549,6 @@ PixelPopup {
                         anchors.centerIn: parent
                         visible: row.modelData.kind === "app"
                         size: 20
-                        appId: row.modelData.appId ?? ""
                         source: (row.modelData.icon ?? "") !== ""
                             ? Quickshell.iconPath(row.modelData.icon, true)
                             : ""
