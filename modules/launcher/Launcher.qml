@@ -497,6 +497,9 @@ PixelPopup {
             anchors.fill: parent
             clip: true
             currentIndex: root.currentIndex
+            // Selection is moved by hover/keys only; without this, ListView
+            // scrolls back to the current row while the scrollbar is dragged.
+            highlightFollowsCurrentItem: false
             model: root.results
             boundsBehavior: Flickable.StopAtBounds
 
@@ -597,7 +600,8 @@ PixelPopup {
                     hoverEnabled: true
                     onEntered: {
                         row.hovered = true;
-                        root.currentIndex = row.index;
+                        if (!scrollbar.dragging)
+                            root.currentIndex = row.index;
                     }
                     onExited: row.hovered = false
                     onClicked: root.activate(row.index)
@@ -621,6 +625,8 @@ PixelPopup {
             width: Theme.border
 
             PixelScrollBar {
+                id: scrollbar
+
                 anchors.left: parent.left
                 anchors.right: parent.right
                 flickable: list
