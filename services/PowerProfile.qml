@@ -5,9 +5,9 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 
-// power-profiles-daemon: performance / balanced / power-saver. The daemon has
-// no change signal to subscribe to, so the current profile is re-read every
-// few seconds — `powerprofilesctl get` is one cheap call.
+// power-profiles-daemon: performance / balanced / power-saver. Re-read on
+// startup, after our own set() settles and when the settings page opens; no
+// background poll — nothing outside the settings page shows the profile.
 Singleton {
     id: root
 
@@ -87,13 +87,6 @@ Singleton {
     Timer {
         id: settle
         interval: 400
-        onTriggered: root.refresh()
-    }
-
-    Timer {
-        interval: 10000
-        repeat: true
-        running: true
         onTriggered: root.refresh()
     }
 

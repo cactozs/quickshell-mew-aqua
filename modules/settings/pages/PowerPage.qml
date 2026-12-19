@@ -12,6 +12,8 @@ Column {
     width: parent ? parent.width : implicitWidth
     spacing: Theme.s3
 
+    Component.onCompleted: PowerProfile.refresh()
+
     function span(seconds: int): string {
         if (seconds < 60)
             return seconds + " с";

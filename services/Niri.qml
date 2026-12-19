@@ -243,15 +243,8 @@ Singleton {
         }
     }
 
-    // Fullscreen toggling a window that already has focus may not emit an
-    // event we listen to; one cheap read every other second is the backstop.
-    Timer {
-        interval: 2000
-        repeat: true
-        running: true
-        onTriggered: root.refreshFocused()
-    }
-
+    // No poll here: a fullscreen toggle arrives as WindowLayoutsChanged, which
+    // already calls refreshFocused().
     Process {
         id: kbProc
 
