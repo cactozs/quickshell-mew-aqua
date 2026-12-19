@@ -257,7 +257,7 @@ components/       пиксельные примитивы: PixelPanel, Rule, Pan
 modules/bar/      нижняя панель
 modules/<panel>/  лаунчер, быстрые настройки, календарь, уведомления,
                   буфер обмена, питание, настройки, OSD, лок, обои
-services/         compositor (niri/mango), кафеин, звук, яркость, батарея,
+services/         композитор (niri), кафеин, звук, яркость, батарея,
                   сеть, bluetooth, медиа (MPRIS), погода, профиль питания,
                   настройки, IPC, Clipboard (история cliphist), Matugen (палитра
                   из обоев), Wallpaper, SystemTheme
