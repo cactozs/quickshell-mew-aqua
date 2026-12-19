@@ -142,6 +142,10 @@ PanelWindow {
     // Empty query keeps the full list and the old arrow behaviour.
     property string query: ""
 
+    // Drag offset of the plate from its centred spot; reset when closed.
+    property real dragX: 0
+    property real dragY: 0
+
     function fold(text: string): string {
         return String(text).toLowerCase().replace(/ё/g, "е");
     }
@@ -211,10 +215,16 @@ PanelWindow {
         // popups: integer moves, no easing curves.
         property int lift: 0
 
-        x: Math.round((parent.width - width) / 2)
-        y: Math.round((parent.height - height) / 2) - (Theme.motion ? root.liftValue : 0)
+        x: Math.round((parent.width - width) / 2) + root.dragX
+        y: Math.round((parent.height - height) / 2) - (Theme.motion ? root.liftValue : 0) + root.dragY
         width: root.windowWidth
         height: root.windowHeight
+
+        // Swallow clicks on the plate so they never reach the scrim below.
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+        }
 
         PixelPanel {
             anchors.fill: parent
@@ -241,6 +251,33 @@ PanelWindow {
                 anchors.right: parent.right
                 anchors.top: parent.top
                 height: 44
+
+                MouseArea {
+                    id: dragArea
+
+                    anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton
+                    cursorShape: Qt.SizeAllCursor
+                    property real startX: 0
+                    property real startY: 0
+                    property real startDragX: 0
+                    property real startDragY: 0
+
+                    onPressed: mouse => {
+                        const p = mapToItem(null, mouse.x, mouse.y);
+                        startX = p.x;
+                        startY = p.y;
+                        startDragX = root.dragX;
+                        startDragY = root.dragY;
+                    }
+                    onPositionChanged: mouse => {
+                        if (!pressed)
+                            return;
+                        const p = mapToItem(null, mouse.x, mouse.y);
+                        root.dragX = startDragX + p.x - startX;
+                        root.dragY = startDragY + p.y - startY;
+                    }
+                }
 
                 PixelIcon {
                     id: gear
@@ -674,8 +711,11 @@ PanelWindow {
     }
 
     onOpenChanged: {
-        if (!root.open)
+        if (!root.open) {
             search.text = "";
+            root.dragX = 0;
+            root.dragY = 0;
+        }
         if (!root.open || !Theme.motion) {
             frame.lift = 0;
             return;
