@@ -14,8 +14,16 @@ Column {
     width: parent ? parent.width : implicitWidth
     spacing: Theme.s3
 
-    readonly property string repo: "/home/cactoz/nixos-config"
-    readonly property string flakeRef: "path:/home/cactoz/nixos-config#nixos"
+    // Repo path comes from $HOME, so nothing here depends on the user name.
+    // Point MEW_NIXOS_REPO at another directory if the flake lives elsewhere.
+    readonly property string repo: {
+        const custom = Quickshell.env("MEW_NIXOS_REPO");
+        if (custom)
+            return custom;
+        const home = Quickshell.env("HOME") ?? "";
+        return home + "/nixos-config";
+    }
+    readonly property string flakeRef: "path:" + repo + "#nixos"
 
     property var info: []
     property bool loading: false
