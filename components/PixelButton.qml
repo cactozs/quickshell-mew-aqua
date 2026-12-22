@@ -2,7 +2,8 @@ import QtQuick
 import "../theme"
 
 // Flat button: fill step on hover, underline on active, 1px press offset.
-// No frame: frames belong to containers.
+// No frame: frames belong to containers. `enabled: false` dims it to the
+// disabled role and ignores clicks.
 Item {
     id: root
 
@@ -19,7 +20,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: root.hovered || root.active ? Theme.raised : "transparent"
+        color: root.enabled && (root.hovered || root.active) ? Theme.raised : "transparent"
 
         Behavior on color {
             enabled: Theme.motion
@@ -33,7 +34,7 @@ Item {
         anchors.bottom: parent.bottom
         height: Theme.border
         color: Theme.signal
-        opacity: root.active ? 1 : 0
+        opacity: root.enabled && root.active ? 1 : 0
 
         Behavior on opacity {
             enabled: Theme.motion
@@ -50,7 +51,7 @@ Item {
         text: root.text
         pixelSize: Theme.body
         bold: root.active
-        color: Theme.text
+        color: root.enabled ? Theme.text : Theme.disabled
         horizontalAlignment: Text.AlignHCenter
     }
 
@@ -59,7 +60,8 @@ Item {
         y: root.pressed ? 1 : 0
         visible: root.icon !== ""
         name: root.icon
-        color: root.active ? Theme.signal : Theme.text
+        color: !root.enabled ? Theme.disabled
+            : root.active ? Theme.signal : Theme.text
         accent: Theme.accent
         pixelSize: 2
     }

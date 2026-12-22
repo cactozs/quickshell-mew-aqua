@@ -14,6 +14,34 @@ PixelPopup {
     anchorSide: "right"
     onCloseRequested: Panels.closeAll()
 
+    // Wiping the whole history takes a second press, same as the clipboard;
+    // the ask expires on its own so a stray click cannot hang around.
+    property bool confirmClear: false
+
+    function clearOrAsk(): void {
+        if (Notifs.list.length === 0)
+            return;
+        if (!root.confirmClear) {
+            root.confirmClear = true;
+            confirmTimer.restart();
+            return;
+        }
+        root.confirmClear = false;
+        confirmTimer.stop();
+        Notifs.clear();
+    }
+
+    onOpenChanged: {
+        if (!root.open)
+            root.confirmClear = false;
+    }
+
+    Timer {
+        id: confirmTimer
+        interval: 3000
+        onTriggered: root.confirmClear = false
+    }
+
     PanelTitle {
         id: header
 
@@ -22,7 +50,8 @@ PixelPopup {
         anchors.top: parent.top
         title: "уведомления"
         icon: "bell"
-        meta: Notifs.unread > 0 ? String(Notifs.unread) : ""
+        meta: root.confirmClear ? "ещё раз"
+            : Notifs.unread > 0 ? String(Notifs.unread) : ""
     }
 
     Row {
@@ -43,8 +72,10 @@ PixelPopup {
 
         PixelButton {
             width: Theme.cellWidth(actions.width, 2, Theme.s2)
-            text: "очистить"
-            onClicked: Notifs.clear()
+            text: root.confirmClear ? "точно?" : "очистить"
+            active: root.confirmClear
+            enabled: Notifs.list.length > 0
+            onClicked: root.clearOrAsk()
         }
     }
 

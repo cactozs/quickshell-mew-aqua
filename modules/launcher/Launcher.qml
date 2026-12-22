@@ -642,9 +642,22 @@ PixelPopup {
         height: 16
 
         Row {
+            id: hints
+
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.s1
+
+            KeyCap { text: "↑↓" }
+
+            PixelText {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "выбрать"
+                pixelSize: Theme.micro
+                color: Theme.muted
+            }
+
+            Item { width: Theme.s2; height: 1 }
 
             KeyCap { text: "enter" }
 

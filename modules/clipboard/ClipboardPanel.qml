@@ -52,17 +52,26 @@ PixelPopup {
             Math.min(root.results.length - 1, root.currentIndex));
     }
 
-    // Wiping the whole history is destructive: the first press only asks.
+    // Wiping the whole history is destructive: the first press only asks,
+    // and the ask expires on its own after a few seconds.
     function wipe(): void {
         if (!root.confirmWipe) {
             root.confirmWipe = true;
+            wipeTimer.restart();
             return;
         }
         root.confirmWipe = false;
+        wipeTimer.stop();
         root.query = "";
         root.currentIndex = 0;
         search.text = "";
         Clipboard.wipe();
+    }
+
+    Timer {
+        id: wipeTimer
+        interval: 3000
+        onTriggered: root.confirmWipe = false
     }
 
     onOpenChanged: {

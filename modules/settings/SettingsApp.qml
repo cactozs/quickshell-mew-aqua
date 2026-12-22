@@ -274,8 +274,22 @@ PanelWindow {
                         if (!pressed)
                             return;
                         const p = mapToItem(null, mouse.x, mouse.y);
-                        root.dragX = startDragX + p.x - startX;
-                        root.dragY = startDragY + p.y - startY;
+                        // Keep the plate on the screen: its centered spot has
+                        // half the leftover space as room on every side.
+                        const roomX = Math.max(0, Math.floor((root.modelData.width
+                            - root.windowWidth) / 2) - Theme.s2);
+                        const roomY = Math.max(0, Math.floor((root.modelData.height
+                            - root.windowHeight) / 2) - Theme.s2);
+                        root.dragX = Math.max(-roomX, Math.min(roomX,
+                            startDragX + p.x - startX));
+                        root.dragY = Math.max(-roomY, Math.min(roomY,
+                            startDragY + p.y - startY));
+                    }
+                    // Double-click on the title bar puts the plate back in
+                    // the middle.
+                    onDoubleClicked: {
+                        root.dragX = 0;
+                        root.dragY = 0;
                     }
                 }
 
@@ -546,7 +560,7 @@ PanelWindow {
                                 + " · " + root.modelData.width + "×" + root.modelData.height
                             family: Theme.monoFont
                             pixelSize: Theme.micro
-                            color: Theme.disabled
+                            color: Theme.muted
                         }
 
                         PixelText {
@@ -554,7 +568,7 @@ PanelWindow {
                             text: "↑ ↓ — страницы · / — поиск"
                             family: Theme.monoFont
                             pixelSize: Theme.micro
-                            color: Theme.disabled
+                            color: Theme.muted
                         }
                     }
                 }

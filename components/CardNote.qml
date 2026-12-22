@@ -7,7 +7,8 @@ Item {
     id: root
 
     property string text: ""
-    property color color: Theme.disabled
+    // Explanatory copy is secondary text, not a disabled control.
+    property color color: Theme.muted
 
     implicitWidth: 200
     implicitHeight: label.implicitHeight + Theme.s2

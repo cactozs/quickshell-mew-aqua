@@ -47,6 +47,10 @@ Singleton {
         const clamped = Math.max(0, Math.min(1, value));
         Quickshell.execDetached(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@",
             clamped.toFixed(2)]);
+        // Turning the level up while muted should be audible, not silent:
+        // same as the hardware keys on every desktop.
+        if (root.muted && clamped > 0)
+            Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "0"]);
     }
 
     function toggleMute(): void {

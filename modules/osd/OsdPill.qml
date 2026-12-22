@@ -33,7 +33,7 @@ PanelWindow {
     }
     readonly property string iconName: {
         switch (Osd.kind) {
-        case "volume": return "volume";
+        case "volume": return Osd.label === "mute" ? "volumeOff" : "volume";
         case "brightness": return "sun";
         case "mic": return "mic";
         case "caps": return "caps";
@@ -69,8 +69,12 @@ PanelWindow {
         return Theme.accent;
     }
     readonly property string displayValue: {
-        if (root.hasBar)
+        if (root.hasBar) {
+            // A muted sink keeps its level: showing 0% would be a lie.
+            if (Osd.kind === "volume" && Osd.label === "mute")
+                return "выкл";
             return Math.round(Math.max(0, Math.min(1, Osd.value)) * 100) + "%";
+        }
         return Osd.label;
     }
 

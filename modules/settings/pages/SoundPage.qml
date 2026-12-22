@@ -31,10 +31,13 @@ Column {
                     anchors.rightMargin: Theme.s2
                     anchors.verticalCenter: parent.verticalCenter
                     label: "громкость"
-                    icon: "volume"
+                    icon: Audio.effectiveMuted ? "volumeOff" : "volume"
+                    iconAction: true
                     color: Audio.effectiveMuted ? Theme.disabled : Theme.accent
                     value: Audio.volume
+                    valueText: Audio.effectiveMuted ? "выкл" : ""
                     onMoved: value => Audio.setVolume(value)
+                    onIconClicked: Audio.toggleMute()
                 }
             }
 

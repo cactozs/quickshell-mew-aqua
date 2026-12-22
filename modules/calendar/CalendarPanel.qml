@@ -92,6 +92,19 @@ PixelPopup {
         noteEdit.text = CalendarNotes.note(k);
     }
 
+    // Clicking a grey day from a neighbouring month jumps to that month and
+    // opens the day, instead of doing nothing.
+    function openDay(k: string): void {
+        if (root.offsetFor(k) !== root.monthOffset)
+            root.monthOffset = root.offsetFor(k);
+        root.selectDay(k);
+    }
+
+    function jumpToToday(): void {
+        root.monthOffset = 0;
+        root.openDay(CalendarNotes.key(new Date()));
+    }
+
     onOpenChanged: {
         if (!root.open)
             return;
@@ -256,13 +269,10 @@ PixelPopup {
                 MouseArea {
                     anchors.fill: parent
                     hoverEnabled: true
-                    cursorShape: day.modelData.inMonth ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    cursorShape: Qt.PointingHandCursor
                     onEntered: day.hovered = true
                     onExited: day.hovered = false
-                    onClicked: {
-                        if (day.modelData.inMonth)
-                            root.selectDay(day.modelData.key);
-                    }
+                    onClicked: root.openDay(day.modelData.key)
                 }
             }
         }
@@ -284,7 +294,7 @@ PixelPopup {
             width: 96
             height: Theme.control
             text: "сегодня"
-            onClicked: root.monthOffset = 0
+            onClicked: root.jumpToToday()
         }
     }
 
