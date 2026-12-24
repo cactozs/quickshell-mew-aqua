@@ -4,13 +4,13 @@ import "../../../services"
 import "../../../theme"
 import ".."
 
-// CPU / RAM / disk / battery with coloured bars and an uptime line, in the
-// spirit of a retro system monitor.
+// System monitor in the postcard style: the CPU load is the big pixel number
+// over the sky, the plate underneath lists memory, disk, battery and uptime.
 Item {
     id: root
 
-    anchors.fill: parent
-    anchors.margins: Theme.s3
+    readonly property color panelFill: Theme.blend(String(Theme.shadow), String(Theme.plate), 0.30)
+    readonly property int plateHeight: 126
 
     component MetricRow: Item {
         id: row
@@ -20,7 +20,7 @@ Item {
         property real fraction: 0
         property color color: Theme.accent
 
-        implicitHeight: 28
+        implicitHeight: 26
 
         PixelText {
             anchors.left: parent.left
@@ -45,7 +45,7 @@ Item {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            height: 6
+            height: 5
             value: row.fraction
             color: row.color
         }
@@ -68,65 +68,119 @@ Item {
         return "аптайм " + m + " мин";
     }
 
-    Column {
-        anchors.fill: parent
-        spacing: Theme.s2
+    Item {
+        id: stage
 
-        MetricRow {
-            width: parent.width
-            label: "ЦП"
-            value: root.percent(SystemStats.cpu)
-            fraction: SystemStats.cpu
-            color: Theme.alert
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.bottom: plate.top
+
+        WidgetBackdrop {
+            anchors.fill: parent
+            horizon: 0.74
+            fadeColor: root.panelFill
         }
 
-        MetricRow {
-            width: parent.width
-            label: "ОЗУ"
-            value: root.gb(SystemStats.ramUsedGb) + "/" + root.gb(SystemStats.ramTotalGb) + " гб"
-            fraction: SystemStats.ram
-            color: Theme.accent
+        PixelText {
+            id: title
+
+            anchors.left: parent.left
+            anchors.leftMargin: Theme.s3
+            anchors.top: parent.top
+            anchors.topMargin: Theme.s2
+            text: "система"
+            family: Theme.uiFont
+            pixelSize: Theme.clock
+            color: Theme.text
+            shadow: true
+            shadowColor: Theme.shadow
+            shadowOffset: 2
         }
 
-        MetricRow {
-            width: parent.width
-            label: "ДИСК"
-            value: root.gb(SystemStats.diskUsedGb) + "/" + root.gb(SystemStats.diskTotalGb) + " гб"
-            fraction: SystemStats.disk
-            color: Theme.p.mint
+        PixelText {
+            anchors.left: title.left
+            anchors.top: title.bottom
+            anchors.topMargin: Theme.s1
+            text: root.uptimeText(SystemStats.uptime)
+            family: Theme.monoFont
+            pixelSize: Theme.micro
+            color: Theme.alpha(Theme.text, 0.9)
+            shadow: true
+            shadowColor: Theme.shadow
+            shadowOffset: 1
         }
 
-        MetricRow {
-            width: parent.width
-            label: "БАТ"
-            value: Battery.present
-                ? Math.round(Battery.percent) + "%" + (Battery.charging ? " ↑" : "")
-                : "—"
-            fraction: Battery.present ? Battery.percent / 100 : 0
-            color: Theme.signal
+        PixelText {
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.s3
+            anchors.top: parent.top
+            anchors.topMargin: Theme.s2
+            text: root.percent(SystemStats.cpu)
+            family: Theme.displayFont
+            pixelSize: 40
+            color: Theme.clockColor
+            shadow: true
+            shadowColor: Theme.shadow
+            shadowOffset: 2
         }
+    }
 
-        Rule {
-            width: parent.width
-        }
+    Rectangle {
+        id: plate
 
-        Row {
-            width: parent.width
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: root.plateHeight
+        color: root.panelFill
+    }
+
+    Item {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: Theme.s3
+        anchors.rightMargin: Theme.s3
+        anchors.bottomMargin: Theme.s2
+        height: root.plateHeight - Theme.s2
+
+        Column {
+            anchors.fill: parent
             spacing: Theme.s2
 
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 8
-                height: 8
-                color: Battery.present && Battery.charging ? Theme.signal : Theme.p.mint
+            MetricRow {
+                width: parent.width
+                label: "ЦП"
+                value: root.percent(SystemStats.cpu)
+                fraction: SystemStats.cpu
+                color: Theme.alert
             }
 
-            PixelText {
-                anchors.verticalCenter: parent.verticalCenter
-                text: root.uptimeText(SystemStats.uptime)
-                family: Theme.monoFont
-                pixelSize: Theme.micro
-                color: Theme.muted
+            MetricRow {
+                width: parent.width
+                label: "ОЗУ"
+                value: root.gb(SystemStats.ramUsedGb) + "/" + root.gb(SystemStats.ramTotalGb) + " гб"
+                fraction: SystemStats.ram
+                color: Theme.accent
+            }
+
+            MetricRow {
+                width: parent.width
+                label: "ДИСК"
+                value: root.gb(SystemStats.diskUsedGb) + "/" + root.gb(SystemStats.diskTotalGb) + " гб"
+                fraction: SystemStats.disk
+                color: Theme.p.mint
+            }
+
+            MetricRow {
+                width: parent.width
+                label: "БАТ"
+                value: Battery.present
+                    ? Math.round(Battery.percent) + "%" + (Battery.charging ? " ↑" : "")
+                    : "—"
+                fraction: Battery.present ? Battery.percent / 100 : 0
+                color: Theme.signal
             }
         }
     }

@@ -3,19 +3,21 @@ import QtQuick
 import "../../../components"
 import "../../../services"
 import "../../../theme"
+import ".."
 
-// Month grid with today marked in the accent colour. Arrows flip months,
-// Monday is the first column. A note marks its day with a dot, and clicking a
-// day opens that day in the calendar popup.
+// Month grid in the postcard style: the month rides over the sky, the days
+// live on the plate. Today is marked in the accent colour, arrows flip
+// months, Monday is the first column. A note marks its day with a dot, and
+// clicking a day opens that day in the calendar popup.
 Item {
     id: root
-
-    anchors.fill: parent
-    anchors.margins: Theme.s3
 
     property int monthOffset: 0
     // Set by the widget frame: the popup opens on the screen the widget is on.
     property string screenName: ""
+
+    readonly property color panelFill: Theme.blend(String(Theme.shadow), String(Theme.plate), 0.30)
+    readonly property int stageHeight: 56
 
     readonly property var months: [
         "январь", "февраль", "март", "апрель", "май", "июнь",
@@ -36,7 +38,7 @@ Item {
     readonly property string monthTitle: root.months[root.shownMonth] + " " + root.shownYear
 
     readonly property int cellW: Math.floor(grid.width / 7)
-    readonly property int rowH: 22
+    readonly property int rowH: 20
 
     readonly property var cells: {
         const today = clock.date;
@@ -72,43 +74,76 @@ Item {
         return items;
     }
 
-    Column {
-        anchors.fill: parent
-        spacing: Theme.s1
+    Item {
+        id: stage
 
-        Item {
-            width: parent.width
-            height: 20
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        height: root.stageHeight
 
-            PixelText {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                text: root.monthTitle
-                pixelSize: Theme.body
-                bold: true
-                color: Theme.text
+        WidgetBackdrop {
+            anchors.fill: parent
+            horizon: 0.80
+            hills: 0.8
+            fadeColor: root.panelFill
+        }
+
+        PixelText {
+            anchors.left: parent.left
+            anchors.leftMargin: Theme.s3
+            anchors.top: parent.top
+            anchors.topMargin: Theme.s2
+            text: root.monthTitle
+            family: Theme.uiFont
+            pixelSize: Theme.clock
+            color: Theme.text
+            shadow: true
+            shadowColor: Theme.shadow
+            shadowOffset: 2
+        }
+
+        Row {
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.s3
+            anchors.top: parent.top
+            anchors.topMargin: Theme.s2
+            spacing: Theme.s1
+
+            PixelButton {
+                width: 20
+                height: 20
+                icon: "arrowLeft"
+                onClicked: root.monthOffset -= 1
             }
 
-            Row {
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: Theme.s1
-
-                PixelButton {
-                    width: 20
-                    height: 20
-                    icon: "arrowLeft"
-                    onClicked: root.monthOffset -= 1
-                }
-
-                PixelButton {
-                    width: 20
-                    height: 20
-                    icon: "arrowRight"
-                    onClicked: root.monthOffset += 1
-                }
+            PixelButton {
+                width: 20
+                height: 20
+                icon: "arrowRight"
+                onClicked: root.monthOffset += 1
             }
         }
+    }
+
+    Rectangle {
+        id: plate
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.top: stage.bottom
+        color: root.panelFill
+    }
+
+    Item {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: stage.bottom
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: Theme.s3
+        anchors.rightMargin: Theme.s3
+        anchors.topMargin: Theme.s2
 
         Item {
             width: parent.width
@@ -141,6 +176,8 @@ Item {
         Grid {
             id: grid
 
+            anchors.top: parent.top
+            anchors.topMargin: 16
             width: parent.width
             columns: 7
             rowSpacing: 0

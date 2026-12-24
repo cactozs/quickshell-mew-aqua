@@ -3,13 +3,13 @@ import "../../../components"
 import "../../../theme"
 import ".."
 
-// Countdown timer: preset length, play/pause, reset. Keeps its own state for
-// the session; a disabled card border means it is being dragged, not timed.
+// Countdown timer in the postcard style: the digits sit over the sky, the
+// plate underneath holds the remaining-time bar and the buttons.
 Item {
     id: root
 
-    anchors.fill: parent
-    anchors.margins: Theme.s3
+    readonly property color panelFill: Theme.blend(String(Theme.shadow), String(Theme.plate), 0.30)
+    readonly property int plateHeight: 86
 
     property int presetMinutes: 25
     property real remainingMs: root.presetMinutes * 60000
@@ -66,24 +66,70 @@ Item {
         }
     }
 
-    Column {
-        anchors.centerIn: parent
-        width: parent.width
-        spacing: Theme.s2
+    Item {
+        id: stage
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.bottom: plate.top
+
+        WidgetBackdrop {
+            anchors.fill: parent
+            night: true
+            horizon: 0.78
+            fadeColor: root.panelFill
+        }
 
         PixelText {
-            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.centerIn: parent
             text: root.display(root.remainingMs)
             family: Theme.displayFont
-            pixelSize: Theme.hero
+            pixelSize: 56
             color: root.done ? Theme.alert : Theme.clockColor
             shadow: true
             shadowColor: Theme.shadow
-            shadowOffset: Theme.unit
+            shadowOffset: 3
         }
 
+        PixelText {
+            anchors.left: parent.left
+            anchors.leftMargin: Theme.s3
+            anchors.top: parent.top
+            anchors.topMargin: Theme.s2
+            text: root.running ? "идёт" : (root.done ? "время вышло" : "пауза")
+            family: Theme.monoFont
+            pixelSize: Theme.micro
+            color: Theme.alpha(Theme.text, 0.9)
+            shadow: true
+            shadowColor: Theme.shadow
+            shadowOffset: 1
+        }
+    }
+
+    Rectangle {
+        id: plate
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: root.plateHeight
+        color: root.panelFill
+    }
+
+    Item {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: root.plateHeight
+
         MeterBar {
-            width: parent.width
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.leftMargin: Theme.s3
+            anchors.rightMargin: Theme.s3
+            anchors.topMargin: Theme.s3
             height: 6
             value: root.totalMs > 0 ? root.remainingMs / root.totalMs : 0
             color: root.done ? Theme.alert : Theme.accent
@@ -91,6 +137,8 @@ Item {
 
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: Theme.s3
             spacing: Theme.s2
 
             PixelButton {

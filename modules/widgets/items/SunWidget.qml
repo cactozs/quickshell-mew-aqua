@@ -5,18 +5,19 @@ import "../../../services"
 import "../../../theme"
 import ".."
 
-// Sunrise and sunset from the weather service's wttr.in astronomy block,
-// with a daylight bar and a marker for the current time of day.
+// Sun card in the postcard style: the sun (or the moon at night) rides its
+// arc over the ridge, and the plate underneath carries the daylight bar with
+// sunrise and sunset from the weather service's wttr.in astronomy block.
 Item {
     id: root
-
-    anchors.fill: parent
-    anchors.margins: Theme.s3
 
     readonly property var astro: Weather.astronomy
     readonly property real rise: root.parseMinutes(root.astro ? root.astro.sunrise : "")
     readonly property real set: root.parseMinutes(root.astro ? root.astro.sunset : "")
     readonly property real dayLength: root.set > root.rise ? root.set - root.rise : 0
+    readonly property bool hasTimes: root.rise >= 0 && root.set >= 0 && root.dayLength > 0
+    readonly property color panelFill: Theme.blend(String(Theme.shadow), String(Theme.plate), 0.30)
+    readonly property int plateHeight: 54
 
     SystemClock {
         id: clock
@@ -29,7 +30,8 @@ Item {
             return 0;
         return Math.max(0, Math.min(1, (root.nowMinutes - root.rise) / root.dayLength));
     }
-    readonly property bool hasTimes: root.rise >= 0 && root.set >= 0 && root.dayLength > 0
+    readonly property bool night: root.hasTimes
+        && (root.nowMinutes < root.rise || root.nowMinutes >= root.set)
 
     function parseMinutes(value: string): real {
         const m = /^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i.exec(String(value).trim());
@@ -75,125 +77,125 @@ Item {
         return "до заката " + root.duration(root.set - root.nowMinutes);
     }
 
-    Column {
-        anchors.fill: parent
-        spacing: Theme.s2
+    // At night the moon takes the same arc: its own span is sunset..sunrise.
+    readonly property real nightProgress: {
+        if (!root.hasTimes)
+            return 0.5;
+        const span = (1440 - root.set) + root.rise;
+        if (span <= 0)
+            return 0.5;
+        const t = root.nowMinutes >= root.set
+            ? root.nowMinutes - root.set
+            : (1440 - root.set) + root.nowMinutes;
+        return Math.max(0, Math.min(1, t / span));
+    }
 
-        Item {
-            width: parent.width
-            height: 52
+    Item {
+        id: stage
 
-            Column {
-                anchors.left: parent.left
-                anchors.top: parent.top
-                spacing: Theme.s1
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.bottom: plate.top
 
-                PixelText {
-                    text: "восход"
-                    family: Theme.monoFont
-                    pixelSize: Theme.micro
-                    color: Theme.muted
-                }
-
-                Row {
-                    spacing: Theme.s1
-
-                    PixelIcon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: "sun"
-                        color: Theme.signal
-                        accent: Theme.signal
-                        pixelSize: 2
-                    }
-
-                    PixelText {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: root.clockText(root.rise)
-                        family: Theme.displayFont
-                        pixelSize: Theme.clock
-                        color: Theme.signal
-                    }
-                }
-            }
-
-            Column {
-                anchors.right: parent.right
-                anchors.top: parent.top
-                spacing: Theme.s1
-
-                PixelText {
-                    anchors.right: parent.right
-                    text: "закат"
-                    family: Theme.monoFont
-                    pixelSize: Theme.micro
-                    color: Theme.muted
-                }
-
-                Row {
-                    anchors.right: parent.right
-                    spacing: Theme.s1
-
-                    PixelIcon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: "moon"
-                        color: Theme.accent
-                        accent: Theme.accent
-                        pixelSize: 2
-                    }
-
-                    PixelText {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: root.clockText(root.set)
-                        family: Theme.displayFont
-                        pixelSize: Theme.clock
-                        color: Theme.accent
-                    }
-                }
-            }
+        WidgetBackdrop {
+            anchors.fill: parent
+            night: root.night
+            horizon: 0.70
+            sunProgress: root.night ? root.nightProgress : root.progress
+            moon: root.night
+            fadeColor: root.panelFill
         }
 
-        Item {
-            width: parent.width
+        PixelText {
+            id: title
+
+            anchors.left: parent.left
+            anchors.leftMargin: Theme.s3
+            anchors.top: parent.top
+            anchors.topMargin: Theme.s2
+            text: "солнце"
+            family: Theme.uiFont
+            pixelSize: Theme.clock
+            color: Theme.text
+            shadow: true
+            shadowColor: Theme.shadow
+            shadowOffset: 2
+        }
+
+        PixelText {
+            anchors.left: title.left
+            anchors.top: title.bottom
+            anchors.topMargin: Theme.s1
+            text: root.hasTimes ? root.remainingText() : "нет данных"
+            family: Theme.monoFont
+            pixelSize: Theme.micro
+            color: Theme.alpha(Theme.text, 0.9)
+            shadow: true
+            shadowColor: Theme.shadow
+            shadowOffset: 1
+        }
+    }
+
+    Rectangle {
+        id: plate
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: root.plateHeight
+        color: root.panelFill
+    }
+
+    Item {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: root.plateHeight
+
+        MeterBar {
+            id: bar
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.leftMargin: Theme.s3
+            anchors.rightMargin: Theme.s3
+            anchors.topMargin: Theme.s2
+            height: 6
+            value: root.hasTimes ? root.progress : 0
+            color: Theme.signal
+        }
+
+        Rectangle {
+            visible: root.hasTimes
+            width: 6
             height: 10
-
-            MeterBar {
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width
-                height: 6
-                value: root.progress
-                color: Theme.signal
-            }
-
-            Rectangle {
-                visible: root.hasTimes
-                width: 8
-                height: 10
-                x: Math.round((parent.width - 8) * root.progress / Theme.unit) * Theme.unit
-                color: Theme.clockColor
-            }
+            y: bar.y - Theme.unit
+            x: bar.x + Math.round((bar.width - width) * root.progress / Theme.unit) * Theme.unit
+            color: Theme.clockColor
         }
 
-        Item {
-            width: parent.width
-            height: 14
+        PixelText {
+            anchors.left: parent.left
+            anchors.leftMargin: Theme.s3
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: Theme.s2
+            text: "восход " + root.clockText(root.rise)
+            family: Theme.monoFont
+            pixelSize: Theme.micro
+            color: Theme.muted
+        }
 
-            PixelText {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                text: root.hasTimes ? "день " + root.duration(root.dayLength) : "нет данных о солнце"
-                family: Theme.monoFont
-                pixelSize: Theme.micro
-                color: Theme.muted
-            }
-
-            PixelText {
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                text: root.remainingText()
-                family: Theme.monoFont
-                pixelSize: Theme.micro
-                color: Theme.text
-            }
+        PixelText {
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.s3
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: Theme.s2
+            text: "закат " + root.clockText(root.set)
+            family: Theme.monoFont
+            pixelSize: Theme.micro
+            color: Theme.text
         }
     }
 }
