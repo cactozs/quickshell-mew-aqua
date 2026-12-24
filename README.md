@@ -299,7 +299,7 @@ state/            настройки и данные (в git не попадае
 ```sh
 # проверить локально то же, что делает CI
 .github/scripts/check-qml-imports.sh
-qmllint $(git ls-files '*.qml')
+./lint.sh
 
 # выпустить версию
 git tag v0.2.0 && git push origin v0.2.0

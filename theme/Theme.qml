@@ -60,6 +60,27 @@ Singleton {
         shadow: "#6a8a94"
     })
 
+    // Every role buildPalette() produces. Both hand-built fallbacks must cover
+    // all of them: a missing key there silently reads as an undefined colour.
+    readonly property var paletteRoles: [
+        "deepest", "bg", "surface", "raised", "outline", "ink", "text", "muted",
+        "disabled", "aqua", "mint", "pink", "coral", "orange", "lemon", "lilac",
+        "error", "shadow"
+    ]
+
+    function missingRoles(palette: var): var {
+        return root.paletteRoles.filter(role => palette[role] === undefined);
+    }
+
+    Component.onCompleted: {
+        for (const [name, palette] of [["fallbackNight", root.fallbackNight],
+            ["fallbackDay", root.fallbackDay]]) {
+            const gaps = root.missingRoles(palette);
+            if (gaps.length > 0)
+                console.warn("mew.aqua: " + name + " misses:", gaps.join(", "));
+        }
+    }
+
     // ---- wallpaper palette ---------------------------------------------------
 
     // "#rrggbb" / "#aarrggbb" -> [r, g, b] in 0..1. Garbage reads as black.

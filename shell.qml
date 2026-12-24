@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import Quickshell
 import QtQuick
 import "components"
@@ -18,6 +20,35 @@ import "services"
 
 // mew.aqua — pixel aquarium shell for niri.
 ShellRoot {
+    // Popups stay unloaded until the first time they open, then keep their
+    // objects alive so the second open is instant, and drop them again a
+    // minute after the last close so a tour of every panel does not leave
+    // them all resident. Loading every panel at boot cost ~20 MB of RSS for
+    // windows nobody had asked for yet.
+    component Lazy: LazyLoader {
+        id: lazy
+
+        property bool shown: false
+        property bool warmed: false
+
+        active: lazy.warmed || lazy.shown
+        onShownChanged: {
+            if (shown) {
+                lazy.warmed = true;
+                unloadTimer.stop();
+            } else {
+                unloadTimer.restart();
+            }
+        }
+
+        Timer {
+            id: unloadTimer
+
+            interval: 60000
+            onTriggered: lazy.warmed = false
+        }
+    }
+
     Variants {
         model: Quickshell.screens
 
@@ -33,67 +64,144 @@ ShellRoot {
     Variants {
         model: Quickshell.screens
 
-        Launcher {}
+        Lazy {
+            id: launcherLoader
+
+            required property ShellScreen modelData
+            shown: Panels.launcherShown
+
+            Launcher { modelData: launcherLoader.modelData }
+        }
     }
 
     Variants {
         model: Quickshell.screens
 
-        CalendarPanel {}
+        Lazy {
+            id: calendarLoader
+
+            required property ShellScreen modelData
+            shown: Panels.calendarShown
+
+            CalendarPanel { modelData: calendarLoader.modelData }
+        }
     }
 
     Variants {
         model: Quickshell.screens
 
-        PowerMenu {}
+        Lazy {
+            id: powerMenuLoader
+
+            required property ShellScreen modelData
+            shown: Panels.powerMenuShown
+
+            PowerMenu { modelData: powerMenuLoader.modelData }
+        }
     }
 
     Variants {
         model: Quickshell.screens
 
-        QuickSettings {}
+        Lazy {
+            id: quickSettingsLoader
+
+            required property ShellScreen modelData
+            shown: Panels.quickSettingsShown
+
+            QuickSettings { modelData: quickSettingsLoader.modelData }
+        }
     }
 
     Variants {
         model: Quickshell.screens
 
-        NotifCenter {}
+        Lazy {
+            id: notifCenterLoader
+
+            required property ShellScreen modelData
+            shown: Panels.notificationsShown
+
+            NotifCenter { modelData: notifCenterLoader.modelData }
+        }
     }
 
     Variants {
         model: Quickshell.screens
 
-        ClipboardPanel {}
+        Lazy {
+            id: clipboardLoader
+
+            required property ShellScreen modelData
+            shown: Panels.clipboardShown
+
+            ClipboardPanel { modelData: clipboardLoader.modelData }
+        }
     }
 
     Variants {
         model: Quickshell.screens
 
-        OcrOverlay {}
+        Lazy {
+            id: ocrOverlayLoader
+
+            required property ShellScreen modelData
+            shown: Ocr.active
+
+            OcrOverlay { modelData: ocrOverlayLoader.modelData }
+        }
     }
 
     Variants {
         model: Quickshell.screens
 
-        OcrPanel {}
+        Lazy {
+            id: ocrPanelLoader
+
+            required property ShellScreen modelData
+            shown: Ocr.active
+
+            OcrPanel { modelData: ocrPanelLoader.modelData }
+        }
     }
 
     Variants {
         model: Quickshell.screens
 
-        SearchResults {}
+        Lazy {
+            id: searchResultsLoader
+
+            required property ShellScreen modelData
+            shown: Panels.searchShown
+
+            SearchResults { modelData: searchResultsLoader.modelData }
+        }
     }
 
     Variants {
         model: Quickshell.screens
 
-        SettingsApp {}
+        Lazy {
+            id: settingsLoader
+
+            required property ShellScreen modelData
+            shown: Panels.settingsShown
+
+            SettingsApp { modelData: settingsLoader.modelData }
+        }
     }
 
     Variants {
         model: Quickshell.screens
 
-        WallpaperPicker {}
+        Lazy {
+            id: wallpaperPickerLoader
+
+            required property ShellScreen modelData
+            shown: Panels.wallpaperShown
+
+            WallpaperPicker { modelData: wallpaperPickerLoader.modelData }
+        }
     }
 
     Variants {

@@ -38,6 +38,12 @@ Singleton {
     property string audioSource: ""               // pactl source name
     property string weatherCity: ""               // empty = wttr.in picks by IP
 
+    // One save trigger for every field: the snapshot string changes whenever
+    // any setting does, so a field added to payload() cannot be forgotten in a
+    // handler list. Empty until the file is loaded, so loading never saves.
+    readonly property string snapshot: root.ready ? JSON.stringify(root.payload()) : ""
+    property string savedSnapshot: ""
+
     function queueSave(): void {
         if (!root.ready)
             return;
@@ -73,8 +79,9 @@ Singleton {
     }
 
     function write(): void {
-        if (!root.ready)
+        if (!root.ready || root.snapshot === root.savedSnapshot)
             return;
+        root.savedSnapshot = root.snapshot;
         store.setText(JSON.stringify(root.payload(), null, 2));
     }
 
@@ -178,6 +185,8 @@ Singleton {
             } catch (e) {
                 console.warn("mew.aqua: settings parse failed:", e);
             }
+            // What was just read is already on disk: don't write it back.
+            root.savedSnapshot = JSON.stringify(root.payload());
             root.ready = true;
         }
 
@@ -200,38 +209,17 @@ Singleton {
         onTriggered: root.write()
     }
 
+    onSnapshotChanged: root.queueSave()
+
     onThemeModeChanged: {
-        root.queueSave();
         if (root.ready)
             Osd.show("theme", root.themeMode === "day" ? 1 : 0,
                 root.themeMode === "day" ? "день" : "ночь");
     }
-    onAutoThemeChanged: root.queueSave()
-    onDayStartChanged: root.queueSave()
-    onNightStartChanged: root.queueSave()
-    onClock24hChanged: root.queueSave()
-    onMotionChanged: root.queueSave()
-    onBarCatChanged: root.queueSave()
-    onBarFishChanged: root.queueSave()
-    onBarHiddenChanged: root.queueSave()
-    onBarHeightChanged: root.queueSave()
-    onWallpaperNightChanged: root.queueSave()
-    onWallpaperDayChanged: root.queueSave()
-    onWallpaperDirChanged: root.queueSave()
     onDndChanged: {
-        root.queueSave();
         if (root.ready)
             Osd.show("dnd", root.dnd ? 1 : 0, root.dnd ? "вкл" : "выкл");
     }
-    onSystemThemeChanged: root.queueSave()
-    onLockEnabledChanged: root.queueSave()
-    onLockTimeoutChanged: root.queueSave()
-    onMonitorOffTimeoutChanged: root.queueSave()
-    onCaffeineChanged: root.queueSave()
-    onNightLightTempChanged: root.queueSave()
-    onAudioSinkChanged: root.queueSave()
-    onAudioSourceChanged: root.queueSave()
-    onWeatherCityChanged: root.queueSave()
 
     IpcHandler {
         target: "theme"

@@ -22,12 +22,14 @@ the wallpaper, the system theme and the matugen palette.
   calendar, notifs, osd, powermenu, settings, wallpaper, lock.
 - `state/`, `style/Colors*.json`, `unslop/` are runtime output and must stay
   untracked; CI enforces this.
+- `qmldir` in `components/`, `services/` and `theme/` lists each file so
+  `./lint.sh` and IDEs resolve local types; add a line there for a new file.
 
 ## Build, Test, and Development Commands
 
 ```sh
 qs -p ~/.config/quickshell         # run the shell (hot-reloads on save)
-qmllint $(git ls-files '*.qml')    # on Arch: /usr/lib/qt6/bin/qmllint
+./lint.sh                          # qmllint with the Qt/Quickshell type paths
 ./.github/scripts/check-qml-imports.sh   # every quoted import must resolve
 qs ipc call launcher toggle        # exercise a panel (see README for all)
 ```

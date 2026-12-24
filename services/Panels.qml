@@ -39,6 +39,7 @@ Singleton {
     readonly property bool powerMenuShown: root.powerMenuScreen !== ""
     readonly property bool settingsShown: root.settingsScreen !== ""
     readonly property bool wallpaperShown: root.wallpaperScreen !== ""
+    readonly property bool searchShown: root.searchScreen !== ""
 
     function closeAll(): void {
         root.launcherScreen = "";
