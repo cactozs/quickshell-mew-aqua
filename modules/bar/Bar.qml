@@ -187,7 +187,7 @@ PanelWindow {
 
             readonly property var source: Hint.source
             readonly property point anchor: hintPlank.source
-                ? hintPlank.source.mapToItem(root, 0, 0)
+                ? hintPlank.source.mapToItem(null, 0, 0)
                 : Qt.point(0, 0)
 
             visible: Hint.shown && Hint.text !== ""
