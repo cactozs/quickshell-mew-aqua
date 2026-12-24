@@ -84,7 +84,7 @@ Singleton {
             return Array.isArray(parsed) ? parsed : [];
         } catch (e) {
             if (!root.warnedPactl)
-                console.warn("mew.aqua: cannot parse pactl devices:", e);
+                console.warn("mew.aqua: cannot parse pactl devices:", e, "raw:", body.slice(0, 120));
             root.warnedPactl = true;
             return [];
         }
@@ -182,11 +182,25 @@ Singleton {
         }
     }
 
+    // A reload drops our child, but this pactl only notices the closed pipe
+    // when it next writes, i.e. on an audio event. Left alone they pile up
+    // across reloads until pipewire-pulse runs out of client slots and starts
+    // answering "Connection failure" to everything. Orphans (parent 1) can be
+    // swept on the way up; our own child always has the shell as its parent.
+    Process {
+        id: staleCleanup
+
+        command: ["pkill", "-P", "1", "-f", "pactl subscribe"]
+        running: true
+
+        onExited: events.running = true
+    }
+
     Process {
         id: events
 
         command: ["stdbuf", "-oL", "pactl", "subscribe"]
-        running: true
+        running: false
 
         stdout: SplitParser {
             onRead: coalesce.restart()

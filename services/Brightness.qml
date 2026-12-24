@@ -18,7 +18,7 @@ Singleton {
     // Directory under /sys/class/backlight, found once at startup.
     property string node: ""
 
-    function eval(): void {
+    function readLevel(): void {
         const max = parseFloat(maxFile.text());
         const value = parseFloat(brightFile.text());
         if (!Number.isFinite(max) || max <= 0 || !Number.isFinite(value)) {
@@ -71,7 +71,7 @@ Singleton {
         blockAllReads: true
         printErrors: false
 
-        onTextChanged: root.eval()
+        onTextChanged: root.readLevel()
     }
 
     FileView {
@@ -82,7 +82,7 @@ Singleton {
         blockAllReads: true
         printErrors: false
 
-        onTextChanged: root.eval()
+        onTextChanged: root.readLevel()
     }
 
     Timer {
