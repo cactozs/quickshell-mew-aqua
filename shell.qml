@@ -31,21 +31,21 @@ ShellRoot {
         property bool shown: false
         property bool warmed: false
 
+        // LazyLoader's default property is the component itself, so the timer
+        // has to hang off a property instead of being a plain child.
+        property Timer unload: Timer {
+            interval: 60000
+            onTriggered: lazy.warmed = false
+        }
+
         active: lazy.warmed || lazy.shown
         onShownChanged: {
             if (shown) {
                 lazy.warmed = true;
-                unloadTimer.stop();
+                lazy.unload.stop();
             } else {
-                unloadTimer.restart();
+                lazy.unload.restart();
             }
-        }
-
-        Timer {
-            id: unloadTimer
-
-            interval: 60000
-            onTriggered: lazy.warmed = false
         }
     }
 
