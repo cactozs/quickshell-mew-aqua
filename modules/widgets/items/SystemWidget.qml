@@ -10,7 +10,7 @@ Item {
     id: root
 
     readonly property color panelFill: Theme.blend(String(Theme.shadow), String(Theme.plate), 0.30)
-    readonly property int plateHeight: 126
+    readonly property int plateHeight: 138
 
     component MetricRow: Item {
         id: row
@@ -20,7 +20,7 @@ Item {
         property real fraction: 0
         property color color: Theme.accent
 
-        implicitHeight: 26
+        implicitHeight: 22
 
         PixelText {
             anchors.left: parent.left
@@ -79,6 +79,9 @@ Item {
         WidgetBackdrop {
             anchors.fill: parent
             horizon: 0.74
+            flat: 0.66
+            ridge: 0.40
+            fadeFrom: 0.76
             fadeColor: root.panelFill
         }
 
@@ -98,18 +101,6 @@ Item {
             shadowOffset: 2
         }
 
-        PixelText {
-            anchors.left: title.left
-            anchors.top: title.bottom
-            anchors.topMargin: Theme.s1
-            text: root.uptimeText(SystemStats.uptime)
-            family: Theme.monoFont
-            pixelSize: Theme.micro
-            color: Theme.alpha(Theme.text, 0.9)
-            shadow: true
-            shadowColor: Theme.shadow
-            shadowOffset: 1
-        }
 
         PixelText {
             anchors.right: parent.right
@@ -142,12 +133,26 @@ Item {
         anchors.bottom: parent.bottom
         anchors.leftMargin: Theme.s3
         anchors.rightMargin: Theme.s3
-        anchors.bottomMargin: Theme.s2
-        height: root.plateHeight - Theme.s2
+        anchors.bottomMargin: Theme.s3
+        height: root.plateHeight - Theme.s3
+
+        PixelText {
+            id: uptime
+
+            anchors.left: parent.left
+            anchors.top: parent.top
+            text: root.uptimeText(SystemStats.uptime)
+            family: Theme.monoFont
+            pixelSize: Theme.micro
+            color: Theme.alpha(Theme.text, 0.7)
+        }
 
         Column {
-            anchors.fill: parent
-            spacing: Theme.s2
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: uptime.bottom
+            anchors.topMargin: Theme.s2
+            spacing: Theme.s1
 
             MetricRow {
                 width: parent.width

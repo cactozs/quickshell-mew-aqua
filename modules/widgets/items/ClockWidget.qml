@@ -89,6 +89,9 @@ Item {
             anchors.fill: parent
             night: root.night
             horizon: 0.72
+            flat: 0.66
+            ridge: 0.60
+            fadeFrom: 0.74
             sunProgress: root.arc
             moon: root.night
             arcHeight: 0.12
@@ -112,18 +115,6 @@ Item {
             shadowOffset: 2
         }
 
-        PixelText {
-            anchors.left: title.left
-            anchors.top: title.bottom
-            anchors.topMargin: Theme.s1
-            text: root.dateText
-            family: Theme.uiFont
-            pixelSize: Theme.title
-            color: Theme.alpha(Theme.text, 0.82)
-            shadow: true
-            shadowColor: Theme.shadow
-            shadowOffset: 2
-        }
 
         PixelText {
             anchors.right: parent.right
@@ -162,19 +153,22 @@ Item {
             anchors.top: parent.top
             anchors.topMargin: Theme.s2
             text: {
+                const head = root.dateText;
                 if (!Weather.hasData || !Weather.current)
-                    return "погода недоступна";
-                return "погода · " + Weather.current.temp + "° · " + Weather.current.desc;
+                    return head;
+                return head + " · " + Weather.current.temp + "° · " + Weather.current.desc;
             }
             family: Theme.monoFont
             pixelSize: Theme.micro
             color: Theme.alpha(Theme.text, 0.85)
             elide: Text.ElideRight
-            width: parent.width - Theme.s4 * 2
+            width: parent.width - Theme.s4 * 2 - yearText.implicitWidth - Theme.s2
             maximumLineCount: 1
         }
 
         PixelText {
+            id: yearText
+
             anchors.right: parent.right
             anchors.rightMargin: Theme.s4
             anchors.bottom: parent.bottom

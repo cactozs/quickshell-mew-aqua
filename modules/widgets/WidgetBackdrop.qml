@@ -12,14 +12,23 @@ Item {
     // Fraction of the height where the land starts.
     property real horizon: 0.66
     property bool water: true
-    // Land silhouettes: 0 = none, 1 = rolling hills.
+    // Land silhouettes: 0 = none, 1 = rolling hills. `ridge` scales how tall
+    // the mountains climb, so short cards keep their header text on flat sky.
     property real hills: 1
+    property real ridge: 1
     // -1 hides the body, 0..1 puts the sun or moon on its arc.
     property real sunProgress: -1
     property bool moon: false
     // How high the body climbs above the horizon, and where it sits on it.
     property real arcHeight: 0.52
     property real arcTop: 0.86
+    // Share of the height covered by a dithered dark veil behind the header
+    // text, so small cards stay readable over the painted scene.
+    property real scrim: 0
+    // Where the dissolve into the plate starts, as a share of the height.
+    property real fadeFrom: 0.58
+    // Share of the horizon that stays flat dark, so header text stays readable.
+    property real flat: 0.62
     property color fadeColor: Theme.blend(String(Theme.shadow), String(Theme.plate), 0.30)
     property int cell: Theme.unit
 
@@ -34,10 +43,10 @@ Item {
                 sky1: Theme.blend(deep, plate, 0.60),
                 sky2: Theme.blend(plate, acc, 0.20),
                 sky3: Theme.blend(plate, acc, 0.42),
-                ridge: Theme.blend(deep, plate, 0.40),
-                ridgeLit: Theme.blend(plate, acc, 0.30),
-                hill: Theme.blend(deep, plate, 0.62),
-                hillLit: Theme.blend(plate, acc, 0.22),
+                ridge: Theme.blend(deep, plate, 0.18),
+                ridgeLit: Theme.blend(plate, acc, 0.36),
+                hill: Theme.blend(deep, plate, 0.42),
+                hillLit: Theme.blend(plate, acc, 0.50),
                 water: Theme.blend(deep, acc, 0.16),
                 waterLit: Theme.blend(acc, light, 0.20),
                 body: light,
@@ -51,10 +60,10 @@ Item {
             sky1: Theme.blend(acc, plate, 0.45),
             sky2: Theme.blend(acc, light, 0.25),
             sky3: Theme.blend(light, plate, 0.35),
-            ridge: Theme.blend(acc, deep, 0.40),
-            ridgeLit: Theme.blend(acc, plate, 0.25),
-            hill: Theme.blend(acc, deep, 0.60),
-            hillLit: Theme.blend(acc, plate, 0.20),
+            ridge: Theme.blend(acc, deep, 0.55),
+            ridgeLit: Theme.blend(acc, light, 0.30),
+            hill: Theme.blend(acc, deep, 0.78),
+            hillLit: Theme.blend(acc, plate, 0.40),
             water: Theme.blend(acc, deep, 0.30),
             waterLit: Theme.blend(light, acc, 0.25),
             body: Theme.blend(light, "white", 0.25),
@@ -70,10 +79,14 @@ Item {
     onHorizonChanged: canvas.requestPaint()
     onWaterChanged: canvas.requestPaint()
     onHillsChanged: canvas.requestPaint()
+    onRidgeChanged: canvas.requestPaint()
     onSunProgressChanged: canvas.requestPaint()
     onMoonChanged: canvas.requestPaint()
     onArcHeightChanged: canvas.requestPaint()
     onArcTopChanged: canvas.requestPaint()
+    onFlatChanged: canvas.requestPaint()
+    onScrimChanged: canvas.requestPaint()
+    onFadeFromChanged: canvas.requestPaint()
     onFadeColorChanged: canvas.requestPaint()
     onCellChanged: canvas.requestPaint()
     onWidthChanged: canvas.requestPaint()
@@ -92,7 +105,7 @@ Item {
             const height = seed > 0 ? peak[1] * (0.6 + seed * 0.5) : peak[1];
             h = Math.max(h, height * Math.exp(-d * d));
         }
-        return Math.max(0, Math.round(horizon - h * horizon));
+        return Math.max(0, Math.round(horizon - h * horizon * root.ridge));
     }
 
     function paintSky(ctx, cols: int, horizon: int): void {
@@ -101,7 +114,7 @@ Item {
         for (let y = 0; y < horizon; y++) {
             const raw = horizon <= 1 ? 0 : y / (horizon - 1);
             // Top half stays flat dark: the hero numbers sit there.
-            const t = Math.max(0, (raw - 0.52) / 0.48);
+            const t = Math.max(0, (raw - root.flat) / Math.max(0.05, 1 - root.flat));
             const f = t * (tones.length - 1);
             const i0 = Math.min(tones.length - 1, Math.floor(f));
             const i1 = Math.min(tones.length - 1, i0 + 1);
@@ -141,7 +154,7 @@ Item {
             const t = x / cols;
             const h = 0.045 + 0.030 * Math.sin(t * 6.3 + 0.7)
                 + 0.018 * Math.sin(t * 15.1 + 2.1) + 0.010 * Math.sin(t * 31.7);
-            tops.push(Math.round(horizon - h * horizon * 1.7 * root.hills));
+            tops.push(Math.round(horizon - h * horizon * 1.7 * root.hills * root.ridge));
         }
         ctx.fillStyle = root.pal.hill;
         for (let x = 0; x < cols; x++)
@@ -213,6 +226,28 @@ Item {
         }
     }
 
+    // Dithered dark veil over the header: density falls off row by row.
+    function paintScrim(ctx, cols: int, rows: int): void {
+        const s = root.cell;
+        const y1 = Math.round(rows * root.scrim);
+        if (y1 <= 0)
+            return;
+        ctx.fillStyle = root.pal.ink;
+        const solid = Math.round(y1 * 0.74);
+        for (let y = 0; y < y1; y++) {
+            const t = y < solid ? 1 : 1 - (y - solid) / Math.max(1, y1 - solid);
+            for (let x = 0; x < cols; x++) {
+                if (t >= 1) {
+                    ctx.fillRect(x * s, y * s, s, s);
+                    continue;
+                }
+                const th = root.bayer[(y & 3) * 4 + (x & 3)] / 16;
+                if (th < t)
+                    ctx.fillRect(x * s, y * s, s, s);
+            }
+        }
+    }
+
     function paintFade(ctx, cols: int, rows: int, from: real, to: real): void {
         const s = root.cell;
         const y0 = Math.round(rows * from);
@@ -251,6 +286,7 @@ Item {
             const horizon = Math.round(rows * root.horizon);
 
             root.paintSky(ctx, cols, horizon);
+            root.paintScrim(ctx, cols, rows);
             if (root.hills > 0) {
                 root.paintRidge(ctx, cols, horizon);
                 root.paintHills(ctx, cols, horizon);
@@ -258,7 +294,7 @@ Item {
             root.paintBody(ctx, cols, horizon);
             if (root.water && horizon < rows)
                 root.paintWater(ctx, cols, rows, horizon);
-            root.paintFade(ctx, cols, rows, 0.58, 0.97);
+            root.paintFade(ctx, cols, rows, root.fadeFrom, 0.99);
         }
     }
 }

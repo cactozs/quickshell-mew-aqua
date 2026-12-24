@@ -78,6 +78,9 @@ Item {
             anchors.fill: parent
             night: true
             horizon: 0.78
+            flat: 0.70
+            ridge: 0.75
+            fadeFrom: 0.78
             fadeColor: root.panelFill
         }
 

@@ -17,7 +17,7 @@ Item {
     readonly property real dayLength: root.set > root.rise ? root.set - root.rise : 0
     readonly property bool hasTimes: root.rise >= 0 && root.set >= 0 && root.dayLength > 0
     readonly property color panelFill: Theme.blend(String(Theme.shadow), String(Theme.plate), 0.30)
-    readonly property int plateHeight: 54
+    readonly property int plateHeight: 64
 
     SystemClock {
         id: clock
@@ -102,6 +102,9 @@ Item {
             anchors.fill: parent
             night: root.night
             horizon: 0.70
+            flat: 0.62
+            ridge: 0.55
+            fadeFrom: 0.78
             sunProgress: root.night ? root.nightProgress : root.progress
             moon: root.night
             fadeColor: root.panelFill
@@ -123,18 +126,6 @@ Item {
             shadowOffset: 2
         }
 
-        PixelText {
-            anchors.left: title.left
-            anchors.top: title.bottom
-            anchors.topMargin: Theme.s1
-            text: root.hasTimes ? root.remainingText() : "нет данных"
-            family: Theme.monoFont
-            pixelSize: Theme.micro
-            color: Theme.alpha(Theme.text, 0.9)
-            shadow: true
-            shadowColor: Theme.shadow
-            shadowOffset: 1
-        }
     }
 
     Rectangle {
@@ -153,6 +144,28 @@ Item {
         anchors.bottom: parent.bottom
         height: root.plateHeight
 
+        PixelText {
+            anchors.left: parent.left
+            anchors.leftMargin: Theme.s3
+            anchors.top: parent.top
+            anchors.topMargin: Theme.s2
+            text: root.hasTimes ? root.remainingText() : "нет данных"
+            family: Theme.monoFont
+            pixelSize: Theme.micro
+            color: Theme.alpha(Theme.text, 0.85)
+        }
+
+        PixelText {
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.s3
+            anchors.top: parent.top
+            anchors.topMargin: Theme.s2
+            text: root.hasTimes ? "день " + root.duration(root.dayLength) : ""
+            family: Theme.monoFont
+            pixelSize: Theme.micro
+            color: Theme.alpha(Theme.text, 0.6)
+        }
+
         MeterBar {
             id: bar
 
@@ -161,7 +174,7 @@ Item {
             anchors.top: parent.top
             anchors.leftMargin: Theme.s3
             anchors.rightMargin: Theme.s3
-            anchors.topMargin: Theme.s2
+            anchors.topMargin: 28
             height: 6
             value: root.hasTimes ? root.progress : 0
             color: Theme.signal
