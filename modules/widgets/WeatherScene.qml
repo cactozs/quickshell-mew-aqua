@@ -1,11 +1,11 @@
 import QtQuick
 import "../../theme"
 
-// Pixel-art weather postcard: checker-dithered sky, sun or moon on its arc,
-// two ridges of hills, a cabin with lit windows on the lake, firs, rain rings
-// on the water, and the bottom of the scene fading into the chart plate.
-// Everything is painted once into a Canvas on the Theme.unit grid, so it stays
-// crisp, costs nothing per frame and follows the wallpaper palette.
+// Pixel-art weather postcard. Two cached layers (sky behind, land and lake in
+// front) and one live layer on top that animates while animations are on:
+// clouds drift, the sun or moon slides along its arc, mist rolls, rain falls,
+// snow settles, ripples spread across the lake. Everything is painted on the
+// Theme.unit grid, so it stays crisp and follows the wallpaper palette.
 Item {
     id: root
 
@@ -17,6 +17,9 @@ Item {
     property int cell: Theme.unit
     // The chart plate colour: the scene dithers into it at the bottom edge.
     property color fadeColor: Theme.blend(String(Theme.shadow), String(Theme.plate), 0.30)
+    property bool animate: Theme.motion
+    // Frame counter for the live layer. Everything moving is a function of it.
+    property int tick: 0
 
     readonly property var pal: {
         const deep = String(Theme.p.deepest);
@@ -36,11 +39,13 @@ Item {
                 water: Theme.blend(deep, acc, 0.16),
                 waterLit: Theme.blend(acc, light, 0.20),
                 cloud: Theme.blend(plate, acc, 0.18),
+                cloudLow: Theme.blend(deep, acc, 0.30),
                 dust: Theme.blend(light, acc, 0.30),
                 body: light,
                 bodyDim: Theme.blend(light, acc, 0.40),
                 glow: Theme.blend(light, acc, 0.60),
                 wall: Theme.blend(plate, acc, 0.45),
+                snow: Theme.blend(acc, light, 0.30),
                 ink: deep,
                 warm: String(Theme.signal)
             };
@@ -57,11 +62,13 @@ Item {
             water: Theme.blend(acc, deep, 0.30),
             waterLit: Theme.blend(light, acc, 0.25),
             cloud: Theme.blend(light, plate, 0.30),
+            cloudLow: Theme.blend(acc, plate, 0.25),
             dust: Theme.blend(light, acc, 0.40),
             body: Theme.blend(light, "white", 0.25),
             bodyDim: Theme.blend(acc, plate, 0.35),
             glow: Theme.blend(light, "white", 0.10),
             wall: Theme.blend(light, plate, 0.30),
+            snow: Theme.blend(light, "white", 0.45),
             ink: deep,
             warm: String(Theme.signal)
         };
@@ -70,11 +77,23 @@ Item {
     // Ordered 4x4 dither: turns a plain rectangle into a graded fade.
     readonly property var bayer: [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 
-    onKindChanged: canvas.requestPaint()
-    onNightChanged: canvas.requestPaint()
-    onProgressChanged: canvas.requestPaint()
-    onCellChanged: canvas.requestPaint()
-    onFadeColorChanged: canvas.requestPaint()
+    onKindChanged: root.repaint()
+    onNightChanged: root.repaint()
+    onProgressChanged: root.repaint()
+    onCellChanged: root.repaint()
+    onFadeColorChanged: root.repaint()
+    onWidthChanged: root.repaint()
+    onHeightChanged: root.repaint()
+    onAnimateChanged: {
+        root.tick = 0;
+        canvas.requestPaint();
+    }
+
+    function repaint(): void {
+        backCache.requestPaint();
+        frontCache.requestPaint();
+        canvas.requestPaint();
+    }
 
     // Deterministic noise: the scene must look the same on every repaint.
     function prand(i: real): real {
@@ -82,17 +101,30 @@ Item {
         return v - Math.floor(v);
     }
 
-    function ridgeTop(x: int, cols: int, horizon: int): int {
-        const peaks = [[0.16, 0.46], [0.40, 0.62], [0.70, 0.34], [0.92, 0.44]];
-        let h = 0.10;
-        for (const peak of peaks) {
-            const d = (x / cols - peak[0]) / 0.17;
-            h = Math.max(h, peak[1] * Math.exp(-d * d));
-        }
-        return Math.max(0, Math.round(horizon - h * horizon));
+    function gridCols(): int {
+        return Math.ceil(width / root.cell);
     }
 
-    // A four-step sky with checkerboard dithering between the steps.
+    function gridRows(): int {
+        return Math.ceil(height / root.cell);
+    }
+
+    function horizonOf(rows: int): int {
+        return Math.round(rows * 0.60);
+    }
+
+    function bodyCentre(cols: int, horizon: int): var {
+        const r = Math.max(5, Math.round(horizon * 0.17));
+        const wobble = root.animate ? Math.sin(root.tick * 0.055) * 0.030 : 0;
+        const p = Math.max(0, Math.min(1, root.progress + wobble));
+        const bob = root.animate ? Math.round(Math.sin(root.tick * 0.09) * 1.2) : 0;
+        const cx = Math.round(cols * (0.14 + 0.38 * p));
+        const cy = Math.round(horizon * 0.80 - Math.sin(Math.PI * p) * horizon * 0.42) + bob;
+        return { x: cx, y: cy, r: r };
+    }
+
+    // ---- sky ------------------------------------------------------------------
+
     function paintSky(ctx, cols: int, horizon: int): void {
         const s = root.cell;
         const tones = [root.pal.sky0, root.pal.sky1, root.pal.sky2, root.pal.sky3];
@@ -118,13 +150,18 @@ Item {
         }
     }
 
+    // ---- animate: stars --------------------------------------------------------
+
     function paintStars(ctx, cols: int, horizon: int): void {
         const s = root.cell;
         ctx.fillStyle = root.pal.glow;
         const count = Math.round(cols * 0.22);
+        const blink = root.animate ? Math.floor(root.tick / 8) : 0;
         for (let i = 0; i < count; i++) {
             const x = Math.floor(root.prand(i * 3.1) * cols);
             const y = Math.floor(root.prand(i * 7.7 + 1.3) * horizon * 0.68);
+            if (root.animate && root.prand(i * 21.3 + blink * 1.7) > 0.82)
+                continue;
             ctx.fillRect(x * s, y * s, s, s);
             if (root.prand(i * 5.5) > 0.86) {
                 ctx.fillRect((x + 1) * s, y * s, s, s);
@@ -135,23 +172,48 @@ Item {
         }
     }
 
-    // Sun or moon: the same wet-pixel disc, with a dithered halo by day and
-    // craters by night.
-    function paintBody(ctx, cols: int, horizon: int): int {
+    // ---- animate: sun or moon ---------------------------------------------------
+
+    function paintBody(ctx, cols: int, horizon: int): void {
         const s = root.cell;
-        const r = Math.max(5, Math.round(horizon * 0.17));
-        const cx = Math.round(cols * (0.14 + 0.38 * root.progress));
-        const cy = Math.round(horizon * 0.80 - Math.sin(Math.PI * root.progress) * horizon * 0.42);
+        const spot = root.bodyCentre(cols, horizon);
+        const cx = spot.x;
+        const cy = spot.y;
+        const r = spot.r;
+
         if (!root.night) {
+            // Halo as broken dashes, plus slow rays that turn with the clock.
             ctx.fillStyle = root.pal.glow;
             for (let y = -r - 4; y <= r + 4; y++) {
-                for (let x = -r - 4; x <= r + 4; x++) {
-                    const d = Math.sqrt(x * x + y * y);
-                    if (d > r + 0.6 && d <= r + 4 && ((x + y) & 1) === 0)
+                const outer = Math.floor(Math.sqrt(Math.max(0, (r + 4) * (r + 4) - y * y)));
+                const inner = Math.floor(Math.sqrt(Math.max(0, (r + 0.6) * (r + 0.6) - y * y)));
+                if (outer <= inner)
+                    continue;
+                const off = (y & 1) === 0 ? 0 : 1;
+                for (let x = outer; x > inner; x -= 2)
+                    if (((x + y) & 1) === 0 || off === 0)
                         ctx.fillRect((cx + x) * s, (cy + y) * s, s, s);
+                for (let x = -outer; x < -inner; x += 2)
+                    if (((x + y) & 1) === 0 || off === 0)
+                        ctx.fillRect((cx + x) * s, (cy + y) * s, s, s);
+            }
+            if (root.kind === "clear") {
+                const spin = root.animate ? root.tick * 0.006 : 0;
+                for (let i = 0; i < 14; i++) {
+                    const angle = (i / 14) * Math.PI * 2 + spin;
+                    const len = 3 + ((i % 3) === 0 ? 2 : 0);
+                    for (let k = 0; k < len; k++) {
+                        const rad = r + 6 + k * 2;
+                        const x = Math.round(cx + Math.cos(angle) * rad);
+                        const y = Math.round(cy + Math.sin(angle) * rad);
+                        if (y > horizon - 2)
+                            continue;
+                        ctx.fillRect(x * s, y * s, s, s);
+                    }
                 }
             }
         }
+
         ctx.fillStyle = root.pal.body;
         for (let y = -r; y <= r; y++) {
             const w = Math.floor(Math.sqrt(Math.max(0, r * r - y * y)));
@@ -169,39 +231,66 @@ Item {
                 ctx.fillRect((px - rr) * s, (py + rr) * s, (rr * 2 + 1) * s, s);
             }
         }
-        return cx;
     }
 
-    function paintClouds(ctx, cols: int, horizon: int): void {
+    // ---- animate: clouds --------------------------------------------------------
+
+    // One cloud row: solid belly, two dithered pixels on each side.
+    function cloudRow(ctx, cx: int, y: int, half: int): void {
         const s = root.cell;
-        const many = root.kind !== "clear";
-        ctx.fillStyle = root.pal.cloud;
-        const count = many ? 4 : 2;
-        for (let c = 0; c < count; c++) {
-            const cx = Math.round(cols * (0.10 + c * 0.23 + root.prand(c * 2.7) * 0.08));
-            const cy = Math.round(horizon * (0.50 + root.prand(c + 9) * 0.14));
-            const w = Math.round(cols * (many ? 0.14 : 0.10));
-            const h = Math.max(2, Math.round(horizon * 0.06));
-            for (let y = -h; y <= h; y++) {
-                for (let x = -w; x <= w; x++) {
-                    const d = (x * x) / (w * w) + (y * y) / (h * h);
-                    if (d > 1)
-                        continue;
-                    // Solid belly, dithered rim: reads as a cloud, not noise.
-                    if (d > 0.55 && ((x + y) & 1) === 0)
-                        continue;
-                    ctx.fillRect((cx + x) * s, (cy + y) * s, s, s);
-                }
+        if (half <= 0)
+            return;
+        const core = Math.max(0, half - 2);
+        if (core > 0)
+            ctx.fillRect((cx - core) * s, y * s, core * 2 * s, s);
+        for (let k = 0; k < 2; k++) {
+            if (((cx + k + y) & 1) === 0) {
+                ctx.fillRect((cx + core + k) * s, y * s, s, s);
+                ctx.fillRect((cx - core - 1 - k) * s, y * s, s, s);
             }
         }
     }
+
+    // Clouds drift slowly to the right; the deck is thicker under rain and
+    // overcast, and the sun only shows through when the sky is clear.
+    function paintClouds(ctx, cols: int, horizon: int): void {
+        const s = root.cell;
+        const heavy = root.kind === "storm" || root.kind === "rain" || root.kind === "snow";
+        const deck = root.kind === "cloud";
+        const count = root.kind === "clear" ? 2 : (deck ? 6 : (heavy ? 5 : 4));
+        for (let c = 0; c < count; c++) {
+            const w = Math.round(cols * (deck ? 0.20 : (heavy ? 0.13 : 0.11))
+                * (0.8 + root.prand(c * 3.3) * 0.5));
+            const h = Math.max(2, Math.round(horizon * (deck ? 0.075 : 0.06)));
+            const drift = root.animate ? root.tick * 0.22 : 0;
+            const span = cols + w * 3;
+            const raw = (root.prand(c * 2.7) * span + drift + c * cols * 0.19) % span;
+            const cx = Math.round(raw - w);
+            const cy = Math.round(horizon * (0.46 + root.prand(c + 9) * 0.20));
+            for (let y = -h; y <= h; y++) {
+                const half = Math.round(w * Math.sqrt(Math.max(0, 1 - (y * y) / (h * h))));
+                if (y === h)
+                    continue;
+                // Loaded skies get a dark underside, so the deck reads as
+                // heavy cloud instead of dissolving into the sky.
+                ctx.fillStyle = heavy && y > 0 ? root.pal.cloudLow : root.pal.cloud;
+                root.cloudRow(ctx, cx, cy + y, half);
+            }
+        }
+    }
+
+    // ---- animate: bucket and ground ---------------------------------------------
 
     function paintBirds(ctx, cols: int, horizon: int): void {
         const s = root.cell;
         ctx.fillStyle = root.pal.ink;
         for (let i = 0; i < 3; i++) {
-            const x = Math.round(cols * (0.30 + i * 0.14));
-            const y = Math.round(horizon * (0.20 + (i % 2) * 0.09));
+            const glide = root.animate ? Math.round(root.tick * 0.12) % (cols + 40) : 0;
+            const x = Math.round(cols * (0.30 + i * 0.14)) + glide;
+            const bob = root.animate ? Math.round(Math.sin(root.tick * 0.1 + i) * 1.2) : 0;
+            const y = Math.round(horizon * (0.20 + (i % 2) * 0.09)) + bob;
+            if (x > cols + 4)
+                continue;
             ctx.fillRect((x - 2) * s, (y - 1) * s, s, s);
             ctx.fillRect((x + 2) * s, (y - 1) * s, s, s);
             ctx.fillRect((x - 1) * s, y * s, s, s);
@@ -210,7 +299,41 @@ Item {
         }
     }
 
-    // Far ridge: sharp peaks, dithered shoulder.
+    // ---- animate: mist ------------------------------------------------------------
+
+    // Wide dashed bands rolling across the valley; they hide more of the hills
+    // the further down the mist sits.
+    function paintFog(ctx, cols: int, horizon: int): void {
+        const s = root.cell;
+        ctx.fillStyle = root.pal.dust;
+        for (let b = 0; b < 7; b++) {
+            const y = Math.round(horizon * (0.46 + b * 0.10)
+                + root.prand(b * 2.2) * horizon * 0.03);
+            const thick = 1 + (b % 2);
+            const dir = (b % 2) === 0 ? 1 : -1;
+            const shift = root.animate ? Math.round(root.tick * (0.12 + (b % 3) * 0.05) * dir) : 0;
+            const dash = 4 + (b % 3);
+            const gap = 6 + (b % 4) * 2;
+            ctx.fillStyle = b % 2 === 0 ? root.pal.dust : root.pal.glow;
+            for (let x = -dash * 2; x < cols + dash * 2; x += dash + gap) {
+                const sx = ((x + shift) % (cols + dash * 2) + cols + dash * 2) % (cols + dash * 2) - dash * 2;
+                ctx.fillRect(sx * s, y * s, dash * s, thick * s);
+            }
+        }
+    }
+
+    // ---- land: ridge, hills, lake, cabin ------------------------------------------
+
+    function ridgeTop(x: int, cols: int, horizon: int): int {
+        const peaks = [[0.16, 0.46], [0.40, 0.62], [0.70, 0.34], [0.92, 0.44]];
+        let h = 0.10;
+        for (const peak of peaks) {
+            const d = (x / cols - peak[0]) / 0.17;
+            h = Math.max(h, peak[1] * Math.exp(-d * d));
+        }
+        return Math.max(0, Math.round(horizon - h * horizon));
+    }
+
     function paintRidge(ctx, cols: int, horizon: int): void {
         const s = root.cell;
         ctx.fillStyle = root.pal.ridge;
@@ -226,8 +349,6 @@ Item {
         }
     }
 
-    // Near hills: low rolling shapes that sit in front of the peaks and give
-    // the horizon some depth instead of one flat cut.
     function paintHills(ctx, cols: int, horizon: int): void {
         const s = root.cell;
         const tops = [];
@@ -256,7 +377,7 @@ Item {
         ctx.fillRect(0, horizon * s, cols * s, depth * s);
 
         // The sun or moon smears down the lake as dashes that thin out.
-        if (root.kind !== "fog") {
+        if (root.kind !== "fog" && root.kind !== "cloud") {
             ctx.fillStyle = root.pal.glow;
             const span = Math.max(2, Math.round(depth * 0.45));
             for (let i = 0; i < span; i++) {
@@ -269,32 +390,19 @@ Item {
             }
         }
 
+        // Still water rows: short dashes, denser toward the horizon.
         ctx.fillStyle = root.pal.waterLit;
-        const streaks = Math.round(depth * 1.4);
-        for (let i = 0; i < streaks; i++) {
-            const y = horizon + 1 + Math.floor(root.prand(i * 2.3) * Math.max(1, depth - 1));
-            const x = Math.floor(root.prand(i * 5.1 + 3) * cols);
-            const len = 2 + Math.floor(root.prand(i * 7.9) * 5);
-            ctx.fillRect(x * s, y * s, len * s, s);
-        }
-    }
-
-    // Rain rings: squashed pixel ellipses that read as drops hitting the lake.
-    function paintRipples(ctx, cols: int, rows: int, horizon: int): void {
-        const s = root.cell;
-        const depth = rows - horizon;
-        if (depth < 8)
-            return;
-        ctx.fillStyle = root.pal.waterLit;
-        for (let i = 0; i < 6; i++) {
-            const cx = Math.round(cols * (0.08 + root.prand(i * 9.3) * 0.84));
-            const cy = horizon + 3 + Math.round(root.prand(i * 4.1) * (depth - 6));
-            const r = 2 + Math.floor(root.prand(i * 2.7) * 3);
-            for (let a = 0; a < 26; a++) {
-                const ang = (a / 26) * Math.PI * 2;
-                const x = Math.round(cx + Math.cos(ang) * r * 1.9);
-                const y = Math.round(cy + Math.sin(ang) * r * 0.75);
-                ctx.fillRect(x * s, y * s, s, s);
+        const rowsOfDashes = Math.max(2, Math.round(depth * 0.5));
+        for (let r = 0; r < rowsOfDashes; r++) {
+            const y = horizon + 1 + r * 2;
+            if (y >= rows)
+                break;
+            const spread = 6 + r;
+            const count = Math.max(2, Math.round(cols / (spread * 2)));
+            for (let i = 0; i < count; i++) {
+                const x = Math.floor(root.prand(r * 5.7 + i * 3.1) * cols);
+                const len = 1 + Math.floor(root.prand(r * 2.3 + i) * 2);
+                ctx.fillRect(x * s, y * s, len * s, s);
             }
         }
     }
@@ -308,10 +416,15 @@ Item {
             ctx.fillRect((cx - half) * s, y * s, (half * 2 + 1) * s, s);
         }
         ctx.fillRect(cx * s, baseY * s, s, Math.max(2, Math.round(h * 0.16)) * s);
+        if (root.kind === "snow") {
+            ctx.fillStyle = root.pal.snow;
+            for (let i = 0; i < h; i += 3) {
+                const half = Math.max(1, Math.floor(i * 0.34));
+                ctx.fillRect((cx - half) * s, (baseY - h + i) * s, (half * 2 + 1) * s, s);
+            }
+        }
     }
 
-    // The bank, the cabin and the firs, then the cabin's dark smear on the
-    // water underneath it.
     function paintShore(ctx, cols: int, rows: int, horizon: int): void {
         const s = root.cell;
         const bankX = Math.round(cols * 0.30);
@@ -328,8 +441,6 @@ Item {
         const by = horizon + 1;
         const roofH = Math.max(3, Math.round(hh * 0.8));
 
-        // Walls in a mid tone, roof and trim in ink, so the cabin reads as a
-        // house and not another dark blob on the bank.
         ctx.fillStyle = root.pal.wall;
         ctx.fillRect(hx * s, (by - hh) * s, hw * s, hh * s);
         ctx.fillStyle = root.pal.ink;
@@ -373,70 +484,21 @@ Item {
         root.fir(ctx, Math.round(cols * 0.52), horizon + 1, Math.round(treeH * 0.75));
         root.fir(ctx, Math.round(cols * 0.78), horizon + 1, Math.round(treeH * 1.1));
         root.fir(ctx, Math.round(cols * 0.85), horizon, Math.round(treeH * 0.8));
-    }
 
-    function paintRain(ctx, cols: int, rows: int): void {
-        const s = root.cell;
-        ctx.fillStyle = root.pal.dust;
-        const count = Math.round(cols * 1.0);
-        for (let i = 0; i < count; i++) {
-            const x = Math.floor(root.prand(i * 1.7) * cols);
-            const y = Math.floor(root.prand(i * 4.3 + 2) * rows * 0.92);
-            const len = 2 + Math.floor(root.prand(i * 8.1) * 3);
-            for (let k = 0; k < len; k++)
-                ctx.fillRect((x + k) * s, (y + k) * s, s, s);
-        }
-    }
-
-    function paintSnow(ctx, cols: int, rows: int): void {
-        const s = root.cell;
-        ctx.fillStyle = root.pal.glow;
-        const count = Math.round(cols * 0.9);
-        for (let i = 0; i < count; i++) {
-            const x = Math.floor(root.prand(i * 2.9) * cols);
-            const y = Math.floor(root.prand(i * 6.1 + 4) * rows * 0.9);
-            ctx.fillRect(x * s, y * s, s, s);
-            if (root.prand(i * 11.3) > 0.72) {
-                ctx.fillRect((x + 1) * s, y * s, s, s);
-                ctx.fillRect(x * s, (y + 1) * s, s, s);
-                ctx.fillRect((x + 1) * s, (y + 1) * s, s, s);
+        // Snow settles on the bank and the roof line.
+        if (root.kind === "snow") {
+            ctx.fillStyle = root.pal.snow;
+            ctx.fillRect(bankX * s, horizon * s, Math.round(cols * 0.7) * s, s);
+            for (let i = 0; i < roofH; i += 2) {
+                const half = Math.round((i + 1) * (hw / 2 + 2) / roofH);
+                ctx.fillRect((hx + Math.round(hw / 2) - half) * s, (by - hh - roofH + i) * s,
+                    (half * 2 + 1) * s, s);
             }
         }
-    }
-
-    // Mist: wide dithered bands that eat the hills a row at a time.
-    function paintFog(ctx, cols: int, horizon: int): void {
-        const s = root.cell;
-        ctx.fillStyle = root.pal.dust;
-        for (let b = 0; b < 5; b++) {
-            const y = Math.round(horizon * (0.48 + b * 0.11) + root.prand(b * 2.2) * horizon * 0.03);
-            const thick = 1 + (b % 2);
-            for (let x = 0; x < cols; x++) {
-                if (((x + b) & 1) === 0)
-                    ctx.fillRect(x * s, y * s, s, thick * s);
-            }
-        }
-    }
-
-    // The bolt drops through the lower sky, clear of the title block: a pale
-    // core with a two-pixel halo so it still reads through the rain.
-    function paintBolt(ctx, cols: int, horizon: int): void {
-        const s = root.cell;
-        const bx = Math.round(cols * 0.27);
-        const top = Math.round(horizon * 0.40);
-        const steps = [[0, 0], [3, 5], [-3, 10], [2, 15], [5, 20], [-2, 25], [2, 30],
-            [-3, 35], [0, 40], [3, 45], [4, 22], [-6, 28]];
-        ctx.fillStyle = root.pal.glow;
-        for (const step of steps)
-            ctx.fillRect((bx + step[0] - 1) * s, (top + step[1] - 1) * s, 6 * s, 6 * s);
-        ctx.fillStyle = root.pal.body;
-        for (const step of steps)
-            ctx.fillRect((bx + step[0]) * s, (top + step[1]) * s, 4 * s, 4 * s);
     }
 
     // Bottom of the scene dithers into the chart plate, so the picture hands
-    // over to the time row instead of stopping at a hard seam. The band is
-    // given as fractions of the scene height (0..1).
+    // over to the time row instead of stopping at a hard seam.
     function paintFade(ctx, cols: int, rows: int, from: real, to: real): void {
         const s = root.cell;
         const y0 = Math.round(rows * from);
@@ -457,8 +519,6 @@ Item {
         }
     }
 
-    // Foreground grass, painted last so it stays a crisp silhouette over the
-    // fade: the picture keeps its front edge all the way down.
     function paintGrass(ctx, cols: int, rows: int): void {
         const s = root.cell;
         ctx.fillStyle = root.pal.ink;
@@ -477,6 +537,142 @@ Item {
         ctx.fillRect(0, (rows - 1) * s, cols * s, s);
     }
 
+    // ---- animate: precipitation ---------------------------------------------------
+
+    // Rain streaks fall a cell or two per frame and wrap around the bottom.
+    function paintRain(ctx, cols: int, rows: int, heavy: bool): void {
+        const s = root.cell;
+        ctx.fillStyle = root.pal.dust;
+        const count = Math.round(cols * (heavy ? 0.85 : 0.6));
+        const span = Math.ceil(rows * 0.95);
+        for (let i = 0; i < count; i++) {
+            const x = Math.floor(root.prand(i * 1.7) * cols);
+            const base = Math.floor(root.prand(i * 4.3 + 2) * span);
+            const speed = 1 + Math.floor(root.prand(i * 9.7) * 2);
+            const y = root.animate ? (base + root.tick * speed) % span : base;
+            const len = 2 + (root.prand(i * 8.1) > 0.65 ? 1 : 0);
+            for (let k = 0; k < len; k++)
+                ctx.fillRect((x + k) * s, (y + k) * s, s, s);
+        }
+    }
+
+    function paintSnow(ctx, cols: int, rows: int): void {
+        const s = root.cell;
+        ctx.fillStyle = root.pal.glow;
+        const count = Math.round(cols * 0.9);
+        const span = Math.ceil(rows * 0.9);
+        for (let i = 0; i < count; i++) {
+            const baseY = Math.floor(root.prand(i * 6.1 + 4) * span);
+            const sway = root.animate
+                ? Math.round(Math.sin(root.tick * 0.12 + i * 1.7) * 1.6) : 0;
+            const x = Math.floor(root.prand(i *2.9) * cols) + sway;
+            const y = root.animate ? (baseY + Math.floor(root.tick * 0.35 + root.prand(i) * 3)) % span : baseY;
+            ctx.fillRect(x * s, y * s, s, s);
+            if (root.prand(i * 11.3) > 0.72) {
+                ctx.fillRect((x + 1) * s, y * s, s, s);
+                ctx.fillRect(x * s, (y + 1) * s, s, s);
+                ctx.fillRect((x + 1) * s, (y + 1) * s, s, s);
+            }
+        }
+    }
+
+    // Rain rings: squashed ellipses that grow and fade out on the lake.
+    function paintRipples(ctx, cols: int, rows: int, horizon: int): void {
+        const s = root.cell;
+        const depth = rows - horizon;
+        if (depth < 8)
+            return;
+        ctx.fillStyle = root.pal.waterLit;
+        for (let i = 0; i < 5; i++) {
+            const cx = Math.round(cols * (0.08 + root.prand(i * 9.3) * 0.84));
+            const cy = horizon + 3 + Math.round(root.prand(i * 4.1) * (depth - 6));
+            const grow = root.animate
+                ? (root.prand(i * 3.9) * 6 + root.tick * 0.09) % 6
+                : 2 + root.prand(i * 2.7) * 3;
+            const r = Math.max(1, grow);
+            const dense = grow < 4;
+            for (let a = 0; a < 22; a++) {
+                if (!dense && (a & 1) === 1)
+                    continue;
+                const ang = (a / 22) * Math.PI * 2;
+                const x = Math.round(cx + Math.cos(ang) * r * 1.9);
+                const y = Math.round(cy + Math.sin(ang) * r * 0.75);
+                ctx.fillRect(x * s, y * s, s, s);
+            }
+        }
+    }
+
+    // The bolt drops through the lower sky, clear of the title block: a pale
+    // core with a two-pixel halo so it still reads through the rain.
+    function paintBolt(ctx, cols: int, horizon: int): void {
+        const s = root.cell;
+        const bx = Math.round(cols * 0.27);
+        const top = Math.round(horizon * 0.40);
+        const steps = [[0, 0], [3, 5], [-3, 10], [2, 15], [5, 20], [-2, 25], [2, 30],
+            [-3, 35], [0, 40], [3, 45], [4, 22], [-6, 28]];
+        // The halo breathes, the core stays lit: a bolt that blinks out reads
+        // as a glitch rather than as lightning.
+        const swell = root.animate ? (root.tick % 14 < 4 ? 2 : 1) : 1;
+        ctx.fillStyle = root.pal.glow;
+        for (const step of steps)
+            ctx.fillRect((bx + step[0] - swell) * s, (top + step[1] - swell) * s,
+                (4 + swell * 2) * s, (4 + swell * 2) * s);
+        ctx.fillStyle = root.pal.body;
+        for (const step of steps)
+            ctx.fillRect((bx + step[0]) * s, (top + step[1]) * s, 4 * s, 4 * s);
+    }
+
+    // ---- layers -------------------------------------------------------------------
+
+    // Static sky, painted once per condition or palette change.
+    Canvas {
+        id: backCache
+
+        anchors.fill: parent
+        antialiasing: false
+        renderTarget: Canvas.Image
+
+        onPaint: {
+            const ctx = getContext("2d");
+            ctx.clearRect(0, 0, width, height);
+            const cols = root.gridCols();
+            const rows = root.gridRows();
+            if (cols < 8 || rows < 8)
+                return;
+            root.paintSky(ctx, cols, root.horizonOf(rows));
+        }
+    }
+
+    // Static land, lake, cabin and the dissolve into the chart plate.
+    Canvas {
+        id: frontCache
+
+        anchors.fill: parent
+        antialiasing: false
+        renderTarget: Canvas.Image
+
+        onPaint: {
+            const ctx = getContext("2d");
+            ctx.clearRect(0, 0, width, height);
+            const cols = root.gridCols();
+            const rows = root.gridRows();
+            if (cols < 8 || rows < 8)
+                return;
+            const horizon = root.horizonOf(rows);
+            if (root.kind !== "fog") {
+                root.paintRidge(ctx, cols, horizon);
+                root.paintHills(ctx, cols, horizon);
+            }
+            const spot = root.bodyCentre(cols, horizon);
+            root.paintWater(ctx, cols, rows, horizon, spot.x);
+            root.paintShore(ctx, cols, rows, horizon);
+            root.paintFade(ctx, cols, rows, 0.40, 0.98);
+            root.paintGrass(ctx, cols, rows);
+            root.paintFade(ctx, cols, rows, 0.90, 1.0);
+        }
+    }
+
+    // Everything that moves, composited over the two cached layers.
     Canvas {
         id: canvas
 
@@ -487,52 +683,49 @@ Item {
         onPaint: {
             const ctx = getContext("2d");
             ctx.clearRect(0, 0, width, height);
-            const s = root.cell;
-            const cols = Math.ceil(width / s);
-            const rows = Math.ceil(height / s);
+            const cols = root.gridCols();
+            const rows = root.gridRows();
             if (cols < 8 || rows < 8)
                 return;
+            const horizon = root.horizonOf(rows);
 
-            const horizon = Math.round(rows * 0.60);
+            ctx.drawImage(backCache, 0, 0, width, height);
 
-            root.paintSky(ctx, cols, horizon);
             if (root.night && root.kind !== "fog")
                 root.paintStars(ctx, cols, horizon);
+            // Cloud is overcast: the deck stays shut, nothing else shows through.
             if (root.kind !== "clear")
                 root.paintClouds(ctx, cols, horizon);
-            if (root.kind !== "fog")
+            if (root.kind === "clear" || root.kind === "rain" || root.kind === "snow")
                 root.paintBody(ctx, cols, horizon);
             if (root.kind === "clear" && !root.night)
                 root.paintBirds(ctx, cols, horizon);
-            if (root.kind !== "fog") {
-                root.paintRidge(ctx, cols, horizon);
-                root.paintHills(ctx, cols, horizon);
-            }
 
-            const bodyX = Math.round(cols * (0.14 + 0.38 * root.progress));
-            root.paintWater(ctx, cols, rows, horizon, bodyX);
+            ctx.drawImage(frontCache, 0, 0, width, height);
+
+            if (root.kind === "fog")
+                root.paintFog(ctx, cols, horizon);
             if (root.kind === "rain" || root.kind === "storm")
                 root.paintRipples(ctx, cols, rows, horizon);
-            root.paintShore(ctx, cols, rows, horizon);
-
-            if (root.kind === "fog") {
-                root.paintFog(ctx, cols, horizon);
-                root.paintFog(ctx, cols, Math.round(horizon * 1.35));
-            }
             if (root.kind === "rain")
-                root.paintRain(ctx, cols, rows);
+                root.paintRain(ctx, cols, rows, false);
             if (root.kind === "storm") {
                 root.paintBolt(ctx, cols, horizon);
-                root.paintRain(ctx, cols, rows);
+                root.paintRain(ctx, cols, rows, true);
             }
             if (root.kind === "snow")
                 root.paintSnow(ctx, cols, rows);
+        }
+    }
 
-            // Picture sinks into the plate, the grass stays on top of that,
-            // then its roots dissolve too so nothing ends on a hard edge.
-            root.paintFade(ctx, cols, rows, 0.40, 0.98);
-            root.paintGrass(ctx, cols, rows);
-            root.paintFade(ctx, cols, rows, 0.90, 1.0);
+    // ~7 fps is enough for a pixel postcard and cheap on the CPU.
+    Timer {
+        interval: 145
+        repeat: true
+        running: root.animate
+        onTriggered: {
+            root.tick += 1;
+            canvas.requestPaint();
         }
     }
 }

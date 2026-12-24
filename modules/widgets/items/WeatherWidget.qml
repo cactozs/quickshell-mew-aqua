@@ -302,7 +302,7 @@ Item {
             text: {
                 const chance = root.slot ? Number(root.slot.chance ?? 0) : 0;
                 return (root.previewing ? "прогноз · " : "сейчас · ")
-                    + root.shownTemp + "° · дождь " + chance + "%";
+                    + root.shownTemp + "° · осадки " + chance + "%";
             }
             family: Theme.monoFont
             pixelSize: Theme.micro
