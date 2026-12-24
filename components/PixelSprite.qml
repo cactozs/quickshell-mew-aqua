@@ -1,13 +1,13 @@
 import QtQuick
 import "../theme"
 
-// Animated pixel sprite. Frames are arrays of equal-length strings; palette
+// Animated pixel sprite. Frames are arrays of equal-length strings; colors
 // maps each character to a color. The timer runs at 4-8 fps on purpose.
 Item {
     id: root
 
     property var frames: []
-    property var palette: ({})
+    property var colors: ({})
     property int frame: 0
     property int pixelSize: 2
     property bool animated: true
@@ -23,7 +23,7 @@ Item {
     implicitHeight: root.rows * root.pixelSize
 
     function colorFor(ch: string): color {
-        return root.palette[ch] ?? "transparent";
+        return root.colors[ch] ?? "transparent";
     }
 
     Canvas {

@@ -38,6 +38,8 @@ Singleton {
     property bool devicesRead: false
     property bool devicesDirty: false
     property bool restored: false
+    property bool warnedPactl: false
+    property int emptyReads: 0
 
     function volumeLabel(): string {
         return root.effectiveMuted ? "mute" : root.percent + "%";
@@ -68,6 +70,24 @@ Singleton {
 
     function changeVolume(delta: real): void {
         root.setVolume(root.volume + delta);
+    }
+
+    // pactl answers with an error line, not JSON, until pipewire-pulse accepts
+    // connections, and the shell can start before it. An empty list is not
+    // worth a warning every reload; it just retries for a while.
+    function parseJsonList(raw: string): var {
+        const body = String(raw ?? "").trim();
+        if (body === "")
+            return [];
+        try {
+            const parsed = JSON.parse(body);
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            if (!root.warnedPactl)
+                console.warn("mew.aqua: cannot parse pactl devices:", e);
+            root.warnedPactl = true;
+            return [];
+        }
     }
 
     function refreshDevices(): void {
@@ -200,14 +220,16 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 const parts = text.split("@@");
-                let sinks = [];
-                let sources = [];
-                try {
-                    sinks = JSON.parse(parts[0] ?? "[]");
-                    sources = JSON.parse(parts[1] ?? "[]");
-                } catch (e) {
-                    console.warn("mew.aqua: cannot parse pactl devices:", e);
+                const sinks = root.parseJsonList(parts[0]);
+                const sources = root.parseJsonList(parts[1]);
+                if (sinks.length === 0 && sources.length === 0) {
+                    if (root.emptyReads < 10) {
+                        root.emptyReads += 1;
+                        devRefresh.restart();
+                    }
+                    return;
                 }
+                root.emptyReads = 0;
                 const defaults = String(parts[2] ?? "").trim().split("\n");
                 root.defaultSink = defaults[0] ?? "";
                 root.defaultSource = defaults[1] ?? "";

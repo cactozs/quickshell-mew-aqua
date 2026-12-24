@@ -13,7 +13,7 @@ find_tool() {
     if [ -n "${QMLLINT:-}" ]; then echo "$QMLLINT"; return; fi
     if command -v qmllint >/dev/null 2>&1; then command -v qmllint; return; fi
     if [ -x /usr/lib/qt6/bin/qmllint ]; then echo /usr/lib/qt6/bin/qmllint; return; fi
-    ls -t /nix/store/*-qtdeclarative-*/bin/qmllint 2>/dev/null | head -n 1 || true
+    ls -d /nix/store/*-qtdeclarative-*/bin/qmllint 2>/dev/null | sort -V | tail -n 1 || true
 }
 
 qmllint=$(find_tool)

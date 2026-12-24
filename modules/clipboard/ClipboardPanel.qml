@@ -135,7 +135,7 @@ PixelPopup {
         anchors.right: parent.right
         anchors.top: search.bottom
         anchors.topMargin: Theme.s2
-        anchors.bottom: footer.top
+        anchors.bottom: footerBar.top
         anchors.bottomMargin: Theme.s2
         clip: true
         currentIndex: root.currentIndex
@@ -303,7 +303,7 @@ PixelPopup {
     }
 
     Row {
-        id: footer
+        id: footerBar
 
         anchors.left: parent.left
         anchors.right: parent.right

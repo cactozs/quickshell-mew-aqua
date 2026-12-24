@@ -189,7 +189,7 @@ Item {
             anchors.topMargin: Math.round(tempText.height * 0.34)
             animated: false
             pixelSize: Theme.unit
-            palette: ({ "#": Theme.clockColor })
+            colors: ({ "#": Theme.clockColor })
             frames: [[
                 "..######..",
                 "..######..",
@@ -397,7 +397,7 @@ Item {
                 anchors.centerIn: parent
                 animated: false
                 pixelSize: Theme.unit
-                palette: ({ "#": Theme.signal })
+                colors: ({ "#": Theme.signal })
                 frames: [[
                     "......####......",
                     "....########....",
@@ -460,7 +460,9 @@ Item {
         property date date: new Date()
 
         interval: 30000
-        running: true
+        // Only while the card is actually on screen (hidden widget, hidden
+        // layer, unopened settings page): a hidden postcard has no clock.
+        running: root.visible
         repeat: true
         onTriggered: date = new Date()
     }

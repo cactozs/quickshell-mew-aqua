@@ -60,7 +60,7 @@ Item {
                 "..###..",
                 "...#..."
             ]]
-            palette: ({ "#": heart.index === 1 ? Theme.signal : Theme.dot })
+            colors: ({ "#": heart.index === 1 ? Theme.signal : Theme.dot })
 
             onBurstChanged: {
                 if (burst > 0)

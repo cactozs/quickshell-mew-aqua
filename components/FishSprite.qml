@@ -92,7 +92,7 @@ PixelSprite {
         ]
     ]
 
-    palette: root.variants[root.variant] ?? root.variants.gold
+    colors: root.variants[root.variant] ?? root.variants.gold
     frames: root.swimFrames
     pixelSize: 2
     animated: true

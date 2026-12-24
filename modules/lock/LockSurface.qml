@@ -115,7 +115,7 @@ Item {
         anchors.verticalCenterOffset: 40
 
         width: plateWidth
-        height: content.implicitHeight + Theme.s4 * 2
+        height: column.implicitHeight + Theme.s4 * 2
         fillColor: Theme.plate
         borderColor: Theme.line
         notch: Theme.notch
@@ -124,7 +124,7 @@ Item {
         padding: Theme.s4
 
         Column {
-            id: content
+            id: column
 
             anchors.fill: parent
             spacing: Theme.s2

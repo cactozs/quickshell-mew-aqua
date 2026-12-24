@@ -75,3 +75,6 @@ jobs:
           qmllint $files 2>&1 | tee /tmp/qmllint.log
           echo "ok: all $(wc -w <<< "$files") QML files parse"
           echo "warnings: $(grep -c '^Warning:' /tmp/qmllint.log || true)"
+
+      - name: Palette and layout unit tests
+        run: ./tests/run.sh

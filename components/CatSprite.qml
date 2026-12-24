@@ -259,7 +259,7 @@ PixelSprite {
     }
 
     frames: root.shownFrames
-    palette: root.catPalette
+    colors: root.catPalette
     animated: true
     fps: root.mood === "happy" ? 4 : (root.mood === "sleep" ? 1 : 2)
 }

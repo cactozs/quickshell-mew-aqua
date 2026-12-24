@@ -30,12 +30,14 @@ the wallpaper, the system theme and the matugen palette.
 ```sh
 qs -p ~/.config/quickshell         # run the shell (hot-reloads on save)
 ./lint.sh                          # qmllint with the Qt/Quickshell type paths
+./tests/run.sh                     # qmltestrunner: palette maths and contrast
 ./.github/scripts/check-qml-imports.sh   # every quoted import must resolve
 qs ipc call launcher toggle        # exercise a panel (see README for all)
 ```
 
-CI runs the import check, the untracked-state check, a `ShellRoot` grep and
-`qmllint` in an `archlinux` container (warnings reported, syntax errors fail).
+CI runs the import check, the untracked-state check, a `ShellRoot` grep,
+`qmllint` and the unit tests in an `archlinux` container (warnings reported,
+syntax errors fail).
 Releases: push a `v*` tag.
 
 ## Coding Style & Naming Conventions

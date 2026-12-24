@@ -29,7 +29,7 @@ PixelPopup {
     }
 
     PanelTitle {
-        id: header
+        id: titleBar
 
         anchors.left: parent.left
         anchors.right: parent.right
@@ -46,7 +46,7 @@ PixelPopup {
 
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.top: header.bottom
+        anchors.top: titleBar.bottom
         anchors.topMargin: Theme.s2
         anchors.bottom: parent.bottom
         clip: true

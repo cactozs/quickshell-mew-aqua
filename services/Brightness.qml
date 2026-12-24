@@ -5,22 +5,37 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 
-// Backlight polling. brightnessctl has no change signal, so one small read a
-// second is cheaper than wrapping every keybind.
+// Backlight state from sysfs: reading two files a second is free, while
+// spawning brightnessctl every second was a process per tick. Setting still
+// goes through brightnessctl, which picks the device and handles the
+// brightness permissions the same way the media keys do.
 Singleton {
     id: root
 
     property real percent: 0
     property bool available: false
     property bool hasRead: false
-    property bool dirty: false
+    // Directory under /sys/class/backlight, found once at startup.
+    property string node: ""
 
-    function refresh(): void {
-        if (proc.running) {
-            root.dirty = true;
+    function eval(): void {
+        const max = parseFloat(maxFile.text());
+        const value = parseFloat(brightFile.text());
+        if (!Number.isFinite(max) || max <= 0 || !Number.isFinite(value)) {
+            root.available = false;
             return;
         }
-        proc.running = true;
+        const level = Math.max(0, Math.min(100, value / max * 100));
+        root.available = true;
+        if (!root.hasRead) {
+            root.percent = level;
+            root.hasRead = true;
+            return;
+        }
+        if (Math.abs(level - root.percent) < 0.5)
+            return;
+        root.percent = level;
+        Osd.show("brightness", level / 100, Math.round(level) + "%");
     }
 
     function setPercent(value: real): void {
@@ -32,50 +47,52 @@ Singleton {
     }
 
     Process {
-        id: proc
+        id: nodeProbe
 
-        command: ["brightnessctl", "-m"]
+        command: ["sh", "-c", "printf '%s\\n' /sys/class/backlight/*"]
+        running: true
 
         stdout: StdioCollector {
             onStreamFinished: {
-                const line = text.trim();
-                if (line === "") {
-                    root.available = false;
-                    return;
-                }
-                const parts = line.split(",");
-                if (parts.length < 4)
-                    return;
-                const value = parseFloat(parts[3].replace("%", ""));
-                if (!Number.isFinite(value))
-                    return;
-                root.available = true;
-                if (!root.hasRead) {
-                    root.percent = value;
-                    root.hasRead = true;
-                    return;
-                }
-                if (Math.abs(value - root.percent) < 0.5)
-                    return;
-                root.percent = value;
-                Osd.show("brightness", value / 100, Math.round(value) + "%");
+                const dirs = text.split("\n")
+                    .map(line => line.trim())
+                    .filter(line => line !== "" && !line.includes("*"));
+                if (dirs.length > 0)
+                    root.node = dirs[0];
             }
         }
+    }
 
-        onExited: {
-            if (!root.dirty)
-                return;
-            root.dirty = false;
-            root.refresh();
-        }
+    FileView {
+        id: brightFile
+
+        path: root.node === "" ? "" : root.node + "/brightness"
+        preload: false
+        blockAllReads: true
+        printErrors: false
+
+        onTextChanged: root.eval()
+    }
+
+    FileView {
+        id: maxFile
+
+        path: root.node === "" ? "" : root.node + "/max_brightness"
+        preload: false
+        blockAllReads: true
+        printErrors: false
+
+        onTextChanged: root.eval()
     }
 
     Timer {
         interval: 1000
         repeat: true
-        running: true
-        onTriggered: root.refresh()
-    }
+        running: root.node !== ""
 
-    Component.onCompleted: root.refresh()
+        onTriggered: {
+            brightFile.reload();
+            maxFile.reload();
+        }
+    }
 }

@@ -300,6 +300,7 @@ state/            настройки и данные (в git не попадае
 # проверить локально то же, что делает CI
 .github/scripts/check-qml-imports.sh
 ./lint.sh
+./tests/run.sh
 
 # выпустить версию
 git tag v0.2.0 && git push origin v0.2.0

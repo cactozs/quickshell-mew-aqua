@@ -30,7 +30,7 @@ Column {
 
     property bool checking: false
     property bool checked: false
-    property string state: ""            // fresh | behind | error
+    property string phase: ""            // fresh | behind | error
     property string detail: ""
 
     readonly property string statusText: {
@@ -38,9 +38,9 @@ Column {
             return "спрашиваю github…";
         if (!root.checked)
             return "не проверялось";
-        if (root.state === "fresh")
+        if (root.phase === "fresh")
             return "последний коммит";
-        if (root.state === "behind")
+        if (root.phase === "behind")
             return root.detail;
         return "нет связи";
     }
@@ -57,7 +57,7 @@ Column {
             return;
         root.checking = true;
         root.checked = false;
-        root.state = "";
+        root.phase = "";
         root.detail = "";
         checkProc.running = true;
     }
@@ -120,7 +120,7 @@ Column {
             onStreamFinished: {
                 const line = text.trim();
                 if (line === "") {
-                    root.state = "error";
+                    root.phase = "error";
                     root.detail = "github не ответил — проверь сеть";
                     return;
                 }
@@ -129,10 +129,10 @@ Column {
                 const next = parts[1] ?? "";
                 const day = parts[2] ?? "";
                 if (cur === next) {
-                    root.state = "fresh";
+                    root.phase = "fresh";
                     root.detail = cur.slice(0, 7);
                 } else {
-                    root.state = "behind";
+                    root.phase = "behind";
                     root.detail = cur.slice(0, 7) + " → " + next.slice(0, 7)
                         + (day !== "" ? " · " + day : "");
                 }
@@ -180,7 +180,7 @@ Column {
                     width: 132
                     height: Theme.control
                     text: "обновить"
-                    active: root.state === "behind"
+                    active: root.phase === "behind"
                     onClicked: root.update()
                 }
             }
@@ -221,19 +221,19 @@ Column {
 
             CardNote {
                 width: parent.width
-                visible: root.checked && root.state === "fresh"
+                visible: root.checked && root.phase === "fresh"
                 text: "nixpkgs на последнем коммите — обновлять нечего"
             }
 
             CardNote {
                 width: parent.width
-                visible: root.checked && root.state === "behind"
+                visible: root.checked && root.phase === "behind"
                 text: "upstream ушёл вперёд: «обновить» подтянет его и пересоберёт систему"
             }
 
             CardNote {
                 width: parent.width
-                visible: root.checked && root.state === "error"
+                visible: root.checked && root.phase === "error"
                 text: root.detail
             }
         }
