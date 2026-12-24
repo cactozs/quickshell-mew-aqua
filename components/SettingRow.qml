@@ -10,6 +10,9 @@ Item {
     property string value: ""
     property string icon: ""
     property bool checked: false
+    // Keyboard cursor: same fill step as hover, so the row you are about to
+    // toggle is obvious without a mouse.
+    property bool focused: false
 
     signal toggled()
 
@@ -18,7 +21,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: root.hovered ? Theme.raised : "transparent"
+        color: root.hovered || root.focused ? Theme.raised : "transparent"
 
         Behavior on color {
             enabled: Theme.motion

@@ -31,9 +31,83 @@ PixelPopup {
         Notifs.clear();
     }
 
+    // Keyboard cursor in the list: arrows move it, Delete drops the selected
+    // notification, Enter runs its first action, D toggles do-not-disturb.
+    property int selectedIndex: -1
+
+    function moveSelection(delta: int): void {
+        const count = Notifs.list.length;
+        if (count === 0) {
+            root.selectedIndex = -1;
+            return;
+        }
+        root.selectedIndex = root.selectedIndex < 0
+            ? (delta > 0 ? 0 : count - 1)
+            : (root.selectedIndex + delta + count) % count;
+        list.positionViewAtIndex(root.selectedIndex, ListView.Contain);
+    }
+
+    function dismissSelected(): void {
+        const item = Notifs.list[root.selectedIndex];
+        if (!item)
+            return;
+        const next = Math.min(root.selectedIndex, Notifs.list.length - 2);
+        Notifs.dismiss(item);
+        root.selectedIndex = Notifs.list.length === 0 ? -1 : Math.max(0, next);
+    }
+
+    function acceptSelected(): void {
+        const item = Notifs.list[root.selectedIndex];
+        if (!item)
+            return;
+        const actions = item.actions ?? [];
+        if (actions.length === 0)
+            return;
+        if (typeof actions[0].invoke === "function")
+            actions[0].invoke();
+        Notifs.dismiss(item);
+    }
+
     onOpenChanged: {
-        if (!root.open)
+        if (!root.open) {
             root.confirmClear = false;
+            root.selectedIndex = -1;
+            return;
+        }
+        keyTimer.restart();
+    }
+
+    Timer {
+        id: keyTimer
+
+        interval: 40
+        onTriggered: keyCatcher.forceActiveFocus()
+    }
+
+    Item {
+        id: keyCatcher
+
+        anchors.fill: parent
+        focus: true
+
+        Keys.onEscapePressed: Panels.closeAll()
+        Keys.onUpPressed: root.moveSelection(-1)
+        Keys.onDownPressed: root.moveSelection(1)
+        Keys.onDeletePressed: root.dismissSelected()
+        Keys.onReturnPressed: root.acceptSelected()
+        Keys.onEnterPressed: root.acceptSelected()
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Backspace) {
+                root.dismissSelected();
+                event.accepted = true;
+            } else if (event.text.toLowerCase() === "d") {
+                Settings.dnd = !Settings.dnd;
+                event.accepted = true;
+            } else if (event.text.toLowerCase() === "c") {
+                root.clearOrAsk();
+                event.accepted = true;
+            }
+        }
     }
 
     Timer {
@@ -106,6 +180,7 @@ PixelPopup {
             width: list.width
             notification: modelData
             last: index === list.count - 1
+            selected: index === root.selectedIndex
             onDismissed: Notifs.dismiss(modelData)
         }
 

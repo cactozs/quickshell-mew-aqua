@@ -10,8 +10,20 @@ Item {
 
     signal clicked()
 
-    implicitWidth: row.implicitWidth
+    property bool hovered: false
+
+    implicitWidth: row.implicitWidth + Theme.s3 * 2
     implicitHeight: row.implicitHeight
+
+    Rectangle {
+        anchors.fill: parent
+        color: root.hovered ? Theme.raised : "transparent"
+
+        Behavior on color {
+            enabled: Theme.motion
+            ColorAnimation { duration: Theme.animFast }
+        }
+    }
 
     SystemClock {
         id: clock
@@ -43,7 +55,16 @@ Item {
 
     MouseArea {
         anchors.fill: parent
+        hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
+        onEntered: {
+            root.hovered = true;
+            Hint.show("календарь", root);
+        }
+        onExited: {
+            root.hovered = false;
+            Hint.hide();
+        }
         onClicked: root.clicked()
     }
 }

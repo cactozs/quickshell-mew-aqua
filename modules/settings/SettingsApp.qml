@@ -15,6 +15,9 @@ PanelWindow {
 
     readonly property string screenName: root.modelData.name
     property bool open: Panels.settingsScreen === root.screenName
+    // Wiping every preference needs a second press, like clearing the
+    // notifications; the ask expires so a stray click cannot linger.
+    property bool confirmReset: false
 
     // Page list: rail groups, icons and the QML file behind each entry.
     readonly property var pages: [
@@ -550,6 +553,13 @@ PanelWindow {
                         width: parent.width
                         spacing: Theme.s1
 
+                        Timer {
+                            id: resetTimer
+
+                            interval: 3000
+                            onTriggered: root.confirmReset = false
+                        }
+
                         Rule {
                             width: parent.width
                         }
@@ -569,6 +579,23 @@ PanelWindow {
                             family: Theme.monoFont
                             pixelSize: Theme.micro
                             color: Theme.muted
+                        }
+
+                        PixelButton {
+                            width: parent.width
+                            height: 24
+                            text: root.confirmReset ? "точно сбросить?" : "сбросить настройки"
+                            active: root.confirmReset
+                            onClicked: {
+                                if (!root.confirmReset) {
+                                    root.confirmReset = true;
+                                    resetTimer.restart();
+                                    return;
+                                }
+                                root.confirmReset = false;
+                                resetTimer.stop();
+                                Settings.resetToDefaults();
+                            }
                         }
                     }
                 }

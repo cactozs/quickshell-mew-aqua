@@ -1,5 +1,6 @@
 import QtQuick
 import "../../components"
+import "../../services"
 import "../../theme"
 
 // Bare 24px bar control: icon only, hover is a fill step, active is a 2px
@@ -10,6 +11,8 @@ Item {
     signal clicked()
 
     property string icon: "paw"
+    // Shown above the bar while the pointer rests on the button.
+    property string hint: ""
     property bool active: false
     property bool hovered: false
     property bool pressed: false
@@ -55,10 +58,14 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onEntered: root.hovered = true
+        onEntered: {
+            root.hovered = true;
+            Hint.show(root.hint, root);
+        }
         onExited: {
             root.hovered = false;
             root.pressed = false;
+            Hint.hide();
         }
         onPressedChanged: root.pressed = pressed
         onClicked: root.clicked()

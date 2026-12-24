@@ -81,6 +81,7 @@ PanelWindow {
             BarButton {
                 anchors.verticalCenter: parent.verticalCenter
                 icon: "tank"
+                hint: "приложения (лаунчер)"
                 active: Panels.launcherShown && Panels.launcherScreen === root.screenName
                 onClicked: Panels.toggleLauncher(root.screenName)
             }
@@ -125,10 +126,11 @@ PanelWindow {
             Row {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.s3
-                visible: root.width > 860
 
                 BarStatus {
                     anchors.verticalCenter: parent.verticalCenter
+                    // Icons stay on narrow screens; only the numbers go.
+                    compact: root.width < 900
                 }
             }
 
@@ -136,7 +138,6 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 vertical: true
                 implicitHeight: Theme.control
-                visible: root.width > 860
             }
 
             BarTray {
@@ -147,6 +148,9 @@ PanelWindow {
             BarButton {
                 anchors.verticalCenter: parent.verticalCenter
                 icon: "bell"
+                hint: Notifs.unread > 0 && !Settings.dnd
+                    ? "уведомления: " + Notifs.unread + " новых"
+                    : "уведомления"
 
                 readonly property bool waiting: Notifs.unread > 0 && !Settings.dnd
 
@@ -168,9 +172,44 @@ PanelWindow {
             BarButton {
                 anchors.verticalCenter: parent.verticalCenter
                 icon: "gear"
+                hint: "быстрые настройки"
                 active: Panels.quickSettingsShown
                     && Panels.quickSettingsScreen === root.screenName
                 onClicked: Panels.toggleQuickSettings(root.screenName)
+            }
+        }
+
+        // The hint of whatever control is under the pointer, drawn in the
+        // headroom above the plate. It is outside the input mask, so it never
+        // steals the hover that produced it.
+        Rectangle {
+            id: hintPlank
+
+            readonly property var source: Hint.source
+            readonly property point anchor: hintPlank.source
+                ? hintPlank.source.mapToItem(root, 0, 0)
+                : Qt.point(0, 0)
+
+            visible: Hint.shown && Hint.text !== ""
+            z: 2
+            y: -height - Theme.s2
+            x: Math.max(Theme.s4, Math.min(root.width - width - Theme.s4,
+                Math.round(hintPlank.anchor.x
+                    + (hintPlank.source ? hintPlank.source.width / 2 : 0)
+                    - width / 2)))
+            width: hintLabel.implicitWidth + Theme.s3 * 2
+            height: Theme.control
+            color: Theme.raised
+            border.width: Theme.border
+            border.color: Theme.line
+
+            PixelText {
+                id: hintLabel
+
+                anchors.centerIn: parent
+                text: Hint.text
+                pixelSize: Theme.micro
+                color: Theme.text
             }
         }
 

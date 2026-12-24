@@ -3,38 +3,56 @@ import "../../components"
 import "../../services"
 import "../../theme"
 
-// Status readouts are bare. Only volume is a control, so only it grows a
-// hover fill. Numbers are mono, the rest is quiet.
+// Status readouts: bare icons and numbers, hover gives a fill and a hint.
+// Every icon that stands for something the user can change is also a button:
+// network and bluetooth open their settings page, caffeine turns itself off.
 Row {
     id: root
 
+    // Narrow screens keep the icons and drop the numbers that need an extra
+    // glance to read.
+    property bool compact: false
+
     spacing: Theme.s3
 
-    PixelIcon {
+    // ---- status icons --------------------------------------------------------
+
+    BarStatusButton {
         anchors.verticalCenter: parent.verticalCenter
         visible: Caffeine.enabled
-        name: "coffee"
-        color: Theme.signal
-        accent: Theme.signal
-        pixelSize: 2
+        glyph: "coffee"
+        tint: Theme.signal
+        shade: Theme.signal
+        hint: "кафеин держит сессию — клик выключит"
+        onClicked: Caffeine.enabled = false
     }
 
-    PixelIcon {
+    BarStatusButton {
         anchors.verticalCenter: parent.verticalCenter
         visible: BluetoothState.available && BluetoothState.enabled
-        name: "bluetooth"
-        color: BluetoothState.connected ? Theme.accent : Theme.muted
-        accent: BluetoothState.connected ? Theme.accent : Theme.muted
-        pixelSize: 2
+        glyph: "bluetooth"
+        tint: BluetoothState.connected ? Theme.accent : Theme.muted
+        shade: BluetoothState.connected ? Theme.accent : Theme.muted
+        hint: BluetoothState.connected
+            ? "bluetooth: подключено — открыть настройки"
+            : "bluetooth включён, ни к чему не подключён — открыть настройки"
+        onClicked: Panels.openSettings(Compositor.focusedOutput, "bluetooth")
     }
 
-    PixelIcon {
+    BarStatusButton {
         anchors.verticalCenter: parent.verticalCenter
-        name: Network.online ? "wifi" : "wifiOff"
-        color: Network.online ? Theme.accent : Theme.disabled
-        accent: Network.online ? Theme.accent : Theme.disabled
-        pixelSize: 2
+        glyph: Network.online ? "wifi" : "wifiOff"
+        tint: Network.online ? Theme.accent : Theme.disabled
+        shade: Network.online ? Theme.accent : Theme.disabled
+        hint: Network.online
+            ? (Network.connectedName !== ""
+                ? "сеть: " + Network.connectedName + " — открыть настройки"
+                : "сеть есть — открыть настройки")
+            : "сети нет — открыть настройки"
+        onClicked: Panels.openSettings(Compositor.focusedOutput, "network")
     }
+
+    // ---- volume --------------------------------------------------------------
 
     Item {
         id: volume
@@ -67,14 +85,23 @@ Row {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onEntered: volume.hovered = true
-            onExited: volume.hovered = false
+            onEntered: {
+                volume.hovered = true;
+                Hint.show("звук " + Audio.percent + "% · клик — выключить, колесо — громкость",
+                    volume);
+            }
+            onExited: {
+                volume.hovered = false;
+                Hint.hide();
+            }
             onClicked: Audio.toggleMute()
             onWheel: wheel => {
                 Audio.setVolume(Audio.volume + (wheel.angleDelta.y > 0 ? 0.05 : -0.05));
             }
         }
     }
+
+    // ---- battery -------------------------------------------------------------
 
     Item {
         id: battery
@@ -136,16 +163,27 @@ Row {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onEntered: battery.hovered = true
-            onExited: battery.hovered = false
+            onEntered: {
+                battery.hovered = true;
+                Hint.show(Battery.plugged
+                    ? "заряжается · " + Math.round(Battery.percent * 100) + "% — открыть питание"
+                    : "батарея " + Math.round(Battery.percent * 100) + "% — открыть питание",
+                    battery);
+            }
+            onExited: {
+                battery.hovered = false;
+                Hint.hide();
+            }
             onClicked: Panels.openSettings(Compositor.focusedOutput, "power")
         }
     }
 
+    // ---- cpu / ram -----------------------------------------------------------
+
     Row {
         anchors.verticalCenter: parent.verticalCenter
         spacing: Theme.s2
-        visible: SystemStats.ready
+        visible: SystemStats.ready && !root.compact
 
         MiniMeter {
             anchors.verticalCenter: parent.verticalCenter
@@ -162,12 +200,15 @@ Row {
         }
     }
 
+    // ---- keyboard layout -----------------------------------------------------
+
     PixelText {
         anchors.verticalCenter: parent.verticalCenter
-        visible: Compositor.currentLayout !== ""
+        visible: Compositor.currentLayout !== "" && !root.compact
         text: Compositor.currentLayout
         family: Theme.monoFont
         pixelSize: Theme.micro
         color: Theme.muted
     }
 }
+

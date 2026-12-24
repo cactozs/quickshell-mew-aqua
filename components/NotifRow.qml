@@ -11,6 +11,8 @@ Item {
 
     required property var notification
     property bool last: false
+    // Keyboard cursor in the notification center: same fill as hover.
+    property bool selected: false
 
     signal dismissed()
 
@@ -29,7 +31,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: root.hovered ? Theme.raised : "transparent"
+        color: root.hovered || root.selected ? Theme.raised : "transparent"
 
         Behavior on color {
             enabled: Theme.motion

@@ -105,9 +105,28 @@ PixelPopup {
         root.openDay(CalendarNotes.key(new Date()));
     }
 
+    // Keyboard: arrows walk days, PgUp/PgDn walk months, T returns to today.
+    function stepDay(delta: int): void {
+        const base = root.selectedKey !== ""
+            ? new Date(root.selectedKey + "T12:00:00")
+            : new Date();
+        base.setDate(base.getDate() + delta);
+        root.openDay(CalendarNotes.key(base));
+    }
+
+    function stepMonth(delta: int): void {
+        const base = root.selectedKey !== ""
+            ? new Date(root.selectedKey + "T12:00:00")
+            : new Date();
+        base.setDate(1);
+        base.setMonth(base.getMonth() + delta);
+        root.openDay(CalendarNotes.key(base));
+    }
+
     onOpenChanged: {
         if (!root.open)
             return;
+        keyTimer.restart();
         if (Panels.calendarDate === "") {
             root.monthOffset = 0;
             root.selectedKey = "";
@@ -116,6 +135,49 @@ PixelPopup {
         }
         root.monthOffset = root.offsetFor(Panels.calendarDate);
         root.selectDay(Panels.calendarDate);
+    }
+
+    Timer {
+        id: keyTimer
+
+        interval: 40
+        onTriggered: keyCatcher.forceActiveFocus()
+    }
+
+    Item {
+        id: keyCatcher
+
+        anchors.fill: parent
+        focus: true
+
+        Keys.onEscapePressed: Panels.closeAll()
+        Keys.onLeftPressed: root.stepDay(-1)
+        Keys.onRightPressed: root.stepDay(1)
+        Keys.onUpPressed: root.stepDay(-7)
+        Keys.onDownPressed: root.stepDay(7)
+        Keys.onPressed: event => {
+            switch (event.key) {
+            case Qt.Key_PageUp:
+                root.stepMonth(-1);
+                event.accepted = true;
+                break;
+            case Qt.Key_PageDown:
+                root.stepMonth(1);
+                event.accepted = true;
+                break;
+            case Qt.Key_T:
+            case Qt.Key_Home:
+                root.jumpToToday();
+                event.accepted = true;
+                break;
+            case Qt.Key_Return:
+            case Qt.Key_Enter:
+                if (root.selectedKey !== "")
+                    noteEdit.forceActiveFocus();
+                event.accepted = true;
+                break;
+            }
+        }
     }
 
     PanelTitle {

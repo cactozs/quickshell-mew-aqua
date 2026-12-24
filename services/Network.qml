@@ -32,6 +32,11 @@ Singleton {
     }
     readonly property bool online: root.connectedDevice !== null
     readonly property bool wifiEnabled: Networking.wifiEnabled
+    // SSID we are on, for the bar hint; empty when nothing is connected.
+    readonly property string connectedName: {
+        const net = root.networks.find(item => item.connected);
+        return net ? net.name : "";
+    }
 
     readonly property var wifiDevice: {
         for (const device of root.devices) {

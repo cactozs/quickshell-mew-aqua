@@ -9,19 +9,25 @@ PixelPopup {
 
     open: Panels.quickSettingsScreen === root.screenName
     panelWidth: 400
-    // One slider less when the machine has no backlight: the plate drops that
-    // row instead of keeping a hole where the slider used to be. The media
-    // block grows the plate only while a player has a track.
-    panelHeight: 400 - (Brightness.available ? 0 : 48) + (Media.hasTrack ? 78 : 0)
+    // The plate measures itself: sliders come and go with the hardware and the
+    // media card appears only while something plays, so a fixed height was
+    // three magic numbers waiting to clip. Everything lives in one top-anchored
+    // stack: bottom-anchored children do not feed the plate's measurement.
+    autoHeight: true
     panelNamespace: "quickshell:mew-quicksettings"
     // Opens under the gear, not in the middle of the screen.
     anchorSide: "right"
     onCloseRequested: Panels.closeAll()
 
+    // Row under the keyboard cursor; -1 means "the pointer owns the panel".
+    property int focusIndex: -1
+
     function toggleTheme(): void {
         Settings.themeMode = Settings.themeMode === "day" ? "night" : "day";
     }
 
+    // The switches that change the machine right now. Look-and-feel lives in
+    // the two buttons at the bottom: it is a setting, not a quick action.
     readonly property var toggles: {
         const list = [];
         if (BluetoothState.available) {
@@ -32,49 +38,37 @@ PixelPopup {
                 action: () => BluetoothState.toggle()
             });
         }
-        list.push({
-            label: "wifi",
-            icon: "wifi",
-            active: Network.wifiEnabled,
-            action: () => Network.setWifiEnabled(!Network.wifiEnabled)
-        });
         return list.concat([
-        {
-            label: "ночной свет",
-            icon: "moon",
-            active: NightLight.enabled,
-            action: () => NightLight.toggle()
-        },
-        {
-            label: "микрофон",
-            icon: "mic",
-            active: !Audio.micMuted,
-            action: () => Audio.toggleMicMute()
-        },
-        {
-            label: "не беспокоить",
-            icon: "bellOff",
-            active: Settings.dnd,
-            action: () => { Settings.dnd = !Settings.dnd; }
-        },
-        {
-            label: "кафеин",
-            icon: "coffee",
-            active: Caffeine.enabled,
-            action: () => Caffeine.toggle()
-        },
-        {
-            label: "дневная тема",
-            icon: "sun",
-            active: Settings.themeMode === "day",
-            action: () => root.toggleTheme()
-        },
-        {
-            label: "анимации",
-            icon: "bubble",
-            active: Settings.motion,
-            action: () => { Settings.motion = !Settings.motion; }
-        }
+            {
+                label: "wifi",
+                icon: "wifi",
+                active: Network.wifiEnabled,
+                action: () => Network.setWifiEnabled(!Network.wifiEnabled)
+            },
+            {
+                label: "ночной свет",
+                icon: "moon",
+                active: NightLight.enabled,
+                action: () => NightLight.toggle()
+            },
+            {
+                label: "микрофон",
+                icon: "mic",
+                active: !Audio.micMuted,
+                action: () => Audio.toggleMicMute()
+            },
+            {
+                label: "не беспокоить",
+                icon: "bellOff",
+                active: Settings.dnd,
+                action: () => { Settings.dnd = !Settings.dnd; }
+            },
+            {
+                label: "кафеин",
+                icon: "coffee",
+                active: Caffeine.enabled,
+                action: () => Caffeine.toggle()
+            }
         ]);
     }
 
@@ -89,24 +83,48 @@ PixelPopup {
         ? null
         : root.toggles[root.toggles.length - 1]
 
-    PanelTitle {
-        id: header
+    function moveFocus(delta: int): void {
+        if (root.toggles.length === 0)
+            return;
+        const from = root.focusIndex < 0 ? 0 : root.focusIndex;
+        root.focusIndex = (from + delta + root.toggles.length) % root.toggles.length;
+    }
+
+    function activateFocused(): void {
+        const item = root.toggles[root.focusIndex];
+        if (item)
+            item.action();
+    }
+
+    onOpenChanged: {
+        if (!root.open)
+            return;
+        root.focusIndex = -1;
+        focusTimer.restart();
+    }
+
+    Timer {
+        id: focusTimer
+
+        interval: 40
+        onTriggered: keyCatcher.forceActiveFocus()
+    }
+
+    // One top-anchored stack: title, sliders, toggles, look buttons, status
+    // line, footer. The plate measures this stack, so nothing can clip.
+    Column {
+        id: stack
 
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        title: "быстрые настройки"
-        icon: "bubble"
-    }
-
-    Column {
-        id: controls
-
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: header.bottom
-        anchors.topMargin: Theme.s2
         spacing: Theme.s2
+
+        PanelTitle {
+            width: parent.width
+            title: "быстрые настройки"
+            icon: "bubble"
+        }
 
         MediaCard {
             width: parent.width
@@ -151,11 +169,13 @@ PixelPopup {
 
                 SettingRow {
                     required property var modelData
+                    required property int index
 
                     width: Theme.cellWidth(grid.width, 2, Theme.s2)
                     label: modelData.label
                     icon: modelData.icon
                     checked: modelData.active
+                    focused: root.focusIndex === index
                     onToggled: modelData.action()
                 }
             }
@@ -168,6 +188,7 @@ PixelPopup {
             label: root.lastToggle !== null ? root.lastToggle.label : ""
             icon: root.lastToggle !== null ? root.lastToggle.icon : ""
             checked: root.lastToggle !== null ? root.lastToggle.active : false
+            focused: root.focusIndex === root.toggles.length - 1
             onToggled: {
                 if (root.lastToggle !== null)
                     root.lastToggle.action();
@@ -177,48 +198,84 @@ PixelPopup {
         Rule {
             width: parent.width
         }
-    }
 
-    PixelText {
-        id: status
+        Row {
+            id: look
 
-        anchors.left: parent.left
-        anchors.bottom: footer.top
-        anchors.bottomMargin: Theme.s2
-        text: "mew.aqua · " + (Network.online ? "сеть" : "нет сети")
-            + (Battery.present
-                ? " · " + Math.round(Battery.percent * 100) + "%"
-                    + (Battery.statusShort !== "" ? " · " + Battery.statusShort : "")
-                : "")
-        family: Theme.monoFont
-        pixelSize: Theme.micro
-        color: Theme.muted
-    }
+            width: parent.width
+            spacing: Theme.s2
 
-    Row {
-        id: footer
+            PixelButton {
+                width: Theme.cellWidth(look.width, 2, Theme.s2)
+                text: Settings.themeMode === "day" ? "ночь" : "день"
+                active: Settings.themeMode === "day"
+                onClicked: root.toggleTheme()
+            }
 
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        spacing: Theme.s2
-
-        PixelButton {
-            width: Theme.cellWidth(footer.width, 2, Theme.s2)
-            text: "настройки"
-            onClicked: {
-                Panels.closeAll();
-                Panels.toggleSettings(root.screenName);
+            PixelButton {
+                width: Theme.cellWidth(look.width, 2, Theme.s2)
+                text: "анимации"
+                active: Settings.motion
+                onClicked: Settings.motion = !Settings.motion
             }
         }
 
-        PixelButton {
-            width: Theme.cellWidth(footer.width, 2, Theme.s2)
-            text: "питание"
-            onClicked: {
-                Panels.closeAll();
-                Panels.togglePowerMenu(root.screenName);
+        PixelText {
+            width: parent.width
+            text: "mew.aqua · " + (Network.online ? "сеть" : "нет сети")
+                + (Battery.present
+                    ? " · " + Math.round(Battery.percent * 100) + "%"
+                        + (Battery.statusShort !== "" ? " · " + Battery.statusShort : "")
+                    : "")
+            family: Theme.monoFont
+            pixelSize: Theme.micro
+            color: Theme.muted
+        }
+
+        Row {
+            id: footer
+
+            width: parent.width
+            spacing: Theme.s2
+
+            PixelButton {
+                width: Theme.cellWidth(footer.width, 2, Theme.s2)
+                text: "настройки"
+                onClicked: {
+                    Panels.closeAll();
+                    Panels.toggleSettings(root.screenName);
+                }
+            }
+
+            PixelButton {
+                width: Theme.cellWidth(footer.width, 2, Theme.s2)
+                text: "питание"
+                onClicked: {
+                    Panels.closeAll();
+                    Panels.togglePowerMenu(root.screenName);
+                }
+            }
+        }
+    }
+
+    Item {
+        id: keyCatcher
+
+        anchors.fill: parent
+        focus: true
+
+        Keys.onEscapePressed: Panels.closeAll()
+        Keys.onUpPressed: root.moveFocus(-2)
+        Keys.onDownPressed: root.moveFocus(2)
+        Keys.onLeftPressed: root.moveFocus(-1)
+        Keys.onRightPressed: root.moveFocus(1)
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Space || event.key === Qt.Key_Return
+                    || event.key === Qt.Key_Enter) {
+                root.activateFocused();
+                event.accepted = true;
             }
         }
     }
 }
+

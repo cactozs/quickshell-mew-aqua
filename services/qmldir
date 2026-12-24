@@ -9,6 +9,7 @@ singleton CapsLock 1.0 CapsLock.qml
 singleton Clipboard 1.0 Clipboard.qml
 singleton Compositor 1.0 Compositor.qml
 singleton DesktopWidgets 1.0 DesktopWidgets.qml
+singleton Hint 1.0 Hint.qml
 singleton ImageSearch 1.0 ImageSearch.qml
 singleton LockAuth 1.0 LockAuth.qml
 singleton Matugen 1.0 Matugen.qml
