@@ -24,6 +24,10 @@ fi
 prefix=$(cd "$(dirname "$runner")/.." && pwd)
 export QML_IMPORT_PATH="$prefix/lib/qt-6/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 
+# Without a compositor to talk to, qmltestrunner aborts on startup (exit 134,
+# as CI found). The tests are pure maths, so the offscreen platform is enough.
+export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-offscreen}"
+
 if [ "$#" -gt 0 ]; then
     "$runner" -input "tests/$1.qml"
 else
