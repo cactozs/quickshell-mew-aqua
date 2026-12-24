@@ -37,7 +37,9 @@ Item {
         const plate = String(Theme.plate);
         const acc = String(Theme.accent);
         const light = String(Theme.text);
-        if (root.night) {
+        // The painted night only belongs to the dark theme: on paper the
+        // scene stays light, otherwise dark text lands on a dark sky.
+        if (root.night && !Theme.light) {
             return {
                 sky0: Theme.blend(deep, plate, 0.25),
                 sky1: Theme.blend(deep, plate, 0.60),
@@ -66,7 +68,7 @@ Item {
             hillLit: Theme.blend(acc, plate, 0.40),
             water: Theme.blend(acc, deep, 0.30),
             waterLit: Theme.blend(light, acc, 0.25),
-            body: Theme.blend(light, "white", 0.25),
+            body: Theme.light ? Theme.blend(String(Theme.plate), "white", 0.6) : Theme.blend(light, "white", 0.25),
             bodyDim: Theme.blend(acc, plate, 0.35),
             glow: Theme.blend(light, "white", 0.10),
             ink: String(Theme.paintInk)
@@ -212,6 +214,22 @@ Item {
         for (let y = -r; y <= r; y++) {
             const w = Math.floor(Math.sqrt(Math.max(0, r * r - y * y)));
             ctx.fillRect(Math.round((cx - w) * s), Math.round((cy + y) * s), (w * 2 + 1) * s, s);
+        }
+        if (Theme.light) {
+            // On paper the disc is pale, so it gets an ink rim to stay visible
+            // against the hills.
+            ctx.fillStyle = root.pal.ink;
+            for (let y = -r - 1; y <= r + 1; y++) {
+                const w = Math.floor(Math.sqrt(Math.max(0, (r + 1) * (r + 1) - y * y)));
+                ctx.fillRect(Math.round((cx - w) * s), Math.round((cy + y) * s), s, s);
+                if (w > 0)
+                    ctx.fillRect(Math.round((cx + w - 1) * s), Math.round((cy + y) * s), s, s);
+            }
+            ctx.fillStyle = root.pal.body;
+            for (let y = -r; y <= r; y++) {
+                const w = Math.floor(Math.sqrt(Math.max(0, r * r - y * y)));
+                ctx.fillRect(Math.round((cx - w) * s), Math.round((cy + y) * s), (w * 2 + 1) * s, s);
+            }
         }
         if (root.moon) {
             ctx.fillStyle = root.pal.bodyDim;

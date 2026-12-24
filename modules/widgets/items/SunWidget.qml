@@ -163,7 +163,7 @@ Item {
             text: root.hasTimes ? "день " + root.duration(root.dayLength) : ""
             family: Theme.monoFont
             pixelSize: Theme.micro
-            color: Theme.alpha(Theme.text, 0.6)
+            color: Theme.alpha(Theme.text, 0.8)
         }
 
         MeterBar {

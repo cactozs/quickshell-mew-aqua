@@ -84,10 +84,10 @@ Item {
 
         WidgetBackdrop {
             anchors.fill: parent
-            horizon: 0.90
+            horizon: 0.95
             hills: 0.8
-            flat: 0.80
-            ridge: 0.30
+            flat: 0.86
+            ridge: 0.22
             fadeFrom: 0.86
             fadeColor: root.panelFill
         }

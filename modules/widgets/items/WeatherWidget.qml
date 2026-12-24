@@ -316,7 +316,7 @@ Item {
             text: root.previewing ? "клик — назад" : "клик по часу"
             family: Theme.monoFont
             pixelSize: Theme.micro
-            color: Theme.alpha(Theme.text, 0.75)
+            color: Theme.alpha(Theme.text, 0.82)
         }
 
         // Rain chance per slot: past bars sit dimmed, the chosen one is lit.

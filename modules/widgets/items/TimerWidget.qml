@@ -77,15 +77,17 @@ Item {
         WidgetBackdrop {
             anchors.fill: parent
             night: true
-            horizon: 0.78
-            flat: 0.70
-            ridge: 0.75
+            horizon: 0.88
+            flat: 0.82
+            ridge: 0.30
             fadeFrom: 0.78
             fadeColor: root.panelFill
         }
 
         PixelText {
-            anchors.centerIn: parent
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: Theme.s3
             text: root.display(root.remainingMs)
             family: Theme.displayFont
             pixelSize: 56
