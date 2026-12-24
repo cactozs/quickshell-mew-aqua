@@ -16,13 +16,13 @@ Item {
     property real progress: 0.5
     property int cell: Theme.unit
     // The chart plate colour: the scene dithers into it at the bottom edge.
-    property color fadeColor: Theme.blend(String(Theme.shadow), String(Theme.plate), 0.30)
+    property color fadeColor: Theme.widgetPlate
     property bool animate: Theme.motion
     // Frame counter for the live layer. Everything moving is a function of it.
     property int tick: 0
 
     readonly property var pal: {
-        const deep = String(Theme.p.deepest);
+        const deep = String(Theme.paintInk);
         const plate = String(Theme.plate);
         const acc = String(Theme.accent);
         const light = String(Theme.text);
@@ -46,7 +46,7 @@ Item {
                 glow: Theme.blend(light, acc, 0.60),
                 wall: Theme.blend(plate, acc, 0.45),
                 snow: Theme.blend(acc, light, 0.30),
-                ink: deep,
+                ink: String(Theme.paintInk),
                 warm: String(Theme.signal)
             };
         }
@@ -69,7 +69,7 @@ Item {
             glow: Theme.blend(light, "white", 0.10),
             wall: Theme.blend(light, plate, 0.30),
             snow: Theme.blend(light, "white", 0.45),
-            ink: deep,
+            ink: String(Theme.paintInk),
             warm: String(Theme.signal)
         };
     }

@@ -8,7 +8,7 @@ import ".."
 Item {
     id: root
 
-    readonly property color panelFill: Theme.blend(String(Theme.shadow), String(Theme.plate), 0.30)
+    readonly property color panelFill: Theme.widgetPlate
     readonly property int plateHeight: 86
 
     property int presetMinutes: 25

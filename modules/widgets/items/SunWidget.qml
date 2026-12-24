@@ -16,7 +16,7 @@ Item {
     readonly property real set: root.parseMinutes(root.astro ? root.astro.sunset : "")
     readonly property real dayLength: root.set > root.rise ? root.set - root.rise : 0
     readonly property bool hasTimes: root.rise >= 0 && root.set >= 0 && root.dayLength > 0
-    readonly property color panelFill: Theme.blend(String(Theme.shadow), String(Theme.plate), 0.30)
+    readonly property color panelFill: Theme.widgetPlate
     readonly property int plateHeight: 64
 
     SystemClock {

@@ -44,7 +44,7 @@ Item {
     readonly property real progress: root.arcProgress(root.previewing ? root.hourOfActive() : -1)
 
     readonly property int stageHeight: Math.round(root.height * 0.66)
-    readonly property color panelFill: Theme.blend(String(Theme.shadow), String(Theme.plate), 0.30)
+    readonly property color panelFill: Theme.widgetPlate
     // Eight three-hour slots; a flat row keeps the chart drawn before data lands.
     readonly property var slots: {
         if (root.hours.length > 0)

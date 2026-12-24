@@ -116,8 +116,14 @@ Singleton {
         return {
             deepest: m.surface_container_lowest,
             bg: m.surface,
-            surface: m.surface_container,
-            raised: m.surface_container_high,
+            // Day theme reads as paper: plates go white, the header strip
+            // keeps a whisper of the wallpaper tint so the header still shows.
+            surface: dark
+                ? m.surface_container
+                : root.blend(m.surface_container_lowest, m.surface_variant, 0.16),
+            raised: dark
+                ? m.surface_container_high
+                : root.blend(m.surface_container_lowest, m.surface_variant, 0.45),
             // outline_variant alone nearly vanishes on paper; lean it toward
             // the text color so the 2px frames stay frames.
             outline: root.blend(m.outline_variant, m.on_surface, 0.42),
@@ -170,6 +176,13 @@ Singleton {
     // the current selection, alert marks danger. Everything else is neutral.
     readonly property color canvas: root.p.deepest
     readonly property color plate: root.p.surface
+    // The plate under a widget scene: sinks into the night in the dark theme,
+    // stays paper white in the day theme.
+    readonly property color widgetPlate: root.light
+        ? root.p.deepest
+        : root.blend(String(root.shadow), String(root.plate), 0.30)
+    // Ink for painted scenes: always dark, whatever the theme calls its text.
+    readonly property color paintInk: root.light ? root.p.text : root.p.ink
     readonly property color raised: root.p.raised
     readonly property color line: root.p.outline
     readonly property color ink: root.p.ink

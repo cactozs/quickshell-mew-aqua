@@ -29,11 +29,11 @@ Item {
     property real fadeFrom: 0.58
     // Share of the horizon that stays flat dark, so header text stays readable.
     property real flat: 0.62
-    property color fadeColor: Theme.blend(String(Theme.shadow), String(Theme.plate), 0.30)
+    property color fadeColor: Theme.widgetPlate
     property int cell: Theme.unit
 
     readonly property var pal: {
-        const deep = String(Theme.p.deepest);
+        const deep = String(Theme.paintInk);
         const plate = String(Theme.plate);
         const acc = String(Theme.accent);
         const light = String(Theme.text);
@@ -52,7 +52,7 @@ Item {
                 body: light,
                 bodyDim: Theme.blend(light, acc, 0.40),
                 glow: Theme.blend(light, acc, 0.60),
-                ink: deep
+                ink: String(Theme.paintInk)
             };
         }
         return {
@@ -69,7 +69,7 @@ Item {
             body: Theme.blend(light, "white", 0.25),
             bodyDim: Theme.blend(acc, plate, 0.35),
             glow: Theme.blend(light, "white", 0.10),
-            ink: deep
+            ink: String(Theme.paintInk)
         };
     }
 
