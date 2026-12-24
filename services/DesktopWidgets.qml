@@ -17,7 +17,7 @@ Singleton {
 
     readonly property var items: [
         { id: "clock", title: "часы", icon: "clock", w: 392, h: 208 },
-        { id: "weather", title: "погода", icon: "cloud", w: 296, h: 208 },
+        { id: "weather", title: "погода", icon: "cloud", w: 480, h: 480 },
         { id: "sun", title: "солнце", icon: "sun", w: 296, h: 168 },
         { id: "calendar", title: "календарь", icon: "calendar", w: 392, h: 240 },
         { id: "system", title: "система", icon: "cpu", w: 296, h: 240 },
@@ -28,10 +28,10 @@ Singleton {
     readonly property var defaults: ({
         clock: { x: 48, y: 88 },
         weather: { x: 456, y: 88 },
-        sun: { x: 456, y: 312 },
+        sun: { x: 952, y: 88 },
         calendar: { x: 48, y: 312 },
-        system: { x: 768, y: 88 },
-        timer: { x: 768, y: 344 }
+        system: { x: 952, y: 272 },
+        timer: { x: 952, y: 528 }
     })
 
     property bool ready: false

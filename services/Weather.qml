@@ -26,6 +26,9 @@ Singleton {
     property var current: null
     // [{ date, min, max, desc, code }]
     property var days: []
+    // Today's eight three-hour slots for the rain chart:
+    // [{ time, hour, chance, precip, temp, code, desc }]
+    property var hours: []
     // Today's sky from wttr.in: { sunrise, sunset, moonrise, moonset, moonPhase }
     property var astronomy: null
     property real updatedAt: 0          // ms since epoch
@@ -123,6 +126,17 @@ Singleton {
             };
         });
 
+        const todayHourly = Array.isArray(list[0]?.hourly) ? list[0].hourly : [];
+        const nextHours = todayHourly.map(h => ({
+            time: String(h.time ?? "0"),
+            hour: Math.floor(Number(h.time ?? 0) / 100),
+            chance: Math.round(Number(h.chanceofrain ?? 0)),
+            precip: Number(h.precipMM ?? 0),
+            temp: Math.round(Number(h.tempC ?? 0)),
+            code: Number(h.weatherCode ?? 0),
+            desc: root.describe(h)
+        }));
+
         const astro = data?.weather?.[0]?.astronomy?.[0] ?? null;
         const nextAstronomy = astro ? {
             sunrise: astro.sunrise ?? "",
@@ -134,6 +148,7 @@ Singleton {
 
         root.current = nextCurrent;
         root.days = nextDays;
+        root.hours = nextHours;
         root.astronomy = nextAstronomy;
         root.place = place !== "" ? place : root.city;
         root.updatedAt = Date.now();
@@ -145,6 +160,7 @@ Singleton {
             updatedAt: root.updatedAt,
             current: nextCurrent,
             days: nextDays,
+            hours: nextHours,
             astronomy: nextAstronomy
         }, null, 2));
     }
@@ -215,6 +231,7 @@ Singleton {
                 if (data && data.city === root.city && data.current) {
                     root.current = data.current;
                     root.days = Array.isArray(data.days) ? data.days : [];
+                    root.hours = Array.isArray(data.hours) ? data.hours : [];
                     root.astronomy = data.astronomy ?? null;
                     root.place = data.place ?? "";
                     root.updatedAt = Number(data.updatedAt) || 0;
@@ -223,7 +240,7 @@ Singleton {
                 console.warn("mew.aqua: weather cache parse failed:", e);
             }
             if (root.updatedAt === 0 || Date.now() - root.updatedAt > 1800000
-                    || root.astronomy === null)
+                    || root.astronomy === null || root.hours.length === 0)
                 root.refresh();
         }
 
@@ -243,6 +260,7 @@ Singleton {
         function onWeatherCityChanged(): void {
             root.current = null;
             root.days = [];
+            root.hours = [];
             root.astronomy = null;
             root.place = "";
             root.updatedAt = 0;
