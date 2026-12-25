@@ -19,6 +19,9 @@ PanelWindow {
     property bool autoHeight: false
     property string panelNamespace: "quickshell:mew-popup"
     property bool takeKeyboardFocus: true
+    // Closing keeps the surface mapped for the two steps of the sink, so the
+    // plate leaves the way it arrived instead of blinking out.
+    property bool closing: false
     // Where the plate sits horizontally: centered (clock, launcher) or under
     // the bar button that opened it (quick settings).
     property string anchorSide: "center"          // center | left | right
@@ -47,7 +50,7 @@ PanelWindow {
     readonly property string screenName: root.modelData.name
 
     screen: root.modelData
-    visible: root.open
+    visible: root.open || root.closing
 
     anchors {
         top: true
@@ -134,14 +137,38 @@ PanelWindow {
             PauseAnimation { duration: 45 }
             PropertyAction { target: surface; property: "rise"; value: 0 }
         }
+
+        SequentialAnimation {
+            id: collapse
+
+            PropertyAction { target: surface; property: "rise"; value: 0 }
+            PauseAnimation { duration: 45 }
+            PropertyAction { target: surface; property: "rise"; value: 2 }
+            PauseAnimation { duration: 45 }
+            PropertyAction { target: surface; property: "rise"; value: 6 }
+            ScriptAction { script: root.closing = false }
+        }
     }
 
     onOpenChanged: {
-        if (!root.open || !Theme.motion) {
+        if (root.open) {
+            collapse.stop();
+            root.closing = false;
+            if (!Theme.motion) {
+                surface.rise = 0;
+                return;
+            }
+            surface.rise = 6;
+            reveal.restart();
+            return;
+        }
+        if (!Theme.motion || !root.visible) {
+            root.closing = false;
             surface.rise = 0;
             return;
         }
-        surface.rise = 6;
-        reveal.restart();
+        reveal.stop();
+        root.closing = true;
+        collapse.restart();
     }
 }

@@ -443,4 +443,17 @@ PixelPopup {
             color: noteEdit.activeFocus ? Theme.accent : Theme.line
         }
     }
+
+    PanelFooter {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: editor.bottom
+        anchors.topMargin: Theme.s2
+        hints: [
+            { keys: "←↑→↓", label: "дни" },
+            { keys: "pgup/dn", label: "мес" },
+            { keys: "t", label: "сегодня" },
+            { keys: "enter", label: "заметка" }
+        ]
+    }
 }

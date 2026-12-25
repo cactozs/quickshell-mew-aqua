@@ -443,14 +443,27 @@ PanelWindow {
                                 width: navColumn.width
                                 height: (navItem.showsGroup ? 26 : 0) + Theme.listRow
 
+                                // Group header with a rule running out to the
+                                // rail edge: the two halves of the list read as
+                                // groups instead of one long column.
                                 PixelText {
+                                    id: groupLabel
+
                                     x: Theme.s3
                                     y: 6
                                     visible: navItem.showsGroup
                                     text: navItem.showsGroup ? navItem.modelData.group : ""
                                     family: Theme.monoFont
                                     pixelSize: Theme.micro
-                                    color: Theme.disabled
+                                    color: Theme.muted
+                                }
+
+                                Rule {
+                                    visible: navItem.showsGroup
+                                    x: groupLabel.x + groupLabel.width + Theme.s2
+                                    y: groupLabel.y
+                                        + Math.round((groupLabel.height - height) / 2)
+                                    width: Math.max(0, navItem.width - x - Theme.s3)
                                 }
 
                                 Item {

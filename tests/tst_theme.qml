@@ -52,9 +52,7 @@ TestCase {
     }
 
     function contrast(a: string, b: string): real {
-        const la = math.luma(a);
-        const lb = math.luma(b);
-        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+        return math.contrast(a, b);
     }
 
     function test_parseHex() {
@@ -123,6 +121,30 @@ TestCase {
             const ratio = contrast(day[fg], day[bg]);
             verify(ratio >= 3, "day: " + fg + " on " + bg + " is only "
                 + ratio.toFixed(2) + ":1");
+        }
+    }
+
+    // muted carries the 10px labels (hints, meta, group headers): those need
+    // 4.5:1, not the 3:1 body-text bar, on the plate and on the hover step.
+    function test_mutedClearsMicroTextContrast() {
+        for (const palette of [math.fallbackNight, math.fallbackDay]) {
+            for (const bg of ["surface", "raised"]) {
+                const ratio = contrast(palette.muted, palette[bg]);
+                verify(ratio >= 4.5, "muted on " + bg + " is only "
+                    + ratio.toFixed(2) + ":1");
+            }
+        }
+    }
+
+    function test_builtPalettesKeepMutedLegible() {
+        const night = math.buildPalette(math.fallbackNight, sampleMatugen(true), true);
+        const day = math.buildPalette(math.fallbackDay, sampleMatugen(false), false);
+        for (const palette of [night, day]) {
+            for (const bg of ["surface", "raised"]) {
+                const ratio = contrast(palette.muted, palette[bg]);
+                verify(ratio >= 4.5, "built muted on " + bg + " is only "
+                    + ratio.toFixed(2) + ":1");
+            }
         }
     }
 

@@ -168,7 +168,8 @@ PixelPopup {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: actionRule.bottom
-        anchors.bottom: parent.bottom
+        anchors.bottom: keyHints.top
+        anchors.bottomMargin: Theme.s2
         clip: true
         model: Notifs.list
         boundsBehavior: Flickable.StopAtBounds
@@ -182,6 +183,7 @@ PixelPopup {
             last: index === list.count - 1
             selected: index === root.selectedIndex
             onDismissed: Notifs.dismiss(modelData)
+            onHoveredChanged: if (hovered) root.selectedIndex = index
         }
 
         EmptyState {
@@ -204,6 +206,35 @@ PixelPopup {
             anchors.left: parent.left
             anchors.right: parent.right
             flickable: list
+        }
+    }
+
+    // Six bindings are too many for one line in a 420px plate: split them in
+    // two so nothing wraps or clips.
+    Column {
+        id: keyHints
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        spacing: Theme.s1
+
+        PanelFooter {
+            width: parent.width
+            hints: [
+                { keys: "↑↓", label: "выбрать" },
+                { keys: "enter", label: "действие" },
+                { keys: "del", label: "убрать" }
+            ]
+        }
+
+        PanelFooter {
+            width: parent.width
+            hints: [
+                { keys: "d", label: "днд" },
+                { keys: "c", label: "очистить" },
+                { keys: "esc", label: "закрыть" }
+            ]
         }
     }
 }

@@ -166,5 +166,14 @@ PixelPopup {
             pixelSize: Theme.micro
             color: root.confirmAction === "" ? Theme.muted : Theme.alert
         }
+
+        PanelFooter {
+            width: parent.width
+            hints: [
+                { keys: "↑↓", label: "выбрать" },
+                { keys: "enter", label: "подтвердить" },
+                { keys: "esc", label: "закрыть" }
+            ]
+        }
     }
 }

@@ -8,6 +8,7 @@ InfoRow 1.0 InfoRow.qml
 KeyCap 1.0 KeyCap.qml
 MiniMeter 1.0 MiniMeter.qml
 NotifRow 1.0 NotifRow.qml
+PanelFooter 1.0 PanelFooter.qml
 PanelRow 1.0 PanelRow.qml
 PanelTitle 1.0 PanelTitle.qml
 PixelButton 1.0 PixelButton.qml

@@ -177,6 +177,9 @@ PixelPopup {
                     checked: modelData.active
                     focused: root.focusIndex === index
                     onToggled: modelData.action()
+                    // Pointer and keyboard share one cursor: hovering a toggle
+                    // takes the highlight off the previously focused one.
+                    onHoveredChanged: if (hovered) root.focusIndex = index
                 }
             }
         }
@@ -193,6 +196,7 @@ PixelPopup {
                 if (root.lastToggle !== null)
                     root.lastToggle.action();
             }
+            onHoveredChanged: if (hovered) root.focusIndex = root.toggles.length - 1
         }
 
         Rule {
@@ -255,6 +259,15 @@ PixelPopup {
                     Panels.togglePowerMenu(root.screenName);
                 }
             }
+        }
+
+        PanelFooter {
+            width: parent.width
+            hints: [
+                { keys: "←↑→↓", label: "выбрать" },
+                { keys: "space", label: "переключить" },
+                { keys: "esc", label: "закрыть" }
+            ]
         }
     }
 

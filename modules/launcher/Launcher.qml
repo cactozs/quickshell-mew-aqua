@@ -598,6 +598,7 @@ PixelPopup {
                 MouseArea {
                     anchors.fill: parent
                     hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
                     onEntered: {
                         row.hovered = true;
                         if (!scrollbar.dragging)
@@ -634,51 +635,17 @@ PixelPopup {
         }
     }
 
-    Item {
+    PanelFooter {
         id: footer
 
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        height: 16
-
-        Row {
-            id: hints
-
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: Theme.s1
-
-            KeyCap { text: "↑↓" }
-
-            PixelText {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "выбрать"
-                pixelSize: Theme.micro
-                color: Theme.muted
-            }
-
-            Item { width: Theme.s2; height: 1 }
-
-            KeyCap { text: "enter" }
-
-            PixelText {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "открыть"
-                pixelSize: Theme.micro
-                color: Theme.muted
-            }
-
-            Item { width: Theme.s2; height: 1 }
-
-            KeyCap { text: "esc" }
-
-            PixelText {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "закрыть"
-                pixelSize: Theme.micro
-                color: Theme.muted
-            }
-        }
+        alignRight: true
+        hints: [
+            { keys: "↑↓", label: "выбрать" },
+            { keys: "enter", label: "открыть" },
+            { keys: "esc", label: "закрыть" }
+        ]
     }
 }

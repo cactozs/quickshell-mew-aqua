@@ -318,12 +318,13 @@ PixelPopup {
             onClicked: root.wipe()
         }
 
-        PixelText {
+        PanelFooter {
             anchors.verticalCenter: parent.verticalCenter
-            text: "enter копировать · esc закрыть"
-            family: Theme.monoFont
-            pixelSize: Theme.micro
-            color: Theme.muted
+            hints: [
+                { keys: "↑↓", label: "выбрать" },
+                { keys: "enter", label: "копировать" },
+                { keys: "esc", label: "закрыть" }
+            ]
         }
     }
 }

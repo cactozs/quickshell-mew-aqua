@@ -35,7 +35,7 @@ QtObject {
         outline: "#2b4a63",
         ink: "#1d3347",
         text: "#1d3347",
-        muted: "#5a7a90",
+        muted: "#547186",
         disabled: "#8aa6b5",
         aqua: "#2ba8c4",
         mint: "#4fc9a8",
@@ -95,14 +95,18 @@ QtObject {
         return 0.2126 * ch(c[0]) + 0.7152 * ch(c[1]) + 0.0722 * ch(c[2]);
     }
 
+    // WCAG contrast ratio of two hex colours, 1..21.
+    function contrast(a: string, b: string): real {
+        const x = root.luma(a);
+        const y = root.luma(b);
+        return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+    }
+
     // Keeps a palette role only while it stays legible on `against` (M3
     // containers are pale in light schemes and deep in dark ones, so the same
     // role is not always the readable pick). Falls back to the sibling role.
     function readable(candidate: string, against: string, sibling: string): string {
-        const a = root.luma(candidate);
-        const b = root.luma(against);
-        const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-        return ratio >= 3 ? candidate : sibling;
+        return root.contrast(candidate, against) >= 3 ? candidate : sibling;
     }
 
     // Material 3 roles -> mew.aqua roles. One accent (primary) for anything
@@ -111,23 +115,30 @@ QtObject {
     function buildPalette(fallback: var, m: var, dark: bool): var {
         if (!m || m.primary === undefined || m.surface === undefined)
             return fallback;
+        // Day theme reads as paper: plates go white, the header strip keeps a
+        // whisper of the wallpaper tint so the header still shows.
+        const surface = dark
+            ? m.surface_container
+            : root.blend(m.surface_container_lowest, m.surface_variant, 0.16);
+        const raised = dark
+            ? m.surface_container_high
+            : root.blend(m.surface_container_lowest, m.surface_variant, 0.45);
+        // muted carries 10px labels, not body text: it has to clear 4.5:1 on
+        // both plate steps, or it drops to the text colour.
+        const muted = root.contrast(m.on_surface_variant, surface) >= 4.5
+            && root.contrast(m.on_surface_variant, raised) >= 4.5
+            ? m.on_surface_variant : m.on_surface;
         return {
             deepest: m.surface_container_lowest,
             bg: m.surface,
-            // Day theme reads as paper: plates go white, the header strip
-            // keeps a whisper of the wallpaper tint so the header still shows.
-            surface: dark
-                ? m.surface_container
-                : root.blend(m.surface_container_lowest, m.surface_variant, 0.16),
-            raised: dark
-                ? m.surface_container_high
-                : root.blend(m.surface_container_lowest, m.surface_variant, 0.45),
+            surface: surface,
+            raised: raised,
             // outline_variant alone nearly vanishes on paper; lean it toward
             // the text color so the 2px frames stay frames.
             outline: root.blend(m.outline_variant, m.on_surface, 0.42),
             ink: m.on_primary,                                  // text on accent fills
             text: m.on_surface,
-            muted: m.on_surface_variant,
+            muted: muted,
             disabled: root.blend(m.on_surface_variant, m.surface, 0.45),
             aqua: m.primary,
             mint: m.secondary,
