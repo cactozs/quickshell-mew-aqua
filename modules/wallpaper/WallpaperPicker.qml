@@ -25,6 +25,56 @@ PixelPopup {
         : Wallpaper.mode
     readonly property bool live: root.targetMode === Wallpaper.mode
 
+    function openOnCurrent(): void {
+        const at = Wallpaper.files.indexOf(Wallpaper.pathFor(root.targetMode));
+        grid.currentIndex = at >= 0 ? at : 0;
+    }
+
+    function moveFocus(delta: int): void {
+        const count = Wallpaper.files.length;
+        if (count === 0)
+            return;
+        const from = grid.currentIndex < 0 ? 0 : grid.currentIndex;
+        grid.currentIndex = (from + delta + count) % count;
+        grid.positionViewAtIndex(grid.currentIndex, GridView.Contain);
+    }
+
+    function activateFocused(): void {
+        const file = Wallpaper.files[grid.currentIndex];
+        if (!file)
+            return;
+        Wallpaper.apply(file, root.screenName, root.targetMode);
+        Panels.closeAll();
+    }
+
+    onOpenChanged: {
+        if (!root.open)
+            return;
+        root.openOnCurrent();
+        focusTimer.restart();
+    }
+
+    Timer {
+        id: focusTimer
+
+        interval: 40
+        onTriggered: keyCatcher.forceActiveFocus()
+    }
+
+    Item {
+        id: keyCatcher
+
+        anchors.fill: parent
+        focus: true
+        Keys.onLeftPressed: root.moveFocus(-1)
+        Keys.onRightPressed: root.moveFocus(1)
+        Keys.onUpPressed: root.moveFocus(-root.columns)
+        Keys.onDownPressed: root.moveFocus(root.columns)
+        Keys.onReturnPressed: root.activateFocused()
+        Keys.onEnterPressed: root.activateFocused()
+        Keys.onEscapePressed: Panels.closeAll()
+    }
+
     PanelTitle {
         id: header
 
@@ -98,8 +148,10 @@ PixelPopup {
             id: cell
 
             required property string modelData
+            required property int index
 
             readonly property bool selected: Wallpaper.pathFor(root.targetMode) === cell.modelData
+            readonly property bool focused: grid.currentIndex === cell.index
             readonly property bool hovered: mouse.containsMouse
 
             width: grid.cellWidth
@@ -108,7 +160,7 @@ PixelPopup {
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: root.gap / 2
-                color: cell.hovered ? Theme.raised : "transparent"
+                color: cell.hovered || cell.focused ? Theme.raised : "transparent"
 
                 Behavior on color {
                     enabled: Theme.motion
@@ -128,7 +180,8 @@ PixelPopup {
                 height: 84
                 color: Theme.scrim
                 border.width: Theme.border
-                border.color: cell.selected ? Theme.signal : "transparent"
+                border.color: cell.selected ? Theme.signal
+                    : cell.focused ? Theme.accent : "transparent"
 
                 Image {
                     anchors.fill: parent
@@ -169,6 +222,7 @@ PixelPopup {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
+                onEntered: grid.currentIndex = cell.index
                 onClicked: {
                     Wallpaper.apply(cell.modelData, root.screenName, root.targetMode);
                     Panels.closeAll();

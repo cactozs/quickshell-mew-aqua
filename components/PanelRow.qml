@@ -11,6 +11,8 @@ Item {
     property string value: ""
     property string icon: ""
     property bool marked: false
+    // Keyboard cursor: same fill as hover, marker like a selection.
+    property bool focused: false
     property bool danger: false
     property int rowHeight: Theme.rowH
 
@@ -21,7 +23,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: root.hovered ? Theme.raised : "transparent"
+        color: root.hovered || root.focused ? Theme.raised : "transparent"
 
         Behavior on color {
             enabled: Theme.motion
@@ -35,7 +37,7 @@ Item {
         anchors.bottom: parent.bottom
         width: Theme.border
         color: root.danger ? Theme.alert : Theme.accent
-        visible: root.marked
+        visible: root.marked || root.focused
     }
 
     PixelIcon {

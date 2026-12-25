@@ -325,6 +325,7 @@ PixelPopup {
 
         const apps = [];
         if (q === "") {
+            // Empty query: every app, frequent ones lifted to the top.
             for (const entry of root.allEntries)
                 apps.push(root.appResult(entry, root.frecencyScore(entry)));
         } else {

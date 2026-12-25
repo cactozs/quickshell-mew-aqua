@@ -11,13 +11,19 @@ Item {
 
     property bool hovered: false
 
-    implicitWidth: 162
+    // Long titles stop growing here and elide instead of pushing the status
+    // cluster off a narrow screen.
+    readonly property int maxTextWidth: 240
+    // Artist · title when both exist, otherwise whatever the player has.
+    readonly property string line: Media.artist !== "" && Media.title !== ""
+        ? Media.artist + " · " + Media.title
+        : (Media.title !== "" ? Media.title : Media.subtitle)
+
+    implicitWidth: row.implicitWidth + Theme.s1 * 2
     implicitHeight: Theme.control
 
     Rectangle {
         anchors.fill: parent
-        anchors.leftMargin: -Theme.s1
-        anchors.rightMargin: -Theme.s1
         color: root.hovered ? Theme.raised : "transparent"
 
         Behavior on color {
@@ -26,34 +32,48 @@ Item {
         }
     }
 
-    PixelIcon {
-        id: icon
+    Row {
+        id: row
 
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        name: "music"
-        color: Media.playing ? Theme.accent : Theme.muted
-        accent: Theme.accent
-        pixelSize: 2
-    }
+        anchors.centerIn: parent
+        spacing: Theme.s2
 
-    PixelText {
-        anchors.left: icon.right
-        anchors.leftMargin: Theme.s2
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text: Media.title !== "" ? Media.title : Media.subtitle
-        pixelSize: Theme.micro
-        color: Media.playing ? Theme.text : Theme.muted
-        elide: Text.ElideRight
+        // Music while playing, pause glyph when the track is on hold: the
+        // state reads even without looking at the icon colour.
+        PixelIcon {
+            id: icon
+
+            anchors.verticalCenter: parent.verticalCenter
+            name: Media.playing ? "music" : "pause"
+            color: Media.playing ? Theme.accent : Theme.muted
+            accent: Theme.accent
+            pixelSize: 2
+        }
+
+        PixelText {
+            id: label
+
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, root.maxTextWidth)
+            text: root.line
+            pixelSize: Theme.body
+            color: Media.playing ? Theme.text : Theme.muted
+            elide: Text.ElideRight
+        }
     }
 
     MouseArea {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onEntered: root.hovered = true
-        onExited: root.hovered = false
+        onEntered: {
+            root.hovered = true;
+            Hint.show(Media.playing ? "пауза · колесо — трек" : "играть · колесо — трек", root);
+        }
+        onExited: {
+            root.hovered = false;
+            Hint.hide();
+        }
         onClicked: Media.togglePlaying()
         onWheel: wheel => {
             if (wheel.angleDelta.y > 0)

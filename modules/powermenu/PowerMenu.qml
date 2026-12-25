@@ -19,6 +19,8 @@ PixelPopup {
     }
 
     property string confirmAction: ""
+    // Keyboard cursor; -1 means the pointer owns the list.
+    property int focusIndex: -1
 
     readonly property var actions: [
         {
@@ -68,9 +70,48 @@ PixelPopup {
         Quickshell.execDetached(action.command);
     }
 
+    function moveFocus(delta: int): void {
+        const count = root.actions.length;
+        if (count === 0)
+            return;
+        const from = root.focusIndex < 0 ? 0 : root.focusIndex;
+        root.focusIndex = (from + delta + count) % count;
+    }
+
+    function activateFocused(): void {
+        const action = root.actions[root.focusIndex];
+        if (action)
+            root.runAction(action);
+    }
+
     onOpenChanged: {
-        if (root.open)
+        root.focusIndex = -1;
+        if (root.open) {
             root.confirmAction = "";
+            focusTimer.restart();
+        }
+    }
+
+    Timer {
+        id: focusTimer
+
+        interval: 40
+        onTriggered: keyCatcher.forceActiveFocus()
+    }
+
+    Item {
+        id: keyCatcher
+
+        anchors.fill: parent
+        focus: true
+        Keys.onUpPressed: root.moveFocus(-1)
+        Keys.onDownPressed: root.moveFocus(1)
+        Keys.onReturnPressed: root.activateFocused()
+        Keys.onEnterPressed: root.activateFocused()
+        Keys.onEscapePressed: {
+            root.confirmAction = "";
+            Panels.closeAll();
+        }
     }
 
     Column {
@@ -101,6 +142,7 @@ PixelPopup {
 
                 PanelRow {
                     required property var modelData
+                    required property int index
 
                     width: actionsColumn.width
                     rowHeight: Theme.rowHLoose
@@ -108,8 +150,10 @@ PixelPopup {
                     icon: modelData.icon
                     danger: modelData.dangerous && root.confirmAction === modelData.id
                     marked: root.confirmAction === modelData.id
+                    focused: root.focusIndex === index
                     value: modelData.dangerous && root.confirmAction === modelData.id ? "?" : ""
                     onClicked: root.runAction(modelData)
+                    onHoveredChanged: if (hovered) root.focusIndex = index
                 }
             }
         }
