@@ -4,16 +4,38 @@ import "../../services"
 import "../../theme"
 
 // Now playing block for quick settings: title, artist, a 4px progress line and
-// the transport buttons. Disappears completely when no player has a track.
+// the transport buttons. With no track it keeps one quiet line so the slot
+// does not blink out.
 Column {
     id: root
 
-    visible: Media.hasTrack
     spacing: Theme.s2
 
     Row {
         width: parent.width
         spacing: Theme.s2
+        visible: !Media.hasTrack
+
+        PixelIcon {
+            anchors.verticalCenter: parent.verticalCenter
+            name: "music"
+            color: Theme.disabled
+            accent: Theme.disabled
+            pixelSize: 2
+        }
+
+        PixelText {
+            anchors.verticalCenter: parent.verticalCenter
+            text: "ничего не играет"
+            pixelSize: Theme.micro
+            color: Theme.muted
+        }
+    }
+
+    Row {
+        width: parent.width
+        spacing: Theme.s2
+        visible: Media.hasTrack
 
         PixelIcon {
             anchors.verticalCenter: parent.verticalCenter
@@ -86,6 +108,7 @@ Column {
 
         width: parent.width
         height: 14
+        visible: Media.hasTrack
 
         property bool dragging: false
         property real dragSeconds: 0

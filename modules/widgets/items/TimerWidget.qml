@@ -1,5 +1,6 @@
 import QtQuick
 import "../../../components"
+import "../../../services"
 import "../../../theme"
 import ".."
 
@@ -18,6 +19,15 @@ Item {
 
     readonly property real totalMs: root.presetMinutes * 60000
     readonly property bool done: root.remainingMs <= 0
+
+    // The countdown ends in a toast, not just red digits: a timer nobody
+    // notices is a timer that does not work.
+    onDoneChanged: {
+        if (!root.done)
+            return;
+        Notifs.post("таймер", "clock", "время вышло",
+            root.presetMinutes + " мин позади", false);
+    }
 
     function display(ms: real): string {
         const total = Math.max(0, Math.ceil(ms / 1000));

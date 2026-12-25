@@ -65,6 +65,50 @@ Singleton {
 
     // Compact status for the bar and the quick settings footer: just the
     // countdown while there is one, and only the full-battery word otherwise.
+    // One toast per crossing: the low flag re-arms when the adapter goes in,
+    // and the full one only fires after the battery was actually charging (a
+    // shell reload on a full, plugged battery must stay quiet).
+    property bool warnedLow: false
+    property bool warnedFull: false
+    property bool wasCharging: false
+
+    function warn(title: string, body: string): void {
+        Notifs.post("батарея", "battery", title, body, false);
+    }
+
+    function checkWarnings(): void {
+        if (!root.present)
+            return;
+        const pct = Math.round(root.percent * 100);
+        if (root.charging || root.plugged) {
+            root.warnedLow = false;
+            if (root.full && root.wasCharging && !root.warnedFull) {
+                root.warnedFull = true;
+                root.warn("батарея заряжена", "можно снимать с зарядки");
+            }
+            root.wasCharging = root.charging && !root.full;
+            return;
+        }
+        root.warnedFull = false;
+        root.wasCharging = false;
+        if (pct <= 15 && !root.warnedLow) {
+            root.warnedLow = true;
+            root.warn("низкий заряд", pct + "%"
+                + (root.timeText !== "" ? " · осталось " + root.timeText : ""));
+        }
+    }
+
+    onPercentChanged: root.checkWarnings()
+    onChargingChanged: root.checkWarnings()
+    onPluggedChanged: root.checkWarnings()
+    onFullChanged: root.checkWarnings()
+
+    Timer {
+        interval: 3000
+        running: true
+        onTriggered: root.checkWarnings()
+    }
+
     readonly property string statusShort: {
         if (!root.present)
             return "";

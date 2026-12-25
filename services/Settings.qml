@@ -27,6 +27,9 @@ Singleton {
     property string wallpaperDay: ""
     property string wallpaperDir: ""             // empty = ~/Pictures/Wallpapers
     property bool dnd: false
+    // Apps whose toasts stay quiet: their notifications still land in the
+    // center, they just do not pop up.
+    property var mutedApps: []
 
     property bool systemTheme: true
     property bool lockEnabled: true
@@ -66,6 +69,7 @@ Singleton {
             wallpaperDay: root.wallpaperDay,
             wallpaperDir: root.wallpaperDir,
             dnd: root.dnd,
+            mutedApps: root.mutedApps,
             systemTheme: root.systemTheme,
             lockEnabled: root.lockEnabled,
             lockTimeout: root.lockTimeout,
@@ -76,6 +80,17 @@ Singleton {
             audioSource: root.audioSource,
             weatherCity: root.weatherCity
         };
+    }
+
+    function appMuted(name: string): bool {
+        return root.mutedApps.indexOf(name) !== -1;
+    }
+
+    function setAppMuted(name: string, muted: bool): void {
+        const next = root.mutedApps.filter(a => a !== name);
+        if (muted)
+            next.push(name);
+        root.mutedApps = next;
     }
 
     function write(): void {
@@ -107,6 +122,7 @@ Singleton {
         root.wallpaperDay = "";
         root.wallpaperDir = "";
         root.dnd = false;
+        root.mutedApps = [];
         root.systemTheme = true;
         root.lockEnabled = true;
         root.lockTimeout = 300;
@@ -164,6 +180,8 @@ Singleton {
                 }
                 if (typeof data.dnd === "boolean")
                     root.dnd = data.dnd;
+                if (Array.isArray(data.mutedApps))
+                    root.mutedApps = data.mutedApps.filter(a => typeof a === "string");
                 if (typeof data.systemTheme === "boolean")
                     root.systemTheme = data.systemTheme;
                 if (typeof data.lockEnabled === "boolean")

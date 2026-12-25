@@ -174,16 +174,54 @@ PixelPopup {
         model: Notifs.list
         boundsBehavior: Flickable.StopAtBounds
 
-        delegate: NotifRow {
+        delegate: Column {
+            id: row
+
             required property var modelData
             required property int index
 
+            // Stacked notifications from one app read as one block: a small
+            // header above the first row of a group of two or more.
+            readonly property bool firstOfGroup: row.index === 0
+                || (Notifs.list[row.index - 1].appName ?? "") !== (row.modelData.appName ?? "")
+            readonly property int groupCount: {
+                let n = 1;
+                for (let i = row.index + 1; i < Notifs.list.length; i++) {
+                    if ((Notifs.list[i].appName ?? "") !== (row.modelData.appName ?? ""))
+                        break;
+                    n += 1;
+                }
+                return n;
+            }
+            readonly property bool showHeader: row.firstOfGroup && row.groupCount > 1
+
             width: list.width
-            notification: modelData
-            last: index === list.count - 1
-            selected: index === root.selectedIndex
-            onDismissed: Notifs.dismiss(modelData)
-            onHoveredChanged: if (hovered) root.selectedIndex = index
+
+            Item {
+                width: parent.width
+                height: row.showHeader ? 20 : 0
+                visible: row.showHeader
+
+                PixelText {
+                    anchors.left: parent.left
+                    anchors.leftMargin: Theme.s2
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: (row.modelData.appName === "" ? "система"
+                        : row.modelData.appName) + " · " + row.groupCount
+                    family: Theme.monoFont
+                    pixelSize: Theme.micro
+                    color: Theme.muted
+                }
+            }
+
+            NotifRow {
+                width: parent.width
+                notification: row.modelData
+                last: row.index === list.count - 1
+                selected: row.index === root.selectedIndex
+                onDismissed: Notifs.dismiss(row.modelData)
+                onHoveredChanged: if (hovered) root.selectedIndex = row.index
+            }
         }
 
         EmptyState {

@@ -80,6 +80,13 @@ Singleton {
             output, String(idx)]);
     }
 
+    // Wheel over the workspace chips: niri walks its strip one step either
+    // way. -1 is up (previous workspace), +1 is down.
+    function focusWorkspaceStep(delta: int): void {
+        Quickshell.execDetached(["niri", "msg", "action",
+            delta < 0 ? "focus-workspace-up" : "focus-workspace-down"]);
+    }
+
     function handleLine(line: string): void {
         if (line === "")
             return;

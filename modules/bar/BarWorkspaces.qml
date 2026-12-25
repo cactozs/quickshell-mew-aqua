@@ -59,6 +59,8 @@ Row {
                 onEntered: chip.hovered = true
                 onExited: chip.hovered = false
                 onClicked: Compositor.focusWorkspace(chip.modelData.idx, root.screenName)
+                onWheel: wheel => Compositor.focusWorkspaceStep(
+                    wheel.angleDelta.y > 0 ? -1 : 1)
             }
         }
     }

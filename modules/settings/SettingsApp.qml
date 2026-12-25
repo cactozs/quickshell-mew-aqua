@@ -15,6 +15,9 @@ PanelWindow {
 
     readonly property string screenName: root.modelData.name
     property bool open: Panels.settingsScreen === root.screenName
+    // The plate sinks back out the way it climbed in; the surface stays up
+    // for the two steps of the fall.
+    property bool closing: false
     // Wiping every preference needs a second press, like clearing the
     // notifications; the ask expires so a stray click cannot linger.
     property bool confirmReset: false
@@ -145,6 +148,53 @@ PanelWindow {
     // Empty query keeps the full list and the old arrow behaviour.
     property string query: ""
 
+    // Rows of the page that is currently loaded: { label, y }. Filled by
+    // rebuildRowIndex() so a search can also point inside a page.
+    property var rowIndex: []
+
+    readonly property var rowMatches: {
+        const q = root.fold(root.query.trim());
+        if (q === "")
+            return [];
+        const words = q.split(/\s+/);
+        return root.rowIndex.filter(row => {
+            const hay = root.fold(row.label);
+            return words.every(word => hay.includes(word));
+        });
+    }
+
+    function rebuildRowIndex(): void {
+        const page = loader.item;
+        if (!page) {
+            root.rowIndex = [];
+            return;
+        }
+        const found = [];
+        function walk(node) {
+            const kids = node.children ?? [];
+            for (let i = 0; i < kids.length; i++) {
+                const child = kids[i];
+                if (!child || child.visible === false)
+                    continue;
+                if (typeof child.label === "string" && child.label !== ""
+                        && child.height > 0) {
+                    const pos = child.mapToItem(page, 0, 0);
+                    if (pos)
+                        found.push({ label: child.label, y: Math.round(pos.y) });
+                }
+                walk(child);
+            }
+        }
+        walk(page);
+        found.sort((a, b) => a.y - b.y);
+        root.rowIndex = found;
+    }
+
+    function jumpToRow(row: var): void {
+        const maxY = Math.max(0, view.contentHeight - view.height);
+        view.contentY = Math.max(0, Math.min(row.y - Theme.s1, maxY));
+    }
+
     // Drag offset of the plate from its centred spot; reset when closed.
     property real dragX: 0
     property real dragY: 0
@@ -183,7 +233,7 @@ PanelWindow {
         Math.min(700, root.modelData.height - Theme.s4 * 6))
 
     screen: root.modelData
-    visible: root.open
+    visible: root.open || root.closing
 
     anchors {
         top: true
@@ -392,6 +442,10 @@ PanelWindow {
 
                     onTextChanged: root.query = text
                     onAccepted: {
+                        if (root.rowMatches.length > 0) {
+                            root.jumpToRow(root.rowMatches[0]);
+                            return;
+                        }
                         if (root.filteredPages.length > 0) {
                             Panels.settingsPage = root.filteredPages[0].id;
                             search.text = "";
@@ -531,8 +585,86 @@ PanelWindow {
                             }
                         }
 
+                        // Matches inside the open page: a query like «микрофон»
+                        // finds the row even when no page title contains it.
+                        Column {
+                            width: navColumn.width
+                            visible: root.query.trim() !== "" && root.rowMatches.length > 0
+                            height: visible ? implicitHeight : 0
+
+                            Item {
+                                width: parent.width
+                                height: visible ? 26 : 0
+
+                                PixelText {
+                                    id: rowGroupLabel
+
+                                    x: Theme.s3
+                                    y: 6
+                                    text: "на странице"
+                                    family: Theme.monoFont
+                                    pixelSize: Theme.micro
+                                    color: Theme.muted
+                                }
+
+                                Rule {
+                                    x: rowGroupLabel.x + rowGroupLabel.width + Theme.s2
+                                    y: rowGroupLabel.y
+                                        + Math.round((rowGroupLabel.height - height) / 2)
+                                    width: Math.max(0, parent.width - x - Theme.s3)
+                                }
+                            }
+
+                            Repeater {
+                                model: root.rowMatches
+
+                                delegate: Item {
+                                    id: rowHit
+
+                                    required property var modelData
+
+                                    readonly property bool hovered: rowMouse.containsMouse
+
+                                    width: navColumn.width
+                                    height: Theme.listRow / 2 + Theme.s1
+
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        color: rowHit.hovered ? Theme.raised : "transparent"
+
+                                        Behavior on color {
+                                            enabled: Theme.motion
+                                            ColorAnimation { duration: Theme.animFast }
+                                        }
+                                    }
+
+                                    PixelText {
+                                        anchors.left: parent.left
+                                        anchors.leftMargin: Theme.s3
+                                        anchors.right: parent.right
+                                        anchors.rightMargin: Theme.s2
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: rowHit.modelData.label
+                                        pixelSize: Theme.micro
+                                        color: Theme.text
+                                        elide: Text.ElideRight
+                                    }
+
+                                    MouseArea {
+                                        id: rowMouse
+
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.jumpToRow(rowHit.modelData)
+                                    }
+                                }
+                            }
+                        }
+
                         Item {
                             visible: root.filteredPages.length === 0
+                                && root.rowMatches.length === 0
                             width: navColumn.width
                             height: 48
 
@@ -697,11 +829,14 @@ PanelWindow {
                         width: view.width - Theme.s2
                         height: item ? item.implicitHeight : 0
                         source: "pages/" + root.current.page + ".qml"
+
+                        onLoaded: root.rebuildRowIndex()
                     }
 
                     onContentHeightChanged: {
                         if (contentY > contentHeight - height)
                             contentY = Math.max(0, contentHeight - height);
+                        root.rebuildRowIndex();
                     }
                 }
 
@@ -764,17 +899,43 @@ PanelWindow {
         PropertyAction { target: frame; property: "lift"; value: 0 }
     }
 
+    SequentialAnimation {
+        id: collapse
+
+        PropertyAction { target: frame; property: "lift"; value: 0 }
+        PauseAnimation { duration: 45 }
+        PropertyAction { target: frame; property: "lift"; value: 3 }
+        PauseAnimation { duration: 45 }
+        PropertyAction { target: frame; property: "lift"; value: 8 }
+        ScriptAction { script: root.finishClose() }
+    }
+
+    function finishClose(): void {
+        root.closing = false;
+        frame.lift = 0;
+        search.text = "";
+        root.dragX = 0;
+        root.dragY = 0;
+    }
+
     onOpenChanged: {
-        if (!root.open) {
-            search.text = "";
-            root.dragX = 0;
-            root.dragY = 0;
-        }
-        if (!root.open || !Theme.motion) {
-            frame.lift = 0;
+        if (root.open) {
+            collapse.stop();
+            root.closing = false;
+            if (!Theme.motion) {
+                frame.lift = 0;
+                return;
+            }
+            frame.lift = 8;
+            reveal.restart();
             return;
         }
-        frame.lift = 8;
-        reveal.restart();
+        if (!Theme.motion || !root.visible) {
+            root.finishClose();
+            return;
+        }
+        reveal.stop();
+        root.closing = true;
+        collapse.restart();
     }
 }

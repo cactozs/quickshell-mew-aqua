@@ -41,6 +41,32 @@ Singleton {
         Settings.dnd = !Settings.dnd;
     }
 
+    // A notification the shell itself posts (timer, battery): same shape as a
+    // real one so it lands in the center and toasts like the rest, just with
+    // no D-Bus source to dismiss.
+    function post(appName: string, appIcon: string, summary: string, body: string,
+        critical: bool): void {
+        const obj = notifComp.createObject(root, {
+            src: null,
+            time: Date.now(),
+            timeout: 6000,
+            remaining: 6000,
+            appName: appName,
+            appIcon: appIcon,
+            image: "",
+            summary: summary,
+            body: body,
+            urgency: critical ? NotificationUrgency.Critical : NotificationUrgency.Normal,
+            actions: [],
+            popup: !Settings.appMuted(appName) && (!Settings.dnd || critical)
+        });
+        const next = [obj, ...root.list];
+        while (next.length > 50)
+            next.pop().destroy();
+        root.list = next;
+        root.persist();
+    }
+
     function dismiss(n): void {
         n.src?.dismiss();
         root.list = root.list.filter(x => x !== n);
@@ -161,7 +187,8 @@ Singleton {
                     text: a.text,
                     invoke: () => a.invoke()
                 })),
-                popup: !Settings.dnd || notif.urgency === NotificationUrgency.Critical
+                popup: !Settings.appMuted(notif.appName ?? "")
+                    && (!Settings.dnd || notif.urgency === NotificationUrgency.Critical)
             });
 
             const next = [obj, ...root.list];

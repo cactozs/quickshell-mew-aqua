@@ -14,16 +14,21 @@ Singleton {
 
     property real volume: 0
     property bool muted: false
+    property real micVolume: 0
     property bool micMuted: false
+    property bool hasMic: false
     property bool ready: false
 
     readonly property int percent: Math.round(root.volume * 100)
+    readonly property int micPercent: Math.round(root.micVolume * 100)
     readonly property bool effectiveMuted: root.muted || root.percent === 0
+    readonly property bool effectiveMicMuted: root.micMuted || root.micPercent === 0
 
     property bool hasReadSink: false
     property bool hasReadMic: false
     property real lastVolume: -1
     property bool lastMuted: false
+    property real lastMicVolume: -1
     property bool lastMicMuted: false
 
     property bool volDirty: false
@@ -61,6 +66,22 @@ Singleton {
 
     function toggleMicMute(): void {
         Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"]);
+    }
+
+    function setMicVolume(value: real): void {
+        const clamped = Math.max(0, Math.min(1, value));
+        Quickshell.execDetached(["wpctl", "set-volume", "@DEFAULT_AUDIO_SOURCE@",
+            clamped.toFixed(2)]);
+        // Raising a muted microphone should make it audible again, same as
+        // the sink slider does.
+        if (root.micMuted && clamped > 0)
+            Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "0"]);
+    }
+
+    function micLabel(): string {
+        if (root.micMuted || root.micPercent === 0)
+            return "mic off";
+        return "mic " + root.micPercent + "%";
     }
 
     function setMuted(value: bool): void {
@@ -162,13 +183,15 @@ Singleton {
     function showMicOsd(): void {
         if (!root.hasReadMic) {
             root.hasReadMic = true;
+            root.lastMicVolume = root.micVolume;
             root.lastMicMuted = root.micMuted;
             return;
         }
-        if (root.micMuted === root.lastMicMuted)
+        if (root.micVolume === root.lastMicVolume && root.micMuted === root.lastMicMuted)
             return;
+        root.lastMicVolume = root.micVolume;
         root.lastMicMuted = root.micMuted;
-        Osd.show("mic", root.micMuted ? 0 : 1, root.micMuted ? "mic off" : "mic on");
+        Osd.show("mic", root.micMuted ? 0 : root.micVolume, root.micLabel());
     }
 
     // Coalesce pactl's event bursts into one query pair.
@@ -307,8 +330,11 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 for (const line of text.split("\n")) {
-                    if (line.startsWith("Volume:"))
+                    if (line.startsWith("Volume:")) {
+                        root.micVolume = parseFloat(line.slice(8)) || 0;
                         root.micMuted = line.includes("[MUTED]");
+                        root.hasMic = true;
+                    }
                 }
                 root.showMicOsd();
             }

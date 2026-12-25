@@ -24,6 +24,11 @@ Singleton {
         Niri.focusWorkspace(idx, output);
     }
 
+    // -1 is the previous workspace, +1 the next one.
+    function focusWorkspaceStep(delta: int): void {
+        Niri.focusWorkspaceStep(delta);
+    }
+
     function powerOffMonitors(): void {
         Niri.powerOffMonitors();
     }

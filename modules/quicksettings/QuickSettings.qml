@@ -144,6 +144,19 @@ PixelPopup {
 
         PixelSlider {
             width: parent.width
+            visible: Audio.hasMic
+            label: "микрофон"
+            icon: Audio.effectiveMicMuted ? "micOff" : "mic"
+            iconAction: true
+            color: Audio.effectiveMicMuted ? Theme.disabled : Theme.signal
+            value: Audio.micVolume
+            valueText: Audio.effectiveMicMuted ? "выкл" : ""
+            onMoved: value => Audio.setMicVolume(value)
+            onIconClicked: Audio.toggleMicMute()
+        }
+
+        PixelSlider {
+            width: parent.width
             visible: Brightness.available
             label: "яркость"
             icon: "sun"
