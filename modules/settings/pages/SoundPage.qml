@@ -91,6 +91,28 @@ Column {
         Column {
             width: parent.width
 
+            Item {
+                width: parent.width
+                height: Audio.hasMic ? 52 : 0
+                visible: Audio.hasMic
+
+                PixelSlider {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: Theme.s2
+                    anchors.rightMargin: Theme.s2
+                    anchors.verticalCenter: parent.verticalCenter
+                    label: "громкость микрофона"
+                    icon: Audio.effectiveMicMuted ? "micOff" : "mic"
+                    iconAction: true
+                    color: Audio.effectiveMicMuted ? Theme.disabled : Theme.accent
+                    value: Audio.micVolume
+                    valueText: Audio.effectiveMicMuted ? "выкл" : ""
+                    onMoved: value => Audio.setMicVolume(value)
+                    onIconClicked: Audio.toggleMicMute()
+                }
+            }
+
             SettingRow {
                 width: parent.width
                 label: "микрофон"
