@@ -150,6 +150,7 @@ Item {
             anchors.top: parent.top
             anchors.topMargin: Theme.s2
             text: root.hasTimes ? root.remainingText() : "нет данных"
+            smoothText: true
             family: Theme.monoFont
             pixelSize: Theme.micro
             color: Theme.alpha(Theme.text, 0.85)
@@ -161,6 +162,7 @@ Item {
             anchors.top: parent.top
             anchors.topMargin: Theme.s2
             text: root.hasTimes ? "день " + root.duration(root.dayLength) : ""
+            smoothText: true
             family: Theme.monoFont
             pixelSize: Theme.micro
             color: Theme.alpha(Theme.text, 0.8)
@@ -187,6 +189,11 @@ Item {
             y: bar.y - Theme.unit
             x: bar.x + Math.round((bar.width - width) * root.progress / Theme.unit) * Theme.unit
             color: Theme.clockColor
+
+            Behavior on x {
+                enabled: Theme.motion
+                NumberAnimation { duration: Theme.animSlow; easing.type: Easing.OutCubic }
+            }
         }
 
         PixelText {

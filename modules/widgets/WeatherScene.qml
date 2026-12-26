@@ -21,6 +21,15 @@ Item {
     // Frame counter for the live layer. Everything moving is a function of it.
     property int tick: 0
 
+    // What is actually painted: swapped at the peak of the dark veil so a
+    // change of condition never flashes straight from one sky to the next.
+    property string sceneKind: root.kind
+    // Real precipitation strength 0..1 (weather code + mm/h).
+    property real targetStrength: 1
+    property real strength: 1
+    // 0..1 dark veil over the scene that covers the swap.
+    property real veil: 0
+
     readonly property var pal: {
         const deep = String(Theme.paintInk);
         const plate = String(Theme.plate);
@@ -85,7 +94,10 @@ Item {
     // Ordered 4x4 dither: turns a plain rectangle into a graded fade.
     readonly property var bayer: [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 
-    onKindChanged: root.repaint()
+    onKindChanged: root.beginTransition()
+    onTargetStrengthChanged: root.beginStrength()
+    onStrengthChanged: if (!root.animate) canvas.requestPaint()
+    onSceneKindChanged: root.repaint()
     onNightChanged: root.repaint()
     onProgressChanged: root.repaint()
     onCellChanged: root.repaint()
@@ -97,10 +109,90 @@ Item {
         canvas.requestPaint();
     }
 
+    // The clock pushing the sun across the sky moves gradually, not in hops.
+    Behavior on progress {
+        enabled: Theme.motion
+        NumberAnimation { duration: Theme.animSlow + 360; easing.type: Easing.OutCubic }
+    }
+
     function repaint(): void {
         backCache.requestPaint();
         frontCache.requestPaint();
         canvas.requestPaint();
+    }
+
+    // Change of condition: the sky darkens first, then the new scene takes
+    // over under the veil and its weather builds up from a whisper to the
+    // strength the forecast actually reports.
+    function beginTransition(): void {
+        if (!Theme.motion) {
+            transitionAnim.stop();
+            strengthAnim.stop();
+            root.sceneKind = root.kind;
+            root.veil = 0;
+            root.strength = root.targetStrength;
+            root.repaint();
+            return;
+        }
+        transitionAnim.restart();
+    }
+
+    function beginStrength(): void {
+        if (!Theme.motion) {
+            root.strength = root.targetStrength;
+            root.repaint();
+            return;
+        }
+        if (transitionAnim.running)
+            return;
+        strengthAnim.restart();
+    }
+
+    SequentialAnimation {
+        id: transitionAnim
+
+        NumberAnimation {
+            target: root
+            property: "veil"
+            to: 0.42
+            duration: 240
+            easing.type: Easing.InOutQuad
+        }
+
+        ScriptAction {
+            script: {
+                root.sceneKind = root.kind;
+                root.strength = Math.min(root.strength, 0.08);
+                root.repaint();
+            }
+        }
+
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "veil"
+                to: 0
+                duration: 700
+                easing.type: Easing.InOutQuad
+            }
+
+            NumberAnimation {
+                target: root
+                property: "strength"
+                to: root.targetStrength
+                duration: 900
+                easing.type: Easing.OutCubic
+            }
+        }
+    }
+
+    NumberAnimation {
+        id: strengthAnim
+        target: root
+        property: "strength"
+        to: root.targetStrength
+        duration: 600
+        easing.type: Easing.OutCubic
     }
 
     // Deterministic noise: the scene must look the same on every repaint.
@@ -205,7 +297,7 @@ Item {
                     if (((x + y) & 1) === 0 || off === 0)
                         ctx.fillRect((cx + x) * s, (cy + y) * s, s, s);
             }
-            if (root.kind === "clear") {
+            if (root.sceneKind === "clear") {
                 const spin = root.animate ? root.tick * 0.006 : 0;
                 for (let i = 0; i < 14; i++) {
                     const angle = (i / 14) * Math.PI * 2 + spin;
@@ -272,9 +364,9 @@ Item {
     // overcast, and the sun only shows through when the sky is clear.
     function paintClouds(ctx, cols: int, horizon: int): void {
         const s = root.cell;
-        const heavy = root.kind === "storm" || root.kind === "rain" || root.kind === "snow";
-        const deck = root.kind === "cloud";
-        const count = root.kind === "clear" ? 2 : (deck ? 6 : (heavy ? 5 : 4));
+        const heavy = root.sceneKind === "storm" || root.sceneKind === "rain" || root.sceneKind === "snow";
+        const deck = root.sceneKind === "cloud";
+        const count = root.sceneKind === "clear" ? 2 : (deck ? 6 : (heavy ? 5 : 4));
         for (let c = 0; c < count; c++) {
             const w = Math.round(cols * (deck ? 0.20 : (heavy ? 0.13 : 0.11))
                 * (0.8 + root.prand(c * 3.3) * 0.5));
@@ -394,7 +486,7 @@ Item {
         ctx.fillRect(0, horizon * s, cols * s, depth * s);
 
         // The sun or moon smears down the lake as dashes that thin out.
-        if (root.kind !== "fog" && root.kind !== "cloud") {
+        if (root.sceneKind !== "fog" && root.sceneKind !== "cloud") {
             ctx.fillStyle = root.pal.glow;
             const span = Math.max(2, Math.round(depth * 0.45));
             for (let i = 0; i < span; i++) {
@@ -433,7 +525,7 @@ Item {
             ctx.fillRect((cx - half) * s, y * s, (half * 2 + 1) * s, s);
         }
         ctx.fillRect(cx * s, baseY * s, s, Math.max(2, Math.round(h * 0.16)) * s);
-        if (root.kind === "snow") {
+        if (root.sceneKind === "snow") {
             ctx.fillStyle = root.pal.snow;
             for (let i = 0; i < h; i += 3) {
                 const half = Math.max(1, Math.floor(i * 0.34));
@@ -503,7 +595,7 @@ Item {
         root.fir(ctx, Math.round(cols * 0.85), horizon, Math.round(treeH * 0.8));
 
         // Snow settles on the bank and the roof line.
-        if (root.kind === "snow") {
+        if (root.sceneKind === "snow") {
             ctx.fillStyle = root.pal.snow;
             ctx.fillRect(bankX * s, horizon * s, Math.round(cols * 0.7) * s, s);
             for (let i = 0; i < roofH; i += 2) {
@@ -557,17 +649,24 @@ Item {
     // ---- animate: precipitation ---------------------------------------------------
 
     // Rain streaks fall a cell or two per frame and wrap around the bottom.
+    // Density, speed and streak length follow the real intensity: a drizzle
+    // gets a few slow drops, a downpour a dense fast sheet.
     function paintRain(ctx, cols: int, rows: int, heavy: bool): void {
         const s = root.cell;
+        const st = Math.max(0, Math.min(1, root.strength));
+        if (st <= 0.02)
+            return;
         ctx.fillStyle = root.pal.dust;
-        const count = Math.round(cols * (heavy ? 0.85 : 0.6));
+        const density = heavy ? 0.95 : 0.62;
+        const count = Math.round(cols * density * (0.18 + 0.82 * st));
         const span = Math.ceil(rows * 0.95);
         for (let i = 0; i < count; i++) {
             const x = Math.floor(root.prand(i * 1.7) * cols);
             const base = Math.floor(root.prand(i * 4.3 + 2) * span);
-            const speed = 1 + Math.floor(root.prand(i * 9.7) * 2);
+            const speed = 1 + Math.floor(root.prand(i * 9.7) * (1 + Math.round(st)));
             const y = root.animate ? (base + root.tick * speed) % span : base;
-            const len = 2 + (root.prand(i * 8.1) > 0.65 ? 1 : 0);
+            const len = 1 + (st > 0.25 ? 1 : 0)
+                + (root.prand(i * 8.1) > 0.65 && st > 0.55 ? 1 : 0);
             for (let k = 0; k < len; k++)
                 ctx.fillRect((x + k) * s, (y + k) * s, s, s);
         }
@@ -575,8 +674,11 @@ Item {
 
     function paintSnow(ctx, cols: int, rows: int): void {
         const s = root.cell;
+        const st = Math.max(0, Math.min(1, root.strength));
+        if (st <= 0.02)
+            return;
         ctx.fillStyle = root.pal.glow;
-        const count = Math.round(cols * 0.9);
+        const count = Math.round(cols * 0.9 * (0.15 + 0.85 * st));
         const span = Math.ceil(rows * 0.9);
         for (let i = 0; i < count; i++) {
             const baseY = Math.floor(root.prand(i * 6.1 + 4) * span);
@@ -599,8 +701,11 @@ Item {
         const depth = rows - horizon;
         if (depth < 8)
             return;
+        const rings = Math.round(5 * Math.max(0, Math.min(1, root.strength)));
+        if (rings <= 0)
+            return;
         ctx.fillStyle = root.pal.waterLit;
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; i < rings; i++) {
             const cx = Math.round(cols * (0.08 + root.prand(i * 9.3) * 0.84));
             const cy = horizon + 3 + Math.round(root.prand(i * 4.1) * (depth - 6));
             const grow = root.animate
@@ -676,7 +781,7 @@ Item {
             if (cols < 8 || rows < 8)
                 return;
             const horizon = root.horizonOf(rows);
-            if (root.kind !== "fog") {
+            if (root.sceneKind !== "fog") {
                 root.paintRidge(ctx, cols, horizon);
                 root.paintHills(ctx, cols, horizon);
             }
@@ -708,31 +813,39 @@ Item {
 
             ctx.drawImage(backCache, 0, 0, width, height);
 
-            if (root.night && !Theme.light && root.kind !== "fog")
+            if (root.night && !Theme.light && root.sceneKind !== "fog")
                 root.paintStars(ctx, cols, horizon);
             // Cloud is overcast: the deck stays shut, nothing else shows through.
-            if (root.kind !== "clear")
+            if (root.sceneKind !== "clear")
                 root.paintClouds(ctx, cols, horizon);
-            if (root.kind === "clear" || root.kind === "rain" || root.kind === "snow")
+            if (root.sceneKind === "clear" || root.sceneKind === "rain" || root.sceneKind === "snow")
                 root.paintBody(ctx, cols, horizon);
-            if (root.kind === "clear" && !root.night)
+            if (root.sceneKind === "clear" && !root.night)
                 root.paintBirds(ctx, cols, horizon);
 
             ctx.drawImage(frontCache, 0, 0, width, height);
 
-            if (root.kind === "fog")
+            if (root.sceneKind === "fog")
                 root.paintFog(ctx, cols, horizon);
-            if (root.kind === "rain" || root.kind === "storm")
+            if (root.sceneKind === "rain" || root.sceneKind === "storm")
                 root.paintRipples(ctx, cols, rows, horizon);
-            if (root.kind === "rain")
+            if (root.sceneKind === "rain")
                 root.paintRain(ctx, cols, rows, false);
-            if (root.kind === "storm") {
+            if (root.sceneKind === "storm") {
                 root.paintBolt(ctx, cols, horizon);
                 root.paintRain(ctx, cols, rows, true);
             }
-            if (root.kind === "snow")
+            if (root.sceneKind === "snow")
                 root.paintSnow(ctx, cols, rows);
         }
+    }
+
+    // Dark veil over the whole scene: covers the swap and calms the sky down.
+    Rectangle {
+        anchors.fill: parent
+        color: root.pal.ink
+        opacity: root.veil
+        visible: root.veil > 0.001
     }
 
     // ~7 fps is enough for a pixel postcard and cheap on the CPU.

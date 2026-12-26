@@ -13,6 +13,23 @@ Item {
     id: root
 
     property int monthOffset: 0
+
+    onMonthOffsetChanged: {
+        if (!Theme.motion)
+            return;
+        grid.opacity = 0.25;
+        gridFade.restart();
+    }
+
+    NumberAnimation {
+        id: gridFade
+
+        target: grid
+        property: "opacity"
+        to: 1
+        duration: Theme.animMed + 40
+        easing.type: Easing.OutCubic
+    }
     // Set by the widget frame: the popup opens on the screen the widget is on.
     property string screenName: ""
 
@@ -98,6 +115,7 @@ Item {
             anchors.top: parent.top
             anchors.topMargin: Theme.s2
             text: root.monthTitle
+            smoothText: true
             family: Theme.uiFont
             pixelSize: Theme.clock
             color: Theme.text

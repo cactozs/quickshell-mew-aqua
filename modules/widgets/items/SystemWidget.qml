@@ -35,6 +35,7 @@ Item {
             anchors.right: parent.right
             anchors.top: parent.top
             text: row.value
+            smoothText: true
             family: Theme.monoFont
             pixelSize: Theme.micro
             color: Theme.text
@@ -108,6 +109,7 @@ Item {
             anchors.top: parent.top
             anchors.topMargin: Theme.s2
             text: root.percent(SystemStats.cpu)
+            smoothText: true
             family: Theme.displayFont
             pixelSize: 40
             color: Theme.clockColor
@@ -142,6 +144,7 @@ Item {
             anchors.left: parent.left
             anchors.top: parent.top
             text: root.uptimeText(SystemStats.uptime)
+            smoothText: true
             family: Theme.monoFont
             pixelSize: Theme.micro
             color: Theme.alpha(Theme.text, 0.8)

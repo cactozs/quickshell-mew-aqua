@@ -16,6 +16,8 @@ Item {
     property int screenH: 1080
     property bool dragActive: false
     property bool hovered: false
+    // Shown on the desktop (Settings -> виджеты); fades and slides in and out.
+    property bool shown: true
 
     readonly property var info: DesktopWidgets.info(root.widgetId)
     readonly property string metaText: {
@@ -29,6 +31,33 @@ Item {
 
     width: root.info.w
     height: root.info.h
+    visible: root.shown || root.opacity > 0.001
+    opacity: root.shown ? 1 : 0
+
+    Behavior on opacity {
+        enabled: Theme.motion
+        NumberAnimation { duration: Theme.animMed; easing.type: Easing.OutCubic }
+    }
+
+    // Glide to the snapped slot on drop, on reset and when the layout loads.
+    Behavior on x {
+        enabled: Theme.motion && !root.dragActive
+        NumberAnimation { duration: Theme.animMed; easing.type: Easing.OutCubic }
+    }
+
+    Behavior on y {
+        enabled: Theme.motion && !root.dragActive
+        NumberAnimation { duration: Theme.animMed; easing.type: Easing.OutCubic }
+    }
+
+    transform: Translate {
+        y: root.shown ? 0 : 12
+
+        Behavior on y {
+            enabled: Theme.motion
+            NumberAnimation { duration: Theme.animMed; easing.type: Easing.OutCubic }
+        }
+    }
 
     signal dragStarted()
     signal dragPreview(real px, real py, real pw, real ph)
@@ -52,6 +81,7 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton
+        enabled: root.shown
         cursorShape: root.dragActive ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         drag.target: root
         drag.threshold: 4

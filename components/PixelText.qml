@@ -20,9 +20,28 @@ Item {
     property int elide: Text.ElideNone
     property int maximumLineCount: 0
     property real lineHeight: 0.92
+    // Opt-in: when the string changes it fades back in instead of snapping.
+    property bool smoothText: false
 
     implicitWidth: main.implicitWidth
     implicitHeight: main.implicitHeight
+
+    NumberAnimation {
+        id: textFade
+
+        target: root
+        property: "opacity"
+        to: 1
+        duration: Theme.animMed + 50
+        easing.type: Easing.OutCubic
+    }
+
+    onTextChanged: {
+        if (!root.smoothText || !Theme.motion)
+            return;
+        root.opacity = 0.4;
+        textFade.restart();
+    }
 
     Text {
         id: shadowText

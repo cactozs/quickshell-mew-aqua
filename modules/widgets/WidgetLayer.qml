@@ -23,7 +23,7 @@ PanelWindow {
     property var preview: ({ x: 0, y: 0, w: 0, h: 0 })
 
     screen: root.modelData
-    visible: DesktopWidgets.shown
+    visible: DesktopWidgets.shown || cards.opacity > 0.001
 
     anchors {
         top: true
@@ -111,6 +111,12 @@ PanelWindow {
         id: cards
 
         anchors.fill: parent
+        opacity: DesktopWidgets.shown ? 1 : 0
+
+        Behavior on opacity {
+            enabled: Theme.motion
+            NumberAnimation { duration: Theme.animMed; easing.type: Easing.OutCubic }
+        }
 
         // Alignment grid, only while a widget is being dragged.
         Canvas {
@@ -157,7 +163,7 @@ PanelWindow {
 
         WidgetFrame {
             id: clockFrame
-            visible: DesktopWidgets.widgetVisible("clock")
+            shown: DesktopWidgets.widgetVisible("clock")
             widgetId: "clock"
             screenName: root.screenName
             screenW: root.screenW
@@ -172,7 +178,7 @@ PanelWindow {
 
         WidgetFrame {
             id: weatherFrame
-            visible: DesktopWidgets.widgetVisible("weather")
+            shown: DesktopWidgets.widgetVisible("weather")
             widgetId: "weather"
             screenName: root.screenName
             screenW: root.screenW
@@ -187,7 +193,7 @@ PanelWindow {
 
         WidgetFrame {
             id: sunFrame
-            visible: DesktopWidgets.widgetVisible("sun")
+            shown: DesktopWidgets.widgetVisible("sun")
             widgetId: "sun"
             screenName: root.screenName
             screenW: root.screenW
@@ -202,7 +208,7 @@ PanelWindow {
 
         WidgetFrame {
             id: calendarFrame
-            visible: DesktopWidgets.widgetVisible("calendar")
+            shown: DesktopWidgets.widgetVisible("calendar")
             widgetId: "calendar"
             screenName: root.screenName
             screenW: root.screenW
@@ -217,7 +223,7 @@ PanelWindow {
 
         WidgetFrame {
             id: systemFrame
-            visible: DesktopWidgets.widgetVisible("system")
+            shown: DesktopWidgets.widgetVisible("system")
             widgetId: "system"
             screenName: root.screenName
             screenW: root.screenW
@@ -232,7 +238,7 @@ PanelWindow {
 
         WidgetFrame {
             id: timerFrame
-            visible: DesktopWidgets.widgetVisible("timer")
+            shown: DesktopWidgets.widgetVisible("timer")
             widgetId: "timer"
             screenName: root.screenName
             screenW: root.screenW
@@ -247,7 +253,8 @@ PanelWindow {
 
         // Where the dragged card will land after snapping.
         Rectangle {
-            visible: root.dragging
+            visible: root.dragging || opacity > 0.001
+            opacity: root.dragging ? 1 : 0
             x: root.preview.x
             y: root.preview.y
             width: root.preview.w
@@ -256,6 +263,31 @@ PanelWindow {
             color: Theme.alpha(Theme.accent, 0.10)
             border.width: Theme.border
             border.color: Theme.accent
+
+            Behavior on opacity {
+                enabled: Theme.motion
+                NumberAnimation { duration: Theme.animFast }
+            }
+
+            Behavior on x {
+                enabled: Theme.motion
+                NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+            }
+
+            Behavior on y {
+                enabled: Theme.motion
+                NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+            }
+
+            Behavior on width {
+                enabled: Theme.motion
+                NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+            }
+
+            Behavior on height {
+                enabled: Theme.motion
+                NumberAnimation { duration: Theme.animFast; easing.type: Easing.OutCubic }
+            }
         }
     }
 }

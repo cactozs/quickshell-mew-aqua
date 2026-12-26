@@ -42,6 +42,16 @@ Item {
         : root.kindFor(root.cur ? root.cur.code : 0)
     readonly property bool night: root.isNight(root.previewing ? root.hourOfActive() : -1)
     readonly property real progress: root.arcProgress(root.previewing ? root.hourOfActive() : -1)
+    // How hard it actually rains or snows right now (0..1): the weather code
+    // says the type, mm/h says the force, and the scene scales itself to it.
+    readonly property real kindStrength: {
+        if (root.previewing)
+            return root.strengthFor(Number(root.slot ? root.slot.code : 0),
+                Number(root.slot ? root.slot.precip : 0));
+        if (!root.cur)
+            return 0;
+        return root.strengthFor(Number(root.cur.code ?? 0), Number(root.cur.precip ?? 0));
+    }
 
     readonly property int stageHeight: Math.round(root.height * 0.66)
     readonly property color panelFill: Theme.widgetPlate
@@ -80,6 +90,30 @@ Item {
 
     function hourOfActive(): real {
         return root.slot ? Number(root.slot.hour) : -1;
+    }
+
+    // 0..1 precipitation force: the wttr code sets the base (drizzle to
+    // downpour) and mm/h pushes it further, so a 0.2 mm drizzle stays light
+    // and an 8 mm/h rain fills the sky.
+    function strengthFor(code: int, precip: real): real {
+        const kind = root.kindFor(code);
+        if (kind !== "rain" && kind !== "snow" && kind !== "storm")
+            return 0;
+        let base = 0.4;
+        if ([263, 266, 281, 284, 176, 179, 182, 185, 317, 320, 323, 326,
+                362, 365, 368].includes(code))
+            base = 0.25;
+        else if ([293, 296, 353, 329, 332].includes(code))
+            base = 0.45;
+        else if ([299, 302, 356, 335, 338, 371].includes(code))
+            base = 0.65;
+        else if ([305, 308, 359, 395].includes(code))
+            base = 0.85;
+        else if ([200, 386, 389, 227, 230].includes(code))
+            base = 1.0;
+        const mm = Math.max(0, Number(precip ?? 0));
+        const wet = Math.max(0, Math.min(1, mm / 8));
+        return Math.max(0.15, Math.min(1, Math.max(base, wet)));
     }
 
     function kindFor(code: int): string {
@@ -159,6 +193,7 @@ Item {
             kind: root.kind
             night: root.night
             progress: root.progress
+            targetStrength: root.kindStrength
             fadeColor: root.panelFill
         }
 
@@ -170,6 +205,7 @@ Item {
             anchors.top: parent.top
             anchors.topMargin: Theme.s2
             text: root.cur || root.previewing ? String(root.shownTemp) : "–"
+            smoothText: true
             family: Theme.displayFont
             pixelSize: 72
             color: Theme.clockColor
@@ -214,6 +250,7 @@ Item {
             anchors.top: parent.top
             anchors.topMargin: Theme.s3
             text: Weather.place !== "" ? Weather.place : (Weather.loading ? "…" : "")
+            smoothText: true
             family: Theme.uiFont
             pixelSize: Theme.clock
             color: Theme.text
@@ -233,6 +270,7 @@ Item {
             anchors.top: placeText.bottom
             anchors.topMargin: Theme.s1
             text: root.shownDesc
+            smoothText: true
             family: Theme.uiFont
             pixelSize: Theme.title
             color: Theme.alpha(Theme.text, 0.82)
@@ -256,6 +294,7 @@ Item {
                     return Weather.error !== "" ? "сеть недоступна" : "";
                 return "ощущ. " + root.cur.feels + "°";
             }
+            smoothText: true
             family: Theme.monoFont
             pixelSize: Theme.body
             color: Theme.alpha(Theme.text, 0.9)
@@ -304,6 +343,7 @@ Item {
                 return (root.previewing ? "прогноз · " : "сейчас · ")
                     + root.shownTemp + "° · осадки " + chance + "%";
             }
+            smoothText: true
             family: Theme.monoFont
             pixelSize: Theme.micro
             color: Theme.alpha(Theme.text, 0.85)
@@ -314,6 +354,7 @@ Item {
             anchors.rightMargin: Theme.s4
             y: Theme.s1
             text: root.previewing ? "клик — назад" : "клик по часу"
+            smoothText: true
             family: Theme.monoFont
             pixelSize: Theme.micro
             color: Theme.alpha(Theme.text, 0.82)
@@ -339,6 +380,16 @@ Item {
                 width: panel.barW
                 height: bar.value
 
+                Behavior on y {
+                    enabled: Theme.motion
+                    NumberAnimation { duration: Theme.animSlow; easing.type: Easing.OutCubic }
+                }
+
+                Behavior on height {
+                    enabled: Theme.motion
+                    NumberAnimation { duration: Theme.animSlow; easing.type: Easing.OutCubic }
+                }
+
                 Rectangle {
                     anchors.left: parent.left
                     anchors.right: parent.right
@@ -347,6 +398,16 @@ Item {
                     anchors.bottom: parent.bottom
                     color: bar.lit ? Theme.signal : Theme.cool
                     opacity: bar.index < root.nowSlot && !bar.lit ? 0.45 : 0.9
+
+                    Behavior on color {
+                        enabled: Theme.motion
+                        ColorAnimation { duration: Theme.animMed }
+                    }
+
+                    Behavior on opacity {
+                        enabled: Theme.motion
+                        NumberAnimation { duration: Theme.animMed }
+                    }
                 }
 
                 Rectangle {
@@ -356,6 +417,16 @@ Item {
                     height: Theme.unit
                     color: bar.lit ? Theme.signal : Theme.cool
                     opacity: bar.index < root.nowSlot && !bar.lit ? 0.45 : 0.9
+
+                    Behavior on color {
+                        enabled: Theme.motion
+                        ColorAnimation { duration: Theme.animMed }
+                    }
+
+                    Behavior on opacity {
+                        enabled: Theme.motion
+                        NumberAnimation { duration: Theme.animMed }
+                    }
                 }
             }
         }
@@ -393,6 +464,11 @@ Item {
             width: 32
             height: 32
 
+            Behavior on x {
+                enabled: Theme.motion
+                NumberAnimation { duration: Theme.animSlow; easing.type: Easing.OutCubic }
+            }
+
             PixelSprite {
                 anchors.centerIn: parent
                 animated: false
@@ -424,6 +500,7 @@ Item {
                 text: root.previewing
                     ? root.hourLabel(root.slot ? root.slot.hour : 0)
                     : root.clockLabel()
+                smoothText: true
                 family: Theme.monoFont
                 pixelSize: Theme.body
                 color: Theme.signal

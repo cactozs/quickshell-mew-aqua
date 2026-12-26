@@ -107,6 +107,7 @@ Item {
             anchors.top: parent.top
             anchors.topMargin: Theme.s3
             text: root.weekdayText
+            smoothText: true
             family: Theme.uiFont
             pixelSize: Theme.clock
             color: Theme.text
@@ -122,6 +123,7 @@ Item {
             anchors.top: parent.top
             anchors.topMargin: Theme.s2
             text: root.timeText
+            smoothText: true
             family: Theme.displayFont
             pixelSize: Theme.hero
             color: Theme.clockColor
@@ -158,6 +160,7 @@ Item {
                     return head;
                 return head + " · " + Weather.current.temp + "° · " + Weather.current.desc;
             }
+            smoothText: true
             family: Theme.monoFont
             pixelSize: Theme.micro
             color: Theme.alpha(Theme.text, 0.85)
@@ -174,6 +177,7 @@ Item {
             anchors.bottom: parent.bottom
             anchors.bottomMargin: Theme.s2
             text: "год " + Math.round(root.dayOfYear / root.daysInYear * 100) + "%"
+            smoothText: true
             family: Theme.monoFont
             pixelSize: Theme.micro
             color: Theme.alpha(Theme.text, 0.8)

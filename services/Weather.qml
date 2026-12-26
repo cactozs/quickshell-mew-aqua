@@ -22,7 +22,7 @@ Singleton {
     property bool pending: false
     property string error: ""
     property string place: ""
-    // { temp, feels, desc, humidity, wind, windDir, code }
+    // { temp, feels, desc, humidity, wind, windDir, code, precip }
     property var current: null
     // [{ date, min, max, desc, code }]
     property var days: []
@@ -109,7 +109,9 @@ Singleton {
             humidity: Math.round(Number(cond.humidity ?? 0)),
             wind: Math.round(Number(cond.windspeedKmph ?? 0)),
             windDir: cond.winddir16Point ?? "",
-            code: Number(cond.weatherCode ?? 0)
+            code: Number(cond.weatherCode ?? 0),
+            // mm of precipitation per hour, the real strength of the weather
+            precip: Number(cond.precipMM ?? 0)
         };
 
         const list = Array.isArray(data?.weather) ? data.weather : [];

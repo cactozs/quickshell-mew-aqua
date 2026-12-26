@@ -21,5 +21,10 @@ Item {
         anchors.bottom: parent.bottom
         width: Math.round(parent.width * Math.max(0, Math.min(1, root.value)) / Theme.unit) * Theme.unit
         color: root.color
+
+        Behavior on width {
+            enabled: Theme.motion
+            NumberAnimation { duration: Theme.animSlow; easing.type: Easing.OutCubic }
+        }
     }
 }

@@ -15,9 +15,14 @@ Item {
     property bool dragging: false
     property bool hovered: false
 
-    readonly property color frame: root.dragging
+    property color frame: root.dragging
         ? Theme.accent
         : (root.hovered ? Theme.blend(String(Theme.line), String(Theme.accent), 0.4) : Theme.line)
+
+    Behavior on frame {
+        enabled: Theme.motion
+        ColorAnimation { duration: Theme.animMed; easing.type: Easing.OutCubic }
+    }
 
     PixelPanel {
         anchors.fill: parent

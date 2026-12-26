@@ -151,6 +151,8 @@ Singleton {
     readonly property int hero: 48
 
     readonly property int animFast: 90
+    readonly property int animMed: 160
+    readonly property int animSlow: 220
 
     // Fonts are bundled so the shell looks the same on every machine.
     // Silkscreen has no Cyrillic, so it is only used for digits.

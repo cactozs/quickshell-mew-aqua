@@ -99,6 +99,7 @@ Item {
             anchors.top: parent.top
             anchors.topMargin: Theme.s3
             text: root.display(root.remainingMs)
+            smoothText: true
             family: Theme.displayFont
             pixelSize: 56
             color: root.done ? Theme.alert : Theme.clockColor
@@ -113,6 +114,7 @@ Item {
             anchors.top: parent.top
             anchors.topMargin: Theme.s2
             text: root.running ? "идёт" : (root.done ? "время вышло" : "пауза")
+            smoothText: true
             family: Theme.monoFont
             pixelSize: Theme.micro
             color: Theme.alpha(Theme.text, 0.9)

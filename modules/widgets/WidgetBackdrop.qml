@@ -83,6 +83,12 @@ Item {
     onHillsChanged: canvas.requestPaint()
     onRidgeChanged: canvas.requestPaint()
     onSunProgressChanged: canvas.requestPaint()
+
+    // The sun and moon glide along the arc instead of hopping minute by minute.
+    Behavior on sunProgress {
+        enabled: Theme.motion
+        NumberAnimation { duration: Theme.animSlow + 400; easing.type: Easing.OutCubic }
+    }
     onMoonChanged: canvas.requestPaint()
     onArcHeightChanged: canvas.requestPaint()
     onArcTopChanged: canvas.requestPaint()
