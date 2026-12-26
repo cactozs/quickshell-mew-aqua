@@ -9,6 +9,8 @@ Item {
     property string title: ""
     property string meta: ""
     property string icon: ""
+    // The 16x16 sprites need a 1px logical pixel to stay on the 28px header.
+    property int iconPixel: 2
 
     implicitHeight: 28
 
@@ -19,7 +21,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         visible: root.icon !== ""
         name: root.icon
-        pixelSize: 2
+        pixelSize: root.iconPixel
     }
 
     PixelText {

@@ -1,4 +1,5 @@
 import Quickshell
+pragma ComponentBehavior: Bound
 import QtQuick
 import "../../components"
 import "../../services"
@@ -9,8 +10,8 @@ PixelPopup {
 
     open: Panels.powerMenuScreen === root.screenName
     panelWidth: 340
-    // The list is five rows and a hint: let the plate fit them instead of
-    // carrying 40px of empty water at the bottom.
+    // The plate carries a header, two rows of tiles and a hint: let it fit
+    // them instead of padding the water at the bottom.
     autoHeight: true
     panelNamespace: "quickshell:mew-powermenu"
     onCloseRequested: {
@@ -19,42 +20,44 @@ PixelPopup {
     }
 
     property string confirmAction: ""
-    // Keyboard cursor; -1 means the pointer owns the list.
+    // Keyboard cursor; -1 means the pointer owns the grid.
     property int focusIndex: -1
+
+    readonly property int columns: 3
 
     readonly property var actions: [
         {
             id: "lock",
-            label: "заблокировать",
-            icon: "lock",
+            label: "блокировка",
+            icon: "pwLock",
             dangerous: false,
             command: ["qs", "ipc", "call", "lock", "lock"]
         },
         {
             id: "sleep",
             label: "сон",
-            icon: "moon",
+            icon: "pwSleep",
             dangerous: false,
             command: ["systemctl", "suspend"]
         },
         {
             id: "logout",
             label: "выйти",
-            icon: "logout",
+            icon: "pwLogout",
             dangerous: true,
             command: Compositor.quitCommand
         },
         {
             id: "reboot",
             label: "перезагрузка",
-            icon: "restart",
+            icon: "pwReboot",
             dangerous: true,
             command: ["systemctl", "reboot"]
         },
         {
             id: "shutdown",
             label: "выключить",
-            icon: "power",
+            icon: "pwShutdown",
             dangerous: true,
             command: ["systemctl", "poweroff"]
         }
@@ -70,12 +73,21 @@ PixelPopup {
         Quickshell.execDetached(action.command);
     }
 
-    function moveFocus(delta: int): void {
+    // Grid navigation: columns stay put, rows clamp at the edges. The last
+    // row is short, so landing past its end falls back to the last tile.
+    function moveFocus(dx: int, dy: int): void {
         const count = root.actions.length;
         if (count === 0)
             return;
-        const from = root.focusIndex < 0 ? 0 : root.focusIndex;
-        root.focusIndex = (from + delta + count) % count;
+        if (root.focusIndex < 0) {
+            root.focusIndex = 0;
+            return;
+        }
+        const rowCount = Math.ceil(count / root.columns);
+        const col = Math.min(root.focusIndex % root.columns + dx, root.columns - 1);
+        const row = Math.max(0, Math.min(Math.floor(root.focusIndex / root.columns) + dy, rowCount - 1));
+        const next = row * root.columns + Math.min(col, root.columns - 1);
+        root.focusIndex = Math.min(next, count - 1);
     }
 
     function activateFocused(): void {
@@ -104,8 +116,10 @@ PixelPopup {
 
         anchors.fill: parent
         focus: true
-        Keys.onUpPressed: root.moveFocus(-1)
-        Keys.onDownPressed: root.moveFocus(1)
+        Keys.onUpPressed: root.moveFocus(0, -1)
+        Keys.onDownPressed: root.moveFocus(0, 1)
+        Keys.onLeftPressed: root.moveFocus(-1, 0)
+        Keys.onRightPressed: root.moveFocus(1, 0)
         Keys.onReturnPressed: root.activateFocused()
         Keys.onEnterPressed: root.activateFocused()
         Keys.onEscapePressed: {
@@ -127,31 +141,31 @@ PixelPopup {
 
             width: parent.width
             title: "питание"
-            icon: "power"
+            icon: "pwShutdown"
+            iconPixel: 1
             meta: root.confirmAction === "" ? "" : "ещё раз"
         }
 
-        Column {
-            id: actionsColumn
+        Grid {
+            id: grid
 
             width: parent.width
-            spacing: 0
+            columns: root.columns
+            columnSpacing: Theme.s2
+            rowSpacing: Theme.s2
 
             Repeater {
                 model: root.actions
 
-                PanelRow {
+                PowerTile {
                     required property var modelData
                     required property int index
 
-                    width: actionsColumn.width
-                    rowHeight: Theme.rowHLoose
+                    width: Math.floor((grid.width - (root.columns - 1) * grid.columnSpacing) / root.columns)
                     label: modelData.label
                     icon: modelData.icon
-                    danger: modelData.dangerous && root.confirmAction === modelData.id
-                    marked: root.confirmAction === modelData.id
+                    confirming: root.confirmAction === modelData.id
                     focused: root.focusIndex === index
-                    value: modelData.dangerous && root.confirmAction === modelData.id ? "?" : ""
                     onClicked: root.runAction(modelData)
                     onHoveredChanged: if (hovered) root.focusIndex = index
                 }
@@ -160,6 +174,7 @@ PixelPopup {
 
         PixelText {
             width: parent.width
+            horizontalAlignment: Text.AlignHCenter
             text: root.confirmAction === ""
                 ? "выбери действие"
                 : "нажми ещё раз, чтобы подтвердить"
@@ -170,7 +185,7 @@ PixelPopup {
         PanelFooter {
             width: parent.width
             hints: [
-                { keys: "↑↓", label: "выбрать" },
+                { keys: "↑↓←→", label: "выбрать" },
                 { keys: "enter", label: "подтвердить" },
                 { keys: "esc", label: "закрыть" }
             ]
