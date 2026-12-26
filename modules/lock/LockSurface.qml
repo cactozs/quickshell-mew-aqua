@@ -72,26 +72,10 @@ Item {
         visible: status === Image.Ready
     }
 
-    // Dim: one flat scrim plus two darker bands, top and bottom. No gradient.
+    // Dim: one flat scrim over the whole wallpaper, nothing else.
     Rectangle {
         anchors.fill: parent
         color: Theme.alpha(Theme.scrim, 0.46)
-    }
-
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        height: Math.round(parent.height * 0.18)
-        color: Theme.alpha(Theme.scrim, 0.2)
-    }
-
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: Math.round(parent.height * 0.26)
-        color: Theme.alpha(Theme.scrim, 0.26)
     }
 
     SequentialAnimation {
