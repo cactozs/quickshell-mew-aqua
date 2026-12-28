@@ -1,24 +1,31 @@
+import Quickshell
 import QtQuick
 import "../../../components"
 import "../../../services"
 import "../../../theme"
 import ".."
 
-// Weather postcard: place and a huge pixel temperature over a painted scene,
-// then today's rain chart in a dark plate that the scene dithers into.
-// Click or drag on the chart to step through the day: the scene, the
-// description and the temperature follow the hour you picked.
+// Weather postcard after the style of the pixel-art desktop weather widgets:
+// a full-bleed scene under the city and the huge temperature, then a dark
+// plate that carries the hourly readout, a day/night colour-coded bar chart
+// with the condition glyph over the chosen hour, and a week strip below.
+// Click or drag on the chart to step through the day; right click or the
+// «к текущему» label goes back to the live reading.
 Item {
     id: root
 
     readonly property var cur: Weather.current
     readonly property var hours: Array.isArray(Weather.hours) ? Weather.hours : []
     readonly property var astro: Weather.astronomy
+    readonly property var forecast: {
+        if (Array.isArray(Weather.daily7) && Weather.daily7.length > 0)
+            return Weather.daily7;
+        return Array.isArray(Weather.days) ? Weather.days : [];
+    }
 
-    // -1 = live now; otherwise the slot the user picked on the chart.
+    // -1 = live now; otherwise the hour slot picked on the chart (0..23).
     property int pickedSlot: -1
-    readonly property int nowSlot: Math.max(0, Math.min(root.slots.length - 1,
-        Math.floor(wallClock.date.getHours() / 3)))
+    readonly property int nowSlot: Math.max(0, Math.min(23, wallClock.date.getHours()))
     readonly property int activeSlot: root.pickedSlot >= 0 ? root.pickedSlot : root.nowSlot
     readonly property bool previewing: root.pickedSlot >= 0 && root.pickedSlot !== root.nowSlot
     readonly property var slot: root.slots.length > 0
@@ -53,17 +60,43 @@ Item {
         return root.strengthFor(Number(root.cur.code ?? 0), Number(root.cur.precip ?? 0));
     }
 
-    readonly property int stageHeight: Math.round(root.height * 0.66)
+    readonly property int stageHeight: Math.max(120, root.height - root.panelHeight - root.weekHeight)
+    readonly property int panelHeight: 140
+    readonly property int weekHeight: 76
     readonly property color panelFill: Theme.widgetPlate
-    // Eight three-hour slots; a flat row keeps the chart drawn before data lands.
+
+    // 24 hourly bars built from wttr.in's eight three-hour slots, so the
+    // chart reads as the fine hourly strip the reference widgets use.
     readonly property var slots: {
-        if (root.hours.length > 0)
-            return root.hours;
+        const src = root.hours;
         const out = [];
-        for (let i = 0; i < 8; i++)
-            out.push({ hour: i * 3, chance: 0 });
+        if (src.length === 0) {
+            for (let h = 0; h < 24; h++)
+                out.push({ hour: h, chance: 0, precip: 0, temp: 0, code: 0, desc: "" });
+            return out;
+        }
+        const lerp = (a, b, t) => a + (b - a) * t;
+        for (let h = 0; h < 24; h++) {
+            const idx = Math.max(0, Math.min(src.length - 1, Math.floor(h / 3)));
+            const a = src[idx];
+            const b = src[Math.max(0, Math.min(src.length - 1, idx + 1))];
+            const t = (h % 3) / 3;
+            const chance = Math.round(lerp(Number(a.chance ?? 0), Number(b.chance ?? 0), t));
+            const temp = Math.round(lerp(Number(a.temp ?? 0), Number(b.temp ?? 0), t));
+            const precip = lerp(Number(a.precip ?? 0), Number(b.precip ?? 0), t);
+            const code = Number(t < 0.5 ? (a.code ?? 0) : (b.code ?? 0));
+            out.push({
+                hour: h,
+                chance: chance,
+                precip: precip,
+                temp: temp,
+                code: code,
+                desc: String(a.desc ?? "")
+            });
+        }
         return out;
     }
+
     // Bars are drawn against the day's own peak, never below 30% chance, so a
     // quiet day still fills the chart instead of hugging zero.
     readonly property int peakChance: {
@@ -75,6 +108,24 @@ Item {
         }
         return peak;
     }
+    readonly property real precipNow: root.previewing
+        ? Number(root.slot ? root.slot.precip ?? 0 : 0)
+        : Number(root.cur ? root.cur.precip ?? 0 : 0)
+
+    // Active condition glyph: clear -> sun/moon, cloud/fog -> cloud,
+    // rain/storm -> rain, snow -> snow.
+    readonly property string activeIcon: {
+        if (root.kind === "clear")
+            return root.night ? "moon" : "sun";
+        if (root.kind === "rain" || root.kind === "storm")
+            return "rain";
+        if (root.kind === "snow")
+            return "snow";
+        return "cloud";
+    }
+
+    // Repaint the chart whenever a colour role in the palette changes.
+    readonly property color repaintKey: Theme.plate
 
     function hourLabel(hour): string {
         const h = Number(hour);
@@ -86,6 +137,50 @@ Item {
         const h = d.getHours();
         const m = d.getMinutes();
         return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
+    }
+
+    function dateHourLabel(): string {
+        const d = wallClock.date;
+        const pad = n => (n < 10 ? "0" : "") + n;
+        const hour = Number(root.slot ? root.slot.hour : 0);
+        return pad(d.getDate()) + "." + pad(d.getMonth() + 1) + " " + root.hourLabel(hour);
+    }
+
+    function dayShort(date: string): string {
+        if (date === "")
+            return "";
+        const pad = n => (n < 10 ? "0" : "") + n;
+        const key = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+        const now = wallClock.date;
+        if (date === key(now))
+            return "сегодня";
+        const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+        if (date === key(tomorrow))
+            return "завтра";
+        const d = new Date(date + "T12:00:00");
+        if (isNaN(d.getTime()))
+            return date;
+        return Weather.weekdays[d.getDay()];
+    }
+
+    function forecastIcon(entry): string {
+        const kind = entry && entry.kind !== undefined
+            ? String(entry.kind)
+            : root.kindFor(Number(entry ? entry.code ?? 3 : 3));
+        if (kind === "clear")
+            return "sun";
+        if (kind === "rain" || kind === "storm")
+            return "rain";
+        if (kind === "snow")
+            return "snow";
+        return "cloud";
+    }
+
+    function windText(): string {
+        if (!root.cur)
+            return "";
+        const mps = Number(root.cur.wind ?? 0) / 3.6;
+        return mps.toFixed(1) + " м/с " + String(root.cur.windDir ?? "");
     }
 
     function hourOfActive(): real {
@@ -174,6 +269,34 @@ Item {
         return Math.max(0, Math.min(1, (h - rise) / (set - rise)));
     }
 
+    // Bar colour follows the condition and whether the hour is day or night,
+    // like the reference widgets: warm for clear daylight, aqua for night and
+    // rain, pale for snow, muted for fog.
+    function barColor(index: int): string {
+        const s = root.slots[index];
+        const kind = root.kindFor(Number(s ? s.code ?? 0 : 0));
+        const night = root.isNight(Number(s ? s.hour : 12));
+        if (kind === "clear")
+            return String(night
+                ? Theme.accent
+                : Theme.blend(String(Theme.text), String(Theme.signal), 0.38));
+        if (kind === "rain" || kind === "storm")
+            return String(Theme.blend(String(Theme.text), String(Theme.cool), 0.45));
+        if (kind === "snow")
+            return String(Theme.text);
+        if (kind === "fog")
+            return String(Theme.blend(String(Theme.text), String(Theme.muted), 0.4));
+        return String(Theme.blend(String(Theme.text), String(Theme.accent), 0.35));
+    }
+
+    // Cloudy, foggy and snowy hours get a dithered bar; clear and wet ones
+    // stay solid, matching the checker-textured bars in the reference.
+    function barStyle(index: int): string {
+        const s = root.slots[index];
+        const kind = root.kindFor(Number(s ? s.code ?? 0 : 0));
+        return kind === "cloud" || kind === "fog" || kind === "snow" ? "dither" : "solid";
+    }
+
     function pickSlot(index: int): void {
         root.pickedSlot = (index === root.nowSlot || index === root.pickedSlot) ? -1 : index;
     }
@@ -197,18 +320,31 @@ Item {
             fadeColor: root.panelFill
         }
 
+        // Soft dark veil behind the title and the big temperature so the
+        // text reads over bright day scenes, as in the reference cards.
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            height: 108
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Theme.alpha(Theme.ink, 0.52) }
+                GradientStop { position: 1.0; color: Theme.alpha(Theme.ink, 0.0) }
+            }
+        }
+
         PixelText {
             id: tempText
 
             anchors.right: parent.right
-            anchors.rightMargin: Theme.s4 + 8
+            anchors.rightMargin: Theme.s3
             anchors.top: parent.top
             anchors.topMargin: Theme.s2
             text: root.cur || root.previewing ? String(root.shownTemp) : "–"
             smoothText: true
             family: Theme.displayFont
-            pixelSize: 72
-            color: Theme.clockColor
+            pixelSize: 76
+            color: Theme.text
             shadow: true
             shadowColor: Theme.shadow
             shadowOffset: 3
@@ -225,7 +361,7 @@ Item {
             anchors.topMargin: Math.round(tempText.height * 0.34)
             animated: false
             pixelSize: Theme.unit
-            colors: ({ "#": Theme.clockColor })
+            colors: ({ "#": Theme.text })
             frames: [[
                 "..######..",
                 "..######..",
@@ -273,7 +409,7 @@ Item {
             smoothText: true
             family: Theme.uiFont
             pixelSize: Theme.title
-            color: Theme.alpha(Theme.text, 0.82)
+            color: Theme.alpha(Theme.text, 0.86)
             shadow: true
             shadowColor: Theme.shadow
             shadowOffset: 2
@@ -288,11 +424,14 @@ Item {
             anchors.top: descText.bottom
             anchors.topMargin: Theme.s1
             text: {
-                if (root.previewing)
-                    return "в " + root.hourLabel(root.slot ? root.slot.hour : 0);
+                if (root.previewing) {
+                    const chance = Number(root.slot ? root.slot.chance ?? 0 : 0);
+                    return "в " + root.hourLabel(root.slot ? root.slot.hour : 0)
+                        + " · осадки " + chance + "%";
+                }
                 if (!root.cur)
                     return Weather.error !== "" ? "сеть недоступна" : "";
-                return "ощущ. " + root.cur.feels + "°";
+                return "ощущ. " + root.cur.feels + "° · " + root.windText();
             }
             smoothText: true
             family: Theme.monoFont
@@ -301,10 +440,12 @@ Item {
             shadow: true
             shadowColor: Theme.shadow
             shadowOffset: 1
+            elide: Text.ElideRight
+            maximumLineCount: 1
         }
     }
 
-    // ---- rain chart --------------------------------------------------------
+    // ---- chart plate -------------------------------------------------------
 
     // Same plate colour the scene faded into, so there is no seam between them.
     Rectangle {
@@ -320,214 +461,355 @@ Item {
 
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.bottom: parent.bottom
         anchors.top: stage.bottom
+        height: root.panelHeight
 
         readonly property int padX: Theme.s4
-        readonly property real slotW: (width - padX * 2) / Math.max(1, root.slots.length)
-        readonly property int barW: Math.max(6, Math.min(28, Math.round(panel.slotW * 0.6)))
-        readonly property int barsBottom: height - 22
-        readonly property int maxBar: Math.max(8, panel.barsBottom - 68)
+        readonly property real slotW: (width - padX * 2) / 24
 
         function slotAt(px: real): int {
             const raw = Math.floor((px - panel.padX) / Math.max(1, panel.slotW));
-            return Math.max(0, Math.min(root.slots.length - 1, raw));
+            return Math.max(0, Math.min(23, raw));
         }
 
-        // What the bars measure and what the chosen hour holds, in one line.
+        // Top row: chosen time on the left, its reading and a way back to
+        // live on the right.
         PixelText {
             x: panel.padX
-            y: Theme.s1
-            text: {
-                const chance = root.slot ? Number(root.slot.chance ?? 0) : 0;
-                return (root.previewing ? "прогноз · " : "сейчас · ")
-                    + root.shownTemp + "° · осадки " + chance + "%";
-            }
+            y: 8
+            text: root.previewing
+                ? root.dateHourLabel()
+                : "сейчас · " + root.clockLabel()
             smoothText: true
             family: Theme.monoFont
-            pixelSize: Theme.micro
-            color: Theme.alpha(Theme.text, 0.85)
+            pixelSize: 14
+            color: Theme.text
         }
 
         PixelText {
-            anchors.right: parent.right
-            anchors.rightMargin: Theme.s4
-            y: Theme.s1
-            text: root.previewing ? "клик — назад" : "клик по часу"
+            anchors.right: backChip.left
+            anchors.rightMargin: Theme.s2
+            y: 8
+            text: root.shownTemp + "° · " + root.precipNow.toFixed(1) + " мм/ч"
             smoothText: true
             family: Theme.monoFont
-            pixelSize: Theme.micro
-            color: Theme.alpha(Theme.text, 0.82)
+            pixelSize: 14
+            color: Theme.alpha(Theme.text, 0.80)
         }
 
-        // Rain chance per slot: past bars sit dimmed, the chosen one is lit.
-        Repeater {
-            model: root.slots
+        // Pill button back to the live reading, like the reference cards.
+        Rectangle {
+            id: backChip
 
-            Item {
-                id: bar
-
-                required property var modelData
-                required property int index
-
-                readonly property int value: Math.max(2, Math.round(
-                    (Number(modelData.chance ?? 0) / root.peakChance) * panel.maxBar))
-                readonly property bool lit: bar.index === root.activeSlot
-
-                x: Math.round(panel.padX + bar.index * panel.slotW
-                    + (panel.slotW - panel.barW) / 2)
-                y: panel.barsBottom - bar.value
-                width: panel.barW
-                height: bar.value
-
-                Behavior on y {
-                    enabled: Theme.motion
-                    NumberAnimation { duration: Theme.animSlow; easing.type: Easing.OutCubic }
-                }
-
-                Behavior on height {
-                    enabled: Theme.motion
-                    NumberAnimation { duration: Theme.animSlow; easing.type: Easing.OutCubic }
-                }
-
-                Rectangle {
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.topMargin: Theme.unit
-                    anchors.bottom: parent.bottom
-                    color: bar.lit ? Theme.signal : Theme.cool
-                    opacity: bar.index < root.nowSlot && !bar.lit ? 0.45 : 0.9
-
-                    Behavior on color {
-                        enabled: Theme.motion
-                        ColorAnimation { duration: Theme.animMed }
-                    }
-
-                    Behavior on opacity {
-                        enabled: Theme.motion
-                        NumberAnimation { duration: Theme.animMed }
-                    }
-                }
-
-                Rectangle {
-                    x: Theme.unit
-                    y: 0
-                    width: parent.width - Theme.unit * 2
-                    height: Theme.unit
-                    color: bar.lit ? Theme.signal : Theme.cool
-                    opacity: bar.index < root.nowSlot && !bar.lit ? 0.45 : 0.9
-
-                    Behavior on color {
-                        enabled: Theme.motion
-                        ColorAnimation { duration: Theme.animMed }
-                    }
-
-                    Behavior on opacity {
-                        enabled: Theme.motion
-                        NumberAnimation { duration: Theme.animMed }
-                    }
-                }
-            }
-        }
-
-        // Hour ticks under the chart: 00, 06, 12, 18.
-        Repeater {
-            model: root.slots
+            anchors.right: parent.right
+            anchors.rightMargin: panel.padX
+            y: 5
+            width: backLabel.implicitWidth + Theme.s3 * 2
+            height: 22
+            radius: 4
+            color: root.previewing
+                ? Theme.raised
+                : Theme.alpha(Theme.line, 0.22)
 
             PixelText {
-                required property var modelData
-                required property int index
+                id: backLabel
 
-                visible: index % 2 === 0
-                x: Math.round(panel.padX + index * panel.slotW)
-                width: Math.round(panel.slotW)
-                y: panel.height - 18
-                text: (modelData.hour < 10 ? "0" : "") + modelData.hour
+                anchors.centerIn: parent
+                text: "к текущему"
                 family: Theme.monoFont
-                pixelSize: Theme.body
-                color: Theme.alpha(Theme.text, index === root.activeSlot ? 1 : 0.75)
-                horizontalAlignment: Text.AlignHCenter
+                pixelSize: 12
+                color: root.previewing ? Theme.text : Theme.muted
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.pickedSlot = -1
             }
         }
 
-        // Marker: hangs over the chosen bar (or walks with the clock when live).
+        // Condition glyph + the scrubbing arrow float over the chosen hour.
         Item {
-            id: nowMark
+            id: marker
 
-            readonly property real centre: root.previewing
-                ? panel.padX + root.activeSlot * panel.slotW + panel.slotW / 2
-                : panel.padX + (root.hourNow() / 3 + 0.5) * panel.slotW
+            readonly property real centre: panel.padX
+                + (root.activeSlot + 0.5) * panel.slotW
 
-            x: Math.round(nowMark.centre - width / 2)
-            y: 34
-            width: 32
-            height: 32
+            width: 40
+            height: 50
+            y: 20
+            x: Math.round(Math.max(4, Math.min(panel.width - width - 4,
+                marker.centre - marker.width / 2)))
 
             Behavior on x {
                 enabled: Theme.motion
                 NumberAnimation { duration: Theme.animSlow; easing.type: Easing.OutCubic }
             }
 
-            PixelSprite {
-                anchors.centerIn: parent
-                animated: false
-                pixelSize: Theme.unit
-                colors: ({ "#": Theme.signal })
-                frames: [[
-                    "......####......",
-                    "....########....",
-                    "...##########...",
-                    "..############..",
-                    ".##############.",
-                    ".##############.",
-                    "################",
-                    "################",
-                    "################",
-                    "################",
-                    ".##############.",
-                    ".##############.",
-                    "..############..",
-                    "...##########...",
-                    "....########....",
-                    "......####......"
-                ]]
-            }
-
             PixelText {
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: -16
+                y: 0
                 text: root.previewing
                     ? root.hourLabel(root.slot ? root.slot.hour : 0)
-                    : root.clockLabel()
-                smoothText: true
+                    : "сейчас"
                 family: Theme.monoFont
-                pixelSize: Theme.body
-                color: Theme.signal
+                pixelSize: 12
+                color: Theme.alpha(Theme.text, 0.92)
+            }
+
+            PixelIcon {
+                id: markerIcon
+
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 16
+                name: root.activeIcon
+                color: Theme.text
+                accent: Theme.accent
+                pixelSize: 4
             }
         }
 
-        // Scrubbing the chart: click picks an hour, drag slides through them,
-        // right click (or the live slot) goes back to now.
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
+        // Hourly bars: colour and dither pattern follow the weather of that
+        // hour, the chosen hour is lifted and lit.
+        Item {
+            id: chartArea
 
-            onClicked: mouse => {
-                if (mouse.button === Qt.RightButton) {
-                    root.pickedSlot = -1;
-                    return;
+            x: panel.padX
+            y: 52
+            width: parent.width - panel.padX * 2
+            height: 68
+
+            Canvas {
+                id: chartCanvas
+
+                anchors.fill: parent
+                antialiasing: false
+                renderTarget: Canvas.Image
+
+                onWidthChanged: requestPaint()
+                onHeightChanged: requestPaint()
+
+                onPaint: {
+                    const ctx = getContext("2d");
+                    ctx.clearRect(0, 0, width, height);
+                    const n = root.slots.length;
+                    if (n === 0 || width < 8 || height < 8)
+                        return;
+                    const slotW = width / n;
+                    const unit = Theme.unit;
+                    const barCols = Math.max(3, Math.min(7,
+                        Math.floor(slotW * 0.62 / unit)));
+                    const barW = barCols * unit;
+                    const base = height - 2;
+                    const maxCells = Math.max(6, Math.floor((base - 14) / unit));
+                    const peak = Math.max(1, root.peakChance);
+                    for (let i = 0; i < n; i++) {
+                        const s = root.slots[i];
+                        const value = Math.max(0, Math.min(1,
+                            Number(s.chance ?? 0) / peak));
+                        const cells = Math.max(4,
+                            Math.round((0.35 + 0.65 * value) * maxCells));
+                        const bx = Math.round(i * slotW + (slotW - barW) / 2);
+                        const by = base - cells * unit;
+                        const active = i === root.activeSlot;
+                        let color = root.barColor(i);
+                        if (active)
+                            color = Theme.blend(String(color), String(Theme.text), 0.30);
+                        let alpha = active ? 1 : (i < root.nowSlot ? 0.62 : 0.86);
+                        if (root.previewing && !active)
+                            alpha *= 0.88;
+                        ctx.globalAlpha = alpha;
+                        ctx.fillStyle = String(color);
+                        if (root.barStyle(i) === "dither") {
+                            for (let r = 0; r < cells; r++) {
+                                for (let c = 0; c < barCols; c++) {
+                                    if (r < 2 && (c === 0 || c === barCols - 1))
+                                        continue;
+                                    if (((r + c) & 1) === 0)
+                                        ctx.fillRect(bx + c * unit, by + r * unit, unit, unit);
+                                }
+                            }
+                        } else {
+                            ctx.fillRect(bx + unit, by, barW - unit * 2,
+                                unit * Math.min(2, cells));
+                            if (cells > 2)
+                                ctx.fillRect(bx, by + unit * 2, barW, (cells - 2) * unit);
+                        }
+                        if (active) {
+                            ctx.fillStyle = String(Theme.text);
+                            ctx.fillRect(bx + unit, by, barW - unit * 2, unit);
+                        }
+                    }
+                    ctx.globalAlpha = 1;
                 }
-                root.pickSlot(panel.slotAt(mouse.x));
             }
 
-            onPositionChanged: mouse => {
-                if (mouse.pressed && mouse.buttons & Qt.LeftButton)
-                    root.pickedSlot = panel.slotAt(mouse.x);
+            MouseArea {
+                id: chartMouse
+
+                property bool scrubbed: false
+
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+
+                onPressed: scrubbed = false
+
+                onPositionChanged: mouse => {
+                    if (!(chartMouse.pressed && (mouse.buttons & Qt.LeftButton)))
+                        return;
+                    const index = panel.slotAt(mouse.x + chartArea.x);
+                    if (root.pickedSlot !== index) {
+                        root.pickedSlot = index;
+                        scrubbed = true;
+                    }
+                }
+
+
+                onClicked: mouse => {
+                    if (mouse.button === Qt.RightButton) {
+                        root.pickedSlot = -1;
+                        return;
+                    }
+                    if (scrubbed) {
+                        scrubbed = false;
+                        return;
+                    }
+                    root.pickSlot(panel.slotAt(mouse.x + chartArea.x));
+                }
+
+                onReleased: {
+                    if (scrubbed && root.pickedSlot === root.nowSlot)
+                        root.pickedSlot = -1;
+                }
             }
         }
+
+        // Axis ticks: 00, 06, 12, 18 under the bars.
+        Item {
+            y: 122
+            x: 0
+            width: parent.width
+            height: 16
+
+            Repeater {
+                model: [0, 6, 12, 18]
+
+                PixelText {
+                    required property var modelData
+
+                    x: Math.round(panel.padX + (Number(modelData) + 0.5) * panel.slotW - 20)
+                    width: 40
+                    text: (modelData < 10 ? "0" : "") + modelData
+                    family: Theme.monoFont
+                    pixelSize: Theme.body
+                    color: Theme.alpha(Theme.text,
+                        modelData === Math.floor(root.activeSlot / 6) * 6 ? 1 : 0.62)
+                    horizontalAlignment: Text.AlignHCenter
+                }
+            }
+        }
+    }
+
+    // ---- week strip --------------------------------------------------------
+
+    Item {
+        id: week
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: panel.bottom
+        anchors.bottom: parent.bottom
+
+        Rectangle {
+            x: Theme.s4
+            y: 0
+            width: parent.width - Theme.s4 * 2
+            height: 1
+            color: Theme.alpha(Theme.line, 0.4)
+        }
+
+        Item {
+            id: weekRow
+
+            x: Theme.s4
+            y: 0
+            width: parent.width - Theme.s4 * 2
+            height: parent.height
+
+            Repeater {
+                model: root.forecast
+
+                Item {
+                    id: dayCell
+
+                    required property var modelData
+                    required property int index
+
+                    readonly property var entry: modelData
+                    readonly property int shade: Math.round(Number(entry.min ?? 0))
+                    readonly property int shine: Math.round(Number(entry.max ?? 0))
+
+                    x: Math.round(dayCell.index * (weekRow.width / Math.max(1, root.forecast.length)))
+                    y: 0
+                    width: weekRow.width / Math.max(1, root.forecast.length)
+                    height: weekRow.height
+
+                    PixelText {
+                        x: 0
+                        y: 10
+                        width: parent.width
+                        text: root.dayShort(String(dayCell.entry.date ?? ""))
+                        family: Theme.monoFont
+                        pixelSize: 12
+                        color: Theme.alpha(Theme.text, dayCell.index === 0 ? 1 : 0.72)
+                        horizontalAlignment: Text.AlignHCenter
+                    }
+
+                    PixelIcon {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: 28
+                        name: root.forecastIcon(dayCell.entry)
+                        color: Theme.text
+                        accent: Theme.accent
+                        pixelSize: 3
+                    }
+
+                    PixelText {
+                        anchors.right: parent.horizontalCenter
+                        anchors.rightMargin: 3
+                        y: 56
+                        text: dayCell.shine + "°"
+                        family: Theme.monoFont
+                        pixelSize: 13
+                        color: Theme.text
+                    }
+
+                    PixelText {
+                        anchors.left: parent.horizontalCenter
+                        anchors.leftMargin: 3
+                        y: 56
+                        text: dayCell.shade + "°"
+                        family: Theme.monoFont
+                        pixelSize: 13
+                        color: Theme.alpha(Theme.text, 0.62)
+                    }
+                }
+            }
+        }
+    }
+
+    // Repaint hooks for the canvas: it reads root state from JS instead of
+    // bindings, so changes have to invalidate it by hand.
+    Connections {
+        target: root
+
+        function onActiveSlotChanged(): void { chartCanvas.requestPaint(); }
+        function onSlotsChanged(): void { chartCanvas.requestPaint(); }
+        function onNowSlotChanged(): void { chartCanvas.requestPaint(); }
+        function onPreviewingChanged(): void { chartCanvas.requestPaint(); }
+        function onRepaintKeyChanged(): void { chartCanvas.requestPaint(); }
     }
 
     // Wall clock for the marker and for the day/night arc; a minute is plenty.

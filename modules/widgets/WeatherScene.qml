@@ -57,38 +57,62 @@ Item {
                 glow: Theme.blend(light, acc, 0.60),
                 wall: Theme.blend(plate, acc, 0.45),
                 snow: Theme.blend(acc, light, 0.30),
+                far: Theme.blend(deep, Theme.blend(plate, acc, 0.30), 0.42),
+                snowCap: Theme.blend(light, plate, 0.45),
+                pine: Theme.blend(deep, acc, 0.22),
+                roof: Theme.blend(deep, plate, 0.22),
+                dock: Theme.blend(deep, plate, 0.36),
+                houseA: Theme.blend(plate, acc, 0.34),
+                houseB: Theme.blend(String(Theme.signal), plate, 0.45),
+                houseC: Theme.blend(plate, light, 0.30),
+                houseD: Theme.blend(acc, plate, 0.42),
+                waterDeep: Theme.blend(deep, acc, 0.09),
                 ink: String(Theme.paintInk),
                 warm: String(Theme.signal)
             };
         }
+        const paper = Theme.light;
         return {
-            sky0: Theme.blend(acc, plate, 0.70),
-            sky1: Theme.blend(acc, plate, 0.45),
-            sky2: Theme.blend(acc, light, 0.25),
-            sky3: Theme.blend(light, plate, 0.35),
-            ridge: Theme.blend(acc, deep, 0.40),
-            ridgeLit: Theme.blend(acc, plate, 0.25),
-            hill: Theme.blend(acc, deep, 0.60),
+            sky0: paper ? Theme.blend(acc, plate, 0.70) : Theme.blend(deep, acc, 0.42),
+            sky1: paper ? Theme.blend(acc, plate, 0.45) : Theme.blend(deep, acc, 0.68),
+            sky2: paper ? Theme.blend(acc, light, 0.25) : Theme.blend(acc, plate, 0.30),
+            sky3: paper ? Theme.blend(light, plate, 0.35) : Theme.blend(acc, light, 0.30),
+            ridge: paper ? Theme.blend(acc, deep, 0.40) : Theme.blend(acc, deep, 0.62),
+            ridgeLit: paper ? Theme.blend(acc, plate, 0.25) : Theme.blend(acc, light, 0.20),
+            hill: paper ? Theme.blend(acc, deep, 0.60) : Theme.blend(acc, deep, 0.78),
             hillLit: Theme.blend(acc, plate, 0.20),
-            water: Theme.blend(acc, deep, 0.30),
+            water: paper ? Theme.blend(acc, deep, 0.30) : Theme.blend(acc, deep, 0.58),
             waterLit: Theme.blend(light, acc, 0.25),
             // On paper the deck stays pale, so the dark title and the big
             // temperature keep their contrast over it.
-            cloud: Theme.light
+            cloud: paper
                 ? Theme.blend(String(Theme.plate), String(Theme.text), 0.22)
                 : Theme.blend(light, plate, 0.30),
-            cloudLow: Theme.light
+            cloudLow: paper
                 ? Theme.blend(String(Theme.plate), String(Theme.text), 0.40)
-                : Theme.blend(acc, plate, 0.25),
+                : Theme.blend(acc, plate, 0.50),
             dust: Theme.blend(light, acc, 0.40),
-            body: Theme.light ? Theme.blend(String(Theme.plate), "white", 0.6) : Theme.blend(light, "white", 0.25),
+            body: paper ? light : Theme.blend(light, plate, 0.10),
             bodyDim: Theme.blend(acc, plate, 0.35),
-            glow: Theme.blend(light, "white", 0.10),
+            glow: Theme.blend(light, acc, 0.10),
             wall: Theme.blend(light, plate, 0.30),
-            snow: Theme.blend(light, "white", 0.45),
+            snow: paper ? Theme.blend(light, acc, 0.10) : Theme.blend(light, acc, 0.25),
+            far: paper ? Theme.blend(acc, plate, 0.58) : Theme.blend(acc, deep, 0.28),
+            snowCap: paper ? Theme.blend(String(Theme.plate), String(Theme.text), 0.12)
+                : Theme.blend(light, acc, 0.15),
+            pine: paper ? Theme.blend(acc, deep, 0.68) : Theme.blend(deep, acc, 0.35),
+            roof: paper ? Theme.blend(acc, deep, 0.55) : Theme.blend(deep, acc, 0.22),
+            dock: paper ? Theme.blend(acc, deep, 0.48) : Theme.blend(deep, acc, 0.18),
+            houseA: paper ? Theme.blend(acc, plate, 0.38) : Theme.blend(acc, deep, 0.28),
+            houseB: paper ? Theme.blend(String(Theme.signal), plate, 0.48)
+                : Theme.blend(String(Theme.signal), deep, 0.30),
+            houseC: paper ? Theme.blend(plate, light, 0.20) : Theme.blend(light, plate, 0.24),
+            houseD: paper ? Theme.blend(acc, light, 0.38) : Theme.blend(acc, light, 0.22),
+            waterDeep: paper ? Theme.blend(acc, deep, 0.42) : Theme.blend(deep, acc, 0.34),
             ink: String(Theme.paintInk),
             warm: String(Theme.signal)
         };
+
     }
 
     // Ordered 4x4 dither: turns a plain rectangle into a graded fade.
@@ -218,7 +242,7 @@ Item {
         const wobble = root.animate ? Math.sin(root.tick * 0.055) * 0.030 : 0;
         const p = Math.max(0, Math.min(1, root.progress + wobble));
         const bob = root.animate ? Math.round(Math.sin(root.tick * 0.09) * 1.2) : 0;
-        const cx = Math.round(cols * (0.14 + 0.38 * p));
+        const cx = Math.round(cols * (0.34 + 0.42 * p));
         const cy = Math.round(horizon * 0.80 - Math.sin(Math.PI * p) * horizon * 0.42) + bob;
         return { x: cx, y: cy, r: r };
     }
@@ -228,19 +252,16 @@ Item {
     function paintSky(ctx, cols: int, horizon: int): void {
         const s = root.cell;
         const tones = [root.pal.sky0, root.pal.sky1, root.pal.sky2, root.pal.sky3];
-        // The top half stays at the darkest tone: the title and the big
-        // temperature sit there and need a calm background to read on.
         for (let y = 0; y < horizon; y++) {
             const raw = horizon <= 1 ? 0 : y / (horizon - 1);
-            const t = Math.max(0, (raw - 0.52) / 0.48);
-            const f = t * (tones.length - 1);
-            const i0 = Math.min(tones.length - 1, Math.floor(f));
-            const i1 = Math.min(tones.length - 1, i0 + 1);
+            const f = Math.pow(raw, 1.3) * (tones.length - 1);
+            const i0 = Math.max(0, Math.min(tones.length - 1, Math.floor(f)));
+            const i1 = Math.max(0, Math.min(tones.length - 1, i0 + 1));
             const mix = f - i0;
             ctx.fillStyle = tones[i0];
             ctx.fillRect(0, y * s, cols * s, s);
-            if (mix > 0.18) {
-                const dense = mix > 0.62;
+            if (mix > 0.28) {
+                const dense = mix > 0.70;
                 ctx.fillStyle = tones[i1];
                 for (let x = (y & 1); x < cols; x += 2) {
                     if (dense || (x & 2) === 0)
@@ -366,24 +387,37 @@ Item {
         const s = root.cell;
         const heavy = root.sceneKind === "storm" || root.sceneKind === "rain" || root.sceneKind === "snow";
         const deck = root.sceneKind === "cloud";
-        const count = root.sceneKind === "clear" ? 2 : (deck ? 6 : (heavy ? 5 : 4));
+        const fog = root.sceneKind === "fog";
+        const count = root.sceneKind === "clear" ? 2 : (deck ? 6 : (heavy ? 5 : (fog ? 4 : 3)));
         for (let c = 0; c < count; c++) {
-            const w = Math.round(cols * (deck ? 0.20 : (heavy ? 0.13 : 0.11))
+            const w = Math.round(cols * (deck ? 0.26 : (heavy ? 0.20 : 0.15))
                 * (0.8 + root.prand(c * 3.3) * 0.5));
-            const h = Math.max(2, Math.round(horizon * (deck ? 0.075 : 0.06)));
-            const drift = root.animate ? root.tick * 0.22 : 0;
+            const h = Math.max(2, Math.round(horizon * (deck ? 0.075 : 0.045)));
+            const drift = root.animate ? root.tick * 0.20 : 0;
             const span = cols + w * 3;
-            const raw = (root.prand(c * 2.7) * span + drift + c * cols * 0.19) % span;
+            const raw = (root.prand(c * 2.7) * span + drift + c * cols * 0.21) % span;
             const cx = Math.round(raw - w);
-            const cy = Math.round(horizon * (0.46 + root.prand(c + 9) * 0.20));
+            const cy = Math.round(horizon * (0.14 + root.prand(c + 9) * 0.32));
             for (let y = -h; y <= h; y++) {
-                const half = Math.round(w * Math.sqrt(Math.max(0, 1 - (y * y) / (h * h))));
+                const taper = 1 - Math.abs(y) / (h + 0.6);
+                const half = Math.round(w * Math.sqrt(Math.max(0, taper)));
                 if (y === h)
                     continue;
-                // Loaded skies get a dark underside, so the deck reads as
-                // heavy cloud instead of dissolving into the sky.
                 ctx.fillStyle = heavy && y > 0 ? root.pal.cloudLow : root.pal.cloud;
                 root.cloudRow(ctx, cx, cy + y, half);
+            }
+        }
+        // Thin high streaks give an overcast sky its layered horizon look.
+        if (deck || heavy || fog) {
+            ctx.fillStyle = root.pal.cloudLow;
+            for (let k = 0; k < 3; k++) {
+                const y = Math.round(horizon * (0.06 + k * 0.055));
+                const x = Math.round(((root.animate ? root.tick * 0.06 : 0)
+                    + k * cols * 0.31) % cols);
+                for (let i = 0; i < cols; i++) {
+                    if (((i + k) & 7) < 6)
+                        ctx.fillRect(((x + i) % cols) * s, y * s, s, s);
+                }
             }
         }
     }
@@ -443,8 +477,32 @@ Item {
         return Math.max(0, Math.round(horizon - h * horizon));
     }
 
+    function farRidgeTop(x: int, cols: int, horizon: int): int {
+        const peaks = [[0.22, 0.44], [0.52, 0.52], [0.82, 0.38]];
+        let h = 0.10;
+        for (const peak of peaks) {
+            const d = (x / cols - peak[0]) / 0.16;
+            h = Math.max(h, peak[1] * Math.exp(-d * d));
+        }
+        return Math.max(0, Math.round(horizon - h * horizon));
+    }
+
     function paintRidge(ctx, cols: int, horizon: int): void {
         const s = root.cell;
+        // Far range, hazy, with snow on the highest peaks.
+        ctx.fillStyle = root.pal.far;
+        for (let x = 0; x < cols; x++) {
+            const top = root.farRidgeTop(x, cols, horizon);
+            ctx.fillRect(x * s, top * s, s, (horizon - top) * s);
+        }
+        ctx.fillStyle = root.pal.snowCap;
+        for (let x = 0; x < cols; x++) {
+            const top = root.farRidgeTop(x, cols, horizon);
+            const depth = horizon - top;
+            if (depth > horizon * 0.24 && ((x + top) & 1) === 0)
+                ctx.fillRect(x * s, top * s, s, s * (depth > horizon * 0.34 ? 2 : 1));
+        }
+        // Nearer range.
         ctx.fillStyle = root.pal.ridge;
         for (let x = 0; x < cols; x++) {
             const top = root.ridgeTop(x, cols, horizon);
@@ -456,6 +514,16 @@ Item {
             if (((x + top) & 1) === 0)
                 ctx.fillRect(x * s, (top + 3) * s, s, s);
         }
+        ctx.fillStyle = root.pal.snowCap;
+        for (let x = 0; x < cols; x++) {
+            const top = root.ridgeTop(x, cols, horizon);
+            const depth = horizon - top;
+            if (depth > horizon * 0.32) {
+                ctx.fillRect(x * s, top * s, s, s);
+                if (((x + top) & 1) === 0)
+                    ctx.fillRect(x * s, (top + 1) * s, s, s);
+            }
+        }
     }
 
     function paintHills(ctx, cols: int, horizon: int): void {
@@ -463,8 +531,8 @@ Item {
         const tops = [];
         for (let x = 0; x < cols; x++) {
             const t = x / cols;
-            const h = 0.045 + 0.030 * Math.sin(t * 6.3 + 0.7)
-                + 0.018 * Math.sin(t * 15.1 + 2.1) + 0.010 * Math.sin(t * 31.7);
+            const h = 0.040 + 0.022 * Math.sin(t * 6.3 + 0.7)
+                + 0.014 * Math.sin(t * 15.1 + 2.1);
             tops.push(Math.round(horizon - h * horizon * 1.7));
         }
         ctx.fillStyle = root.pal.hill;
@@ -474,8 +542,14 @@ Item {
         for (let x = 0; x < cols; x++) {
             if (((x + tops[x]) & 1) === 0)
                 ctx.fillRect(x * s, tops[x] * s, s, s);
-            else if (((x + tops[x]) & 3) === 0)
-                ctx.fillRect(x * s, (tops[x] + 1) * s, s, s);
+        }
+        // Low conifer belt on the far shore.
+        for (let i = 0; i < 42; i++) {
+            const x = Math.round((i / 42) * cols + root.prand(i * 4.1) * 3);
+            if (x < 0 || x >= cols)
+                continue;
+            const h = Math.max(4, Math.round(cols * (0.018 + root.prand(i * 2.3) * 0.022)));
+            root.fir(ctx, x, tops[Math.min(cols - 1, x)], h);
         }
     }
 
@@ -485,32 +559,41 @@ Item {
         ctx.fillStyle = root.pal.water;
         ctx.fillRect(0, horizon * s, cols * s, depth * s);
 
+        // Deeper water toward the bottom edge.
+        const deepStart = horizon + Math.round(depth * 0.45);
+        ctx.fillStyle = root.pal.waterDeep;
+        for (let y = deepStart; y < rows; y++) {
+            const t = (y - deepStart) / Math.max(1, rows - deepStart);
+            for (let x = (y & 1); x < cols; x += 2) {
+                if (t > 0.55 || (x & 2) === 0)
+                    ctx.fillRect(x * s, y * s, s, s);
+            }
+        }
+
         // The sun or moon smears down the lake as dashes that thin out.
         if (root.sceneKind !== "fog" && root.sceneKind !== "cloud") {
             ctx.fillStyle = root.pal.glow;
-            const span = Math.max(2, Math.round(depth * 0.45));
+            const span = Math.max(2, Math.round(depth * 0.5));
             for (let i = 0; i < span; i++) {
                 if (i % 2 === 1)
                     continue;
                 const t = i / span;
-                const w = Math.max(1, Math.round(cols * 0.045 * (1 - t)));
+                const w = Math.max(1, Math.round(cols * 0.055 * (1 - t)));
                 ctx.fillRect(Math.round((bodyX - w) * s), (horizon + 1 + i) * s,
                     (w * 2 + 1) * s, s);
             }
         }
 
-        // Still water rows: short dashes, denser toward the horizon.
+        // Sparse ripple dashes across the lake.
         ctx.fillStyle = root.pal.waterLit;
-        const rowsOfDashes = Math.max(2, Math.round(depth * 0.5));
-        for (let r = 0; r < rowsOfDashes; r++) {
-            const y = horizon + 1 + r * 2;
+        for (let r = 0; r < 6; r++) {
+            const y = horizon + 2 + r * Math.max(2, Math.round(depth * 0.055));
             if (y >= rows)
                 break;
-            const spread = 6 + r;
-            const count = Math.max(2, Math.round(cols / (spread * 2)));
+            const count = Math.max(3, 9 - r);
             for (let i = 0; i < count; i++) {
                 const x = Math.floor(root.prand(r * 5.7 + i * 3.1) * cols);
-                const len = 1 + Math.floor(root.prand(r * 2.3 + i) * 2);
+                const len = 2 + Math.floor(root.prand(r * 2.3 + i) * 4);
                 ctx.fillRect(x * s, y * s, len * s, s);
             }
         }
@@ -534,116 +617,229 @@ Item {
         }
     }
 
-    function paintShore(ctx, cols: int, rows: int, horizon: int): void {
+    function paintRoof(ctx, bx: int, by: int, w: int, roofH: int, color): void {
         const s = root.cell;
-        const bankX = Math.round(cols * 0.30);
-        ctx.fillStyle = root.pal.ink;
-        ctx.fillRect(bankX * s, horizon * s, Math.round(cols * 0.7) * s, s * 2);
-        for (let x = bankX - 12; x < bankX; x++) {
-            if (((x + horizon) & 1) === 0)
-                ctx.fillRect(x * s, horizon * s, s, s);
-        }
-
-        const hw = Math.max(12, Math.round(cols * 0.10));
-        const hh = Math.max(7, Math.round(cols * 0.075));
-        const hx = Math.round(cols * 0.60);
-        const by = horizon + 1;
-        const roofH = Math.max(3, Math.round(hh * 0.8));
-
-        ctx.fillStyle = root.pal.wall;
-        ctx.fillRect(hx * s, (by - hh) * s, hw * s, hh * s);
         ctx.fillStyle = root.pal.ink;
         for (let i = 0; i < roofH; i++) {
-            const half = Math.round((i + 1) * (hw / 2 + 2) / roofH);
-            ctx.fillRect((hx + Math.round(hw / 2) - half) * s, (by - hh - roofH + i) * s,
+            const half = Math.round((i + 1) * (w / 2 + 1) / roofH);
+            ctx.fillRect((bx + Math.round(w / 2) - half) * s, (by - roofH + i) * s,
                 (half * 2 + 1) * s, s);
         }
-        ctx.fillRect(hx * s, (by - hh) * s, s, hh * s);
-        ctx.fillRect((hx + hw - 1) * s, (by - hh) * s, s, hh * s);
+        ctx.fillStyle = String(color);
+        for (let i = 1; i < roofH; i++) {
+            const half = Math.round(i * (w / 2) / roofH);
+            if (half > 0)
+                ctx.fillRect((bx + Math.round(w / 2) - half + 1) * s, (by - roofH + i) * s,
+                    (half * 2 - 1) * s, s);
+        }
+    }
 
-        // Warm windows: the only bright thing on the bank.
-        ctx.fillStyle = root.pal.warm;
-        const wy = by - hh + Math.max(2, Math.round(hh * 0.30));
-        ctx.fillRect((hx + 2) * s, wy * s, 3 * s, 3 * s);
-        ctx.fillRect((hx + hw - 5) * s, wy * s, 3 * s, 3 * s);
-        if (hw > 16)
-            ctx.fillRect((hx + Math.round(hw / 2) - 1) * s, (wy + 4) * s, 2 * s, 2 * s);
-
-        // Reflection: the same footprint, broken up as it goes down.
-        const depth = rows - horizon;
-        const smear = Math.max(3, Math.round(depth * 0.34));
-        ctx.fillStyle = root.pal.wall;
-        for (let i = 0; i < smear; i++) {
-            const y = by + 1 + i;
-            const thin = 1 - i / smear;
-            for (let x = 0; x < hw; x++) {
-                const edge = root.prand(i * 3.3) * hw * thin * 0.5;
-                if (x < edge || x > hw - edge)
+    function drawHouse(ctx, bx: int, by: int, w: int, h: int, wallCol, seed: int): void {
+        const s = root.cell;
+        const roofH = Math.max(3, Math.round(h * 0.6));
+        ctx.fillStyle = String(wallCol);
+        ctx.fillRect(bx * s, (by - h) * s, w * s, h * s);
+        ctx.fillStyle = root.pal.ink;
+        ctx.fillRect(bx * s, (by - h) * s, s, h * s);
+        ctx.fillRect((bx + w - 1) * s, (by - h) * s, s, h * s);
+        ctx.fillRect(bx * s, (by - 1) * s, w * s, s);
+        root.paintRoof(ctx, bx, by - h, w, roofH, root.pal.roof);
+        // Lit windows, a few dark ones.
+        const colsW = Math.max(1, Math.floor((w - 2) / 4));
+        const rowsW = Math.max(1, Math.floor((h - 3) / 5));
+        for (let r = 0; r < rowsW; r++) {
+            for (let c = 0; c < colsW; c++) {
+                const wx = bx + 2 + c * 4;
+                const wy = by - h + 2 + r * 4;
+                if (wx + 2 > bx + w - 1)
                     continue;
-                if (((x + y) & 1) === 0)
-                    ctx.fillRect((hx + x) * s, y * s, s, s);
+                const lit = root.prand(seed * 5.3 + r * 3.7 + c * 1.9) > 0.32;
+                ctx.fillStyle = lit ? root.pal.warm : root.pal.ink;
+                ctx.fillRect(wx * s, wy * s, 2 * s, 2 * s);
             }
         }
-        ctx.fillStyle = root.pal.warm;
-        for (let i = 0; i < Math.min(6, smear); i += 2)
-            ctx.fillRect((hx + 3) * s, (by + 2 + i) * s, 3 * s, s);
-
-        const treeH = Math.max(10, Math.round(cols * 0.085));
-        root.fir(ctx, Math.round(cols * 0.48), horizon, treeH);
-        root.fir(ctx, Math.round(cols * 0.52), horizon + 1, Math.round(treeH * 0.75));
-        root.fir(ctx, Math.round(cols * 0.78), horizon + 1, Math.round(treeH * 1.1));
-        root.fir(ctx, Math.round(cols * 0.85), horizon, Math.round(treeH * 0.8));
-
-        // Snow settles on the bank and the roof line.
         if (root.sceneKind === "snow") {
             ctx.fillStyle = root.pal.snow;
-            ctx.fillRect(bankX * s, horizon * s, Math.round(cols * 0.7) * s, s);
-            for (let i = 0; i < roofH; i += 2) {
-                const half = Math.round((i + 1) * (hw / 2 + 2) / roofH);
-                ctx.fillRect((hx + Math.round(hw / 2) - half) * s, (by - hh - roofH + i) * s,
+            for (let i = 2; i < roofH; i += 2) {
+                const half = Math.max(1, Math.round(i * (w / 2) / roofH) - 1);
+                ctx.fillRect((bx + Math.round(w / 2) - half) * s, (by - h - roofH + i) * s,
                     (half * 2 + 1) * s, s);
             }
         }
     }
 
-    // Bottom of the scene dithers into the chart plate, so the picture hands
-    // over to the time row instead of stopping at a hard seam.
-    function paintFade(ctx, cols: int, rows: int, from: real, to: real): void {
+    function drawTower(ctx, bx: int, by: int, w: int, h: int): void {
         const s = root.cell;
-        const y0 = Math.round(rows * from);
-        const y1 = Math.round(rows * to);
-        const span = Math.max(1, y1 - y0);
-        ctx.fillStyle = root.fadeColor;
-        for (let y = y0; y < y1; y++) {
-            const t = (y - y0 + 1) / span;
-            for (let x = 0; x < cols; x++) {
-                if (t > 0.97) {
-                    ctx.fillRect(x * s, y * s, s, s);
+        const spire = Math.max(5, Math.round(h * 0.7));
+        ctx.fillStyle = root.pal.houseC;
+        ctx.fillRect(bx * s, (by - h) * s, w * s, h * s);
+        ctx.fillStyle = root.pal.ink;
+        ctx.fillRect(bx * s, (by - h) * s, s, h * s);
+        ctx.fillRect((bx + w - 1) * s, (by - h) * s, s, h * s);
+        ctx.fillRect(bx * s, (by - 1) * s, w * s, s);
+        root.paintRoof(ctx, bx - 1, by - h, w + 2, spire, root.pal.roof);
+        ctx.fillStyle = root.pal.warm;
+        ctx.fillRect((bx + Math.round(w / 2) - 1) * s, (by - h + 2) * s, 2 * s, 2 * s);
+        ctx.fillStyle = root.pal.ink;
+        ctx.fillRect((bx + Math.round(w / 2)) * s, (by - h + 2) * s, s, s);
+    }
+
+    function reflectHouse(ctx, bx: int, by: int, w: int, h: int, rows: int,
+        wallCol, seed: int): void {
+        const s = root.cell;
+        const depth = Math.min(Math.max(0, rows - by - 1), Math.round(h * 1.1));
+        if (depth <= 0)
+            return;
+        ctx.fillStyle = String(wallCol);
+        for (let i = 0; i < depth; i++) {
+            const y = by + i;
+            const shrink = i / depth;
+            for (let x = 1; x < w - 1; x++) {
+                if (((x + y) & 1) !== 0)
                     continue;
-                }
-                const th = root.bayer[(y & 3) * 4 + (x & 3)] / 16;
-                if (th < t)
-                    ctx.fillRect(x * s, y * s, s, s);
+                const edge = shrink * w * 0.35;
+                if (x < edge || x > w - 1 - edge)
+                    continue;
+                ctx.fillRect((bx + x) * s, y * s, s, s);
+            }
+        }
+        ctx.fillStyle = root.pal.warm;
+        const litRows = Math.max(1, Math.floor((h - 3) / 5));
+        for (let r = 0; r < Math.min(3, litRows); r++) {
+            const y = by + 2 + r * 4;
+            if (y >= rows)
+                break;
+            for (let i = 0; i < 2; i++) {
+                if (root.prand(seed + r * 2.1 + i) > 0.4)
+                    ctx.fillRect((bx + 2 + i * 3) * s, y * s, s, s);
             }
         }
     }
 
+    function paintShore(ctx, cols: int, rows: int, horizon: int): void {
+        const s = root.cell;
+        const by = horizon + 1;
+        // Bank strip.
+        ctx.fillStyle = root.pal.ink;
+        ctx.fillRect(0, horizon * s, cols * s, s * 2);
+        ctx.fillStyle = root.pal.dock;
+        for (let x = 0; x < cols; x++) {
+            if (((x + horizon) & 1) === 0)
+                ctx.fillRect(x * s, horizon * s, s, s);
+        }
+
+        const tW = Math.max(6, Math.round(cols * 0.036));
+        const tH = Math.max(13, Math.round(horizon * 0.21));
+        // Left waterfront: houses and a church tower.
+        root.drawHouse(ctx, Math.round(cols * 0.030), by, Math.round(cols * 0.085),
+            Math.round(horizon * 0.145), root.pal.houseA, 1);
+        root.drawHouse(ctx, Math.round(cols * 0.125), by, Math.round(cols * 0.062),
+            Math.round(horizon * 0.105), root.pal.houseB, 2);
+        root.drawHouse(ctx, Math.round(cols * 0.195), by, Math.round(cols * 0.095),
+            Math.round(horizon * 0.165), root.pal.houseC, 3);
+        root.drawTower(ctx, Math.round(cols * 0.305), by, tW, tH);
+        // Right waterfront.
+        root.drawHouse(ctx, Math.round(cols * 0.690), by, Math.round(cols * 0.085),
+            Math.round(horizon * 0.115), root.pal.houseD, 4);
+        root.drawHouse(ctx, Math.round(cols * 0.785), by, Math.round(cols * 0.100),
+            Math.round(horizon * 0.155), root.pal.houseA, 5);
+        root.drawHouse(ctx, Math.round(cols * 0.895), by, Math.round(cols * 0.075),
+            Math.round(horizon * 0.125), root.pal.houseB, 6);
+
+        // Reflections under the houses.
+        root.reflectHouse(ctx, Math.round(cols * 0.030), by, Math.round(cols * 0.085),
+            Math.round(horizon * 0.145), rows, root.pal.houseA, 1);
+        root.reflectHouse(ctx, Math.round(cols * 0.125), by, Math.round(cols * 0.062),
+            Math.round(horizon * 0.105), rows, root.pal.houseB, 2);
+        root.reflectHouse(ctx, Math.round(cols * 0.195), by, Math.round(cols * 0.095),
+            Math.round(horizon * 0.165), rows, root.pal.houseC, 3);
+        root.reflectHouse(ctx, Math.round(cols * 0.690), by, Math.round(cols * 0.085),
+            Math.round(horizon * 0.115), rows, root.pal.houseD, 4);
+        root.reflectHouse(ctx, Math.round(cols * 0.785), by, Math.round(cols * 0.100),
+            Math.round(horizon * 0.155), rows, root.pal.houseA, 5);
+        root.reflectHouse(ctx, Math.round(cols * 0.895), by, Math.round(cols * 0.075),
+            Math.round(horizon * 0.125), rows, root.pal.houseB, 6);
+
+        // Pier sticking into the lake.
+        const px0 = Math.round(cols * 0.46);
+        const pw = Math.round(cols * 0.15);
+        ctx.fillStyle = root.pal.dock;
+        ctx.fillRect(px0 * s, horizon * s, pw * s, s);
+        ctx.fillStyle = root.pal.ink;
+        for (let i = 0; i < pw; i += 3)
+            ctx.fillRect((px0 + i) * s, (horizon + 1) * s, 2 * s, s);
+        for (let i = 0; i <= pw; i += Math.max(5, Math.round(pw / 3))) {
+            ctx.fillStyle = root.pal.ink;
+            ctx.fillRect((px0 + i) * s, horizon * s, s, 3 * s);
+        }
+
+        // A moored rowboat beside the pier.
+        const bx = Math.round(cols * 0.635);
+        const boatY = horizon + 2;
+        ctx.fillStyle = root.pal.ink;
+        ctx.fillRect(bx * s, boatY * s, 9 * s, s * 2);
+        ctx.fillRect((bx + 1) * s, (boatY - 1) * s, 7 * s, s);
+        ctx.fillStyle = root.pal.houseC;
+        ctx.fillRect((bx + 2) * s, boatY * s, 5 * s, s);
+        ctx.fillStyle = root.pal.ink;
+        ctx.fillRect((bx + 4) * s, (boatY - 5) * s, s, 4 * s);
+
+        // Pines at the edges of the town.
+        const treeH = Math.max(10, Math.round(cols * 0.095));
+        root.fir(ctx, Math.round(cols * 0.005), horizon, Math.round(treeH * 1.15));
+        root.fir(ctx, Math.round(cols * 0.405), horizon, Math.round(treeH * 0.75));
+        root.fir(ctx, Math.round(cols * 0.665), horizon, Math.round(treeH * 0.85));
+        root.fir(ctx, Math.round(cols * 0.975), horizon, Math.round(treeH * 1.2));
+
+        if (root.sceneKind === "snow") {
+            ctx.fillStyle = root.pal.snow;
+            ctx.fillRect(0, horizon * s, cols * s, s);
+        }
+    }
+
+    // The bottom of the scene fades into the chart plate in flat bands, so
+    // the picture hands over to the readout without a noisy seam.
+    function paintFade(ctx, cols: int, rows: int, from: real, to: real): void {
+        const s = root.cell;
+        const y0 = Math.round(rows * from);
+        const span = Math.max(1, Math.round(rows * to) - y0);
+        ctx.fillStyle = root.fadeColor;
+        for (let y = y0; y < rows; y++) {
+            const t = Math.max(0, Math.min(1, (y - y0 + 1) / span));
+            const a = Math.round(t * 6) / 6;
+            if (a <= 0)
+                continue;
+            ctx.globalAlpha = a;
+            ctx.fillRect(0, y * s, cols * s, s);
+        }
+        ctx.globalAlpha = 1;
+    }
+
     function paintGrass(ctx, cols: int, rows: int): void {
         const s = root.cell;
+        // Foreground pines framing the scene at both corners.
+        root.fir(ctx, Math.round(cols * 0.025), rows, Math.round(rows * 0.30));
+        root.fir(ctx, Math.round(cols * 0.085), rows, Math.round(rows * 0.22));
+        root.fir(ctx, Math.round(cols * 0.975), rows, Math.round(rows * 0.32));
+        root.fir(ctx, Math.round(cols * 0.920), rows, Math.round(rows * 0.20));
+        // Reed silhouettes along the bank edges.
         ctx.fillStyle = root.pal.ink;
-        for (let i = 0; i < 38; i++) {
-            const x = Math.round(root.prand(i * 5.3) * cols * 0.55);
-            const h = Math.round(rows * (0.05 + root.prand(i * 2.9) * 0.15));
-            const lean = root.prand(i * 7.7) > 0.7 ? 1 : 0;
-            for (let k = 0; k < h; k++) {
-                const y = rows - h + k;
-                const dx = lean !== 0 && k > h * 0.72 ? 1 : 0;
-                ctx.fillRect((x + dx) * s, y * s, s, s);
+        for (let side = 0; side < 2; side++) {
+            const count = 16;
+            for (let i = 0; i < count; i++) {
+                const frac = (i + 1) / (count + 1);
+                const x = side === 0
+                    ? Math.round(cols * 0.16 * frac)
+                    : Math.round(cols * (1 - 0.16 * frac));
+                const h = Math.round(rows * (0.03 + root.prand(i * 3.7 + side * 11) * 0.07));
+                const lean = root.prand(i * 7.3 + side * 5) > 0.5 ? 1 : 0;
+                for (let k = 0; k < h; k++) {
+                    const y = rows - 1 - k;
+                    const dx = lean !== 0 && k > h * 0.65 ? 1 : 0;
+                    ctx.fillRect((x + dx) * s, y * s, s, s);
+                }
             }
-            if (i % 4 === 0)
-                ctx.fillRect(x * s, (rows - h) * s, 2 * s, 2 * s);
         }
-        ctx.fillRect(0, (rows - 1) * s, cols * s, s);
     }
 
     // ---- animate: precipitation ---------------------------------------------------
@@ -744,6 +940,24 @@ Item {
             ctx.fillRect((bx + step[0]) * s, (top + step[1]) * s, 4 * s, 4 * s);
     }
 
+    // Small drifting glints across the water in calm weather.
+    function paintGlints(ctx, cols: int, rows: int, horizon: int): void {
+        const s = root.cell;
+        const depth = rows - horizon;
+        if (depth < 6)
+            return;
+        if (root.sceneKind !== "clear" && root.sceneKind !== "cloud")
+            return;
+        ctx.fillStyle = root.pal.waterLit;
+        for (let i = 0; i < 12; i++) {
+            const y = horizon + 3 + Math.floor(root.prand(i * 3.7) * (depth * 0.55));
+            const speed = root.animate ? root.tick * (0.05 + root.prand(i * 2.1) * 0.10) : 0;
+            const x = Math.floor((root.prand(i * 9.1) * cols + speed) % cols);
+            const len = 2 + Math.floor(root.prand(i * 5.3) * 3);
+            ctx.fillRect(x * s, y * s, len * s, s);
+        }
+    }
+
     // ---- layers -------------------------------------------------------------------
 
     // Static sky, painted once per condition or palette change.
@@ -788,9 +1002,8 @@ Item {
             const spot = root.bodyCentre(cols, horizon);
             root.paintWater(ctx, cols, rows, horizon, spot.x);
             root.paintShore(ctx, cols, rows, horizon);
-            root.paintFade(ctx, cols, rows, 0.40, 0.98);
             root.paintGrass(ctx, cols, rows);
-            root.paintFade(ctx, cols, rows, 0.90, 1.0);
+            root.paintFade(ctx, cols, rows, 0.87, 1.0);
         }
     }
 
@@ -824,6 +1037,7 @@ Item {
                 root.paintBirds(ctx, cols, horizon);
 
             ctx.drawImage(frontCache, 0, 0, width, height);
+            root.paintGlints(ctx, cols, rows, horizon);
 
             if (root.sceneKind === "fog")
                 root.paintFog(ctx, cols, horizon);

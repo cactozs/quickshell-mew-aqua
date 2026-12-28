@@ -126,6 +126,7 @@ Item {
         title: root.info.title
         icon: root.info.icon
         meta: root.metaText
+        bare: root.info.bare === true
         dragging: root.dragActive
         hovered: root.hovered
 

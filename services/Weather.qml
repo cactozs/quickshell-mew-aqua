@@ -5,7 +5,8 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 
-// Weather from wttr.in: current conditions and a three-day outlook, cached in
+// Weather from wttr.in: current conditions and a three-day outlook, plus a
+// seven-day daily strip from open-meteo for the widget's week row. Cached in
 // state/weather.json so the page opens fast and keeps the last reading when
 // the network is down. City comes from Settings.weatherCity; an empty city
 // lets wttr.in pick the place by IP.
@@ -26,6 +27,10 @@ Singleton {
     property var current: null
     // [{ date, min, max, desc, code }]
     property var days: []
+    // Seven days from open-meteo: [{ date, min, max, code, kind }]
+    property var daily7: []
+    // Place coordinates from wttr.in, used for the open-meteo daily call.
+    property var coords: ({ lat: 0, lon: 0 })
     // Today's eight three-hour slots for the rain chart:
     // [{ time, hour, chance, precip, temp, code, desc }]
     property var hours: []
@@ -34,6 +39,8 @@ Singleton {
     property real updatedAt: 0          // ms since epoch
     property string raw: ""
     property string requestCity: ""
+    property string dailyRequest: ""
+    property bool dailyPending: false
 
     readonly property var weekdays: [
         "вс", "пн", "вт", "ср", "чт", "пт", "сб"
@@ -152,19 +159,102 @@ Singleton {
         root.days = nextDays;
         root.hours = nextHours;
         root.astronomy = nextAstronomy;
+        const lat = Number(area?.latitude ?? 0);
+        const lon = Number(area?.longitude ?? 0);
+        if (Number.isFinite(lat) && Number.isFinite(lon) && (lat !== 0 || lon !== 0))
+            root.coords = { lat: lat, lon: lon };
+
         root.place = place !== "" ? place : root.city;
         root.updatedAt = Date.now();
         root.error = "";
+        root.saveCache();
+        root.fetchDaily();
+    }
 
+    function saveCache(): void {
         store.setText(JSON.stringify({
             city: root.city,
             place: root.place,
             updatedAt: root.updatedAt,
-            current: nextCurrent,
-            days: nextDays,
-            hours: nextHours,
-            astronomy: nextAstronomy
+            current: root.current,
+            days: root.days,
+            daily7: root.daily7,
+            coords: root.coords,
+            hours: root.hours,
+            astronomy: root.astronomy
         }, null, 2));
+    }
+
+    // WMO code from open-meteo -> the same scene kinds the widget paints.
+    function wmoKind(code: int): string {
+        if (code === 0)
+            return "clear";
+        if ([1, 2].includes(code))
+            return "cloud";
+        if (code === 3)
+            return "cloud";
+        if ([45, 48].includes(code))
+            return "fog";
+        if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code))
+            return "rain";
+        if ([71, 73, 75, 77, 85, 86].includes(code))
+            return "snow";
+        if ([95, 96, 99].includes(code))
+            return "storm";
+        return "cloud";
+    }
+
+    function fetchDaily(): void {
+        const lat = Number(root.coords?.lat ?? 0);
+        const lon = Number(root.coords?.lon ?? 0);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon) || (lat === 0 && lon === 0))
+            return;
+        if (dailyProc.running) {
+            root.dailyPending = true;
+            return;
+        }
+        root.dailyRequest = lat + "," + lon;
+        dailyProc.command = ["curl", "-fsS", "--max-time", "15",
+            "https://api.open-meteo.com/v1/forecast?latitude=" + lat
+            + "&longitude=" + lon
+            + "&daily=weather_code,temperature_2m_max,temperature_2m_min"
+            + "&timezone=auto&forecast_days=7"];
+        dailyProc.running = true;
+    }
+
+    function parseDaily(body: string): void {
+        const lat = Number(root.coords?.lat ?? 0);
+        const lon = Number(root.coords?.lon ?? 0);
+        if (root.dailyRequest !== lat + "," + lon)
+            return;
+        let data = null;
+        try {
+            data = JSON.parse(body);
+        } catch (e) {
+            return;
+        }
+        const daily = data?.daily ?? null;
+        const times = Array.isArray(daily?.time) ? daily.time : [];
+        const codes = Array.isArray(daily?.weather_code) ? daily.weather_code : [];
+        const maxes = Array.isArray(daily?.temperature_2m_max) ? daily.temperature_2m_max : [];
+        const mins = Array.isArray(daily?.temperature_2m_min) ? daily.temperature_2m_min : [];
+        if (times.length === 0)
+            return;
+        const next = [];
+        for (let i = 0; i < times.length && i < 7; i++) {
+            const code = Math.round(Number(codes[i] ?? 3));
+            next.push({
+                date: String(times[i] ?? ""),
+                min: Math.round(Number(mins[i] ?? 0)),
+                max: Math.round(Number(maxes[i] ?? 0)),
+                code: code,
+                kind: root.wmoKind(code)
+            });
+        }
+        if (next.length === 0)
+            return;
+        root.daily7 = next;
+        root.saveCache();
     }
 
     function dayLabel(date: string): string {
@@ -220,6 +310,25 @@ Singleton {
         }
     }
 
+    Process {
+        id: dailyProc
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (text.trim() !== "")
+                    root.parseDaily(text);
+            }
+        }
+
+        onExited: {
+            root.dailyRequest = "";
+            if (root.dailyPending) {
+                root.dailyPending = false;
+                root.fetchDaily();
+            }
+        }
+    }
+
     FileView {
         id: store
 
@@ -233,6 +342,8 @@ Singleton {
                 if (data && data.city === root.city && data.current) {
                     root.current = data.current;
                     root.days = Array.isArray(data.days) ? data.days : [];
+                    root.daily7 = Array.isArray(data.daily7) ? data.daily7 : [];
+                    root.coords = data.coords ?? { lat: 0, lon: 0 };
                     root.hours = Array.isArray(data.hours) ? data.hours : [];
                     root.astronomy = data.astronomy ?? null;
                     root.place = data.place ?? "";
@@ -244,6 +355,8 @@ Singleton {
             if (root.updatedAt === 0 || Date.now() - root.updatedAt > 1800000
                     || root.astronomy === null || root.hours.length === 0)
                 root.refresh();
+            else if (root.daily7.length === 0)
+                root.fetchDaily();
         }
 
         onLoadFailed: root.refresh()
@@ -262,6 +375,8 @@ Singleton {
         function onWeatherCityChanged(): void {
             root.current = null;
             root.days = [];
+            root.daily7 = [];
+            root.coords = { lat: 0, lon: 0 };
             root.hours = [];
             root.astronomy = null;
             root.place = "";

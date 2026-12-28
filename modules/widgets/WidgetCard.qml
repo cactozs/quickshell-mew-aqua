@@ -12,6 +12,9 @@ Item {
     property string title: ""
     property string icon: ""
     property string meta: ""
+    // Full-bleed cards (the weather postcard) skip the header strip and let
+    // their content fill the whole plate up to the border.
+    property bool bare: false
     property bool dragging: false
     property bool hovered: false
 
@@ -36,6 +39,7 @@ Item {
     Rectangle {
         id: header
 
+        visible: !root.bare
         x: Theme.border
         y: Theme.border
         width: parent.width - Theme.border * 2
@@ -97,10 +101,11 @@ Item {
 
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.top: header.bottom
+        anchors.top: root.bare ? parent.top : header.bottom
         anchors.bottom: parent.bottom
         anchors.leftMargin: Theme.border
         anchors.rightMargin: Theme.border
+        anchors.topMargin: root.bare ? Theme.border : 0
         anchors.bottomMargin: Theme.border
     }
 }
