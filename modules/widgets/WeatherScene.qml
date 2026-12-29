@@ -465,94 +465,114 @@ Item {
         }
     }
 
-    // ---- land: ridge, hills, lake, cabin ------------------------------------------
+    // ---- land: headlands, cliff, lighthouse, sea ----------------------------------
 
-    function ridgeTop(x: int, cols: int, horizon: int): int {
-        const peaks = [[0.16, 0.46], [0.40, 0.62], [0.70, 0.34], [0.92, 0.44]];
-        let h = 0.10;
-        for (const peak of peaks) {
-            const d = (x / cols - peak[0]) / 0.17;
-            h = Math.max(h, peak[1] * Math.exp(-d * d));
-        }
+    // The far headland on the left: one long low shoulder running out to sea.
+    function headlandTop(x: int, cols: int, horizon: int): int {
+        const t = x / cols;
+        const d = (t - 0.17) / 0.19;
+        const h = 0.05 + 0.16 * Math.exp(-d * d);
         return Math.max(0, Math.round(horizon - h * horizon));
     }
 
-    function farRidgeTop(x: int, cols: int, horizon: int): int {
-        const peaks = [[0.22, 0.44], [0.52, 0.52], [0.82, 0.38]];
-        let h = 0.10;
-        for (const peak of peaks) {
-            const d = (x / cols - peak[0]) / 0.16;
-            h = Math.max(h, peak[1] * Math.exp(-d * d));
-        }
-        return Math.max(0, Math.round(horizon - h * horizon));
+    // The cliff on the right: a steep face out of the water and then a ledge.
+    function cliffTop(x: int, cols: int, horizon: int): int {
+        const t = x / cols;
+        if (t < 0.52)
+            return horizon;
+        const rise = Math.min(1, (t - 0.52) / 0.09);
+        const lift = 0.42 * rise * rise * (3 - 2 * rise);
+        const roll = 0.015 * Math.sin(t * 11.0);
+        return Math.max(0, Math.round(horizon - (lift + roll) * horizon));
     }
 
-    function paintRidge(ctx, cols: int, horizon: int): void {
+    function paintHeadlands(ctx, cols: int, horizon: int): void {
         const s = root.cell;
-        // Far range, hazy, with snow on the highest peaks.
+        const end = Math.round(cols * 0.52);
         ctx.fillStyle = root.pal.far;
-        for (let x = 0; x < cols; x++) {
-            const top = root.farRidgeTop(x, cols, horizon);
-            ctx.fillRect(x * s, top * s, s, (horizon - top) * s);
+        for (let x = 0; x < end; x++) {
+            const top = root.headlandTop(x, cols, horizon);
+            if (top < horizon)
+                ctx.fillRect(x * s, top * s, s, (horizon - top) * s);
         }
         ctx.fillStyle = root.pal.snowCap;
-        for (let x = 0; x < cols; x++) {
-            const top = root.farRidgeTop(x, cols, horizon);
-            const depth = horizon - top;
-            if (depth > horizon * 0.24 && ((x + top) & 1) === 0)
-                ctx.fillRect(x * s, top * s, s, s * (depth > horizon * 0.34 ? 2 : 1));
-        }
-        // Nearer range.
-        ctx.fillStyle = root.pal.ridge;
-        for (let x = 0; x < cols; x++) {
-            const top = root.ridgeTop(x, cols, horizon);
-            ctx.fillRect(x * s, top * s, s, (horizon - top) * s);
-        }
-        ctx.fillStyle = root.pal.ridgeLit;
-        for (let x = 0; x < cols; x++) {
-            const top = root.ridgeTop(x, cols, horizon);
-            if (((x + top) & 1) === 0)
-                ctx.fillRect(x * s, (top + 3) * s, s, s);
-        }
-        ctx.fillStyle = root.pal.snowCap;
-        for (let x = 0; x < cols; x++) {
-            const top = root.ridgeTop(x, cols, horizon);
-            const depth = horizon - top;
-            if (depth > horizon * 0.32) {
+        for (let x = 0; x < end; x++) {
+            const top = root.headlandTop(x, cols, horizon);
+            if (horizon - top > horizon * 0.15 && ((x + top) & 1) === 0)
                 ctx.fillRect(x * s, top * s, s, s);
-                if (((x + top) & 1) === 0)
-                    ctx.fillRect(x * s, (top + 1) * s, s, s);
+        }
+    }
+
+    function paintCliff(ctx, cols: int, horizon: int): void {
+        const s = root.cell;
+        const from = Math.round(cols * 0.52);
+        ctx.fillStyle = root.pal.ridge;
+        for (let x = from; x < cols; x++) {
+            const top = root.cliffTop(x, cols, horizon);
+            if (top < horizon)
+                ctx.fillRect(x * s, top * s, s, (horizon - top) * s);
+        }
+        // Lit edge along the top of the rock, then strata down the face.
+        ctx.fillStyle = root.pal.ridgeLit;
+        for (let x = from; x < cols; x++) {
+            const top = root.cliffTop(x, cols, horizon);
+            if (top < horizon && ((x + top) & 1) === 0)
+                ctx.fillRect(x * s, top * s, s, s);
+        }
+        for (let i = 0; i < 30; i++) {
+            const x = Math.round(cols * (0.54 + root.prand(i * 3.3) * 0.44));
+            const top = root.cliffTop(x, cols, horizon);
+            const room = horizon - top;
+            if (room < 8)
+                continue;
+            const y = top + 4 + Math.round(root.prand(i * 7.1) * (room - 6));
+            ctx.fillRect(x * s, y * s, (2 + Math.floor(root.prand(i * 5.5) * 3)) * s, s);
+        }
+        if (root.sceneKind === "snow") {
+            ctx.fillStyle = root.pal.snow;
+            for (let x = from; x < cols; x++) {
+                const top = root.cliffTop(x, cols, horizon);
+                if (top < horizon)
+                    ctx.fillRect(x * s, top * s, s, 2 * s);
             }
         }
     }
 
-    function paintHills(ctx, cols: int, horizon: int): void {
+    // The tower on the ledge, with the lamp the beam and the night come from.
+    function drawLighthouse(ctx, cols: int, horizon: int): void {
         const s = root.cell;
-        const tops = [];
-        for (let x = 0; x < cols; x++) {
-            const t = x / cols;
-            const h = 0.040 + 0.022 * Math.sin(t * 6.3 + 0.7)
-                + 0.014 * Math.sin(t * 15.1 + 2.1);
-            tops.push(Math.round(horizon - h * horizon * 1.7));
+        const bx = Math.round(cols * 0.78);
+        const base = root.cliffTop(bx, cols, horizon);
+        const h = Math.max(16, Math.round(horizon * 0.30));
+        const half = Math.max(2, Math.round(cols * 0.021));
+        const stripe = Math.max(2, Math.round(h * 0.16));
+        for (let i = 0; i < h; i++) {
+            const taper = Math.max(1, Math.round(half * (1 - i / (h * 2.2))));
+            const y = base - i;
+            const painted = i > h * 0.42 && i < h * 0.42 + stripe;
+            ctx.fillStyle = painted ? root.pal.houseB : root.pal.wall;
+            ctx.fillRect((bx - taper) * s, y * s, (taper * 2 + 1) * s, s);
+            ctx.fillStyle = root.pal.ink;
+            ctx.fillRect((bx - taper - 1) * s, y * s, s, s);
+            ctx.fillRect((bx + taper + 1) * s, y * s, s, s);
         }
-        ctx.fillStyle = root.pal.hill;
-        for (let x = 0; x < cols; x++)
-            ctx.fillRect(x * s, tops[x] * s, s, (horizon - tops[x]) * s);
-        ctx.fillStyle = root.pal.hillLit;
-        for (let x = 0; x < cols; x++) {
-            if (((x + tops[x]) & 1) === 0)
-                ctx.fillRect(x * s, tops[x] * s, s, s);
+        const top = base - h;
+        const lampH = Math.max(3, Math.round(h * 0.12));
+        const capH = Math.max(4, Math.round(h * 0.18));
+        ctx.fillStyle = root.pal.ink;
+        ctx.fillRect((bx - half - 1) * s, top * s, (half * 2 + 3) * s, s);
+        ctx.fillRect((bx - half) * s, (top - lampH) * s, s, lampH * s);
+        ctx.fillRect((bx + half) * s, (top - lampH) * s, s, lampH * s);
+        ctx.fillStyle = root.pal.warm;
+        ctx.fillRect((bx - half + 1) * s, (top - lampH) * s, (half * 2 - 1) * s, lampH * s);
+        for (let i = 0; i < capH; i++) {
+            const w = Math.max(1, Math.round((half + 1) * (1 - i / capH)) + 1);
+            ctx.fillStyle = i < capH - 1 ? root.pal.roof : root.pal.ink;
+            ctx.fillRect((bx - w) * s, (top - lampH - 1 - i) * s, (w * 2 + 1) * s, s);
         }
-        // Low conifer belt on the far shore.
-        for (let i = 0; i < 42; i++) {
-            const x = Math.round((i / 42) * cols + root.prand(i * 4.1) * 3);
-            if (x < 0 || x >= cols)
-                continue;
-            const h = Math.max(4, Math.round(cols * (0.018 + root.prand(i * 2.3) * 0.022)));
-            root.fir(ctx, x, tops[Math.min(cols - 1, x)], h);
-        }
+        ctx.fillStyle = root.pal.ink;
+        ctx.fillRect(bx * s, (top - lampH - capH - 4) * s, s, 4 * s);
     }
-
     function paintWater(ctx, cols: int, rows: int, horizon: int, bodyX: int): void {
         const s = root.cell;
         const depth = rows - horizon;
@@ -590,29 +610,11 @@ Item {
             const y = horizon + 2 + r * Math.max(2, Math.round(depth * 0.055));
             if (y >= rows)
                 break;
-            const count = Math.max(3, 9 - r);
+            const count = Math.max(3, 6 - r);
             for (let i = 0; i < count; i++) {
                 const x = Math.floor(root.prand(r * 5.7 + i * 3.1) * cols);
                 const len = 2 + Math.floor(root.prand(r * 2.3 + i) * 4);
                 ctx.fillRect(x * s, y * s, len * s, s);
-            }
-        }
-    }
-
-    function fir(ctx, cx: int, baseY: int, h: int): void {
-        const s = root.cell;
-        ctx.fillStyle = root.pal.ink;
-        for (let i = 0; i < h; i++) {
-            const y = baseY - h + i;
-            const half = Math.floor(i * 0.34) + (i % 3 === 0 ? 0 : 1);
-            ctx.fillRect((cx - half) * s, y * s, (half * 2 + 1) * s, s);
-        }
-        ctx.fillRect(cx * s, baseY * s, s, Math.max(2, Math.round(h * 0.16)) * s);
-        if (root.sceneKind === "snow") {
-            ctx.fillStyle = root.pal.snow;
-            for (let i = 0; i < h; i += 3) {
-                const half = Math.max(1, Math.floor(i * 0.34));
-                ctx.fillRect((cx - half) * s, (baseY - h + i) * s, (half * 2 + 1) * s, s);
             }
         }
     }
@@ -716,53 +718,28 @@ Item {
         }
     }
 
-    function paintShore(ctx, cols: int, rows: int, horizon: int): void {
+    function paintCoast(ctx, cols: int, rows: int, horizon: int): void {
         const s = root.cell;
         const by = horizon + 1;
-        // Bank strip.
+        // Wet sand along the waterline under the headland.
         ctx.fillStyle = root.pal.ink;
-        ctx.fillRect(0, horizon * s, cols * s, s * 2);
+        ctx.fillRect(0, horizon * s, Math.round(cols * 0.52) * s, s);
         ctx.fillStyle = root.pal.dock;
         for (let x = 0; x < cols; x++) {
             if (((x + horizon) & 1) === 0)
                 ctx.fillRect(x * s, horizon * s, s, s);
         }
 
-        const tW = Math.max(6, Math.round(cols * 0.036));
-        const tH = Math.max(13, Math.round(horizon * 0.21));
-        // Left waterfront: houses and a church tower.
-        root.drawHouse(ctx, Math.round(cols * 0.030), by, Math.round(cols * 0.085),
-            Math.round(horizon * 0.145), root.pal.houseA, 1);
-        root.drawHouse(ctx, Math.round(cols * 0.125), by, Math.round(cols * 0.062),
-            Math.round(horizon * 0.105), root.pal.houseB, 2);
-        root.drawHouse(ctx, Math.round(cols * 0.195), by, Math.round(cols * 0.095),
-            Math.round(horizon * 0.165), root.pal.houseC, 3);
-        root.drawTower(ctx, Math.round(cols * 0.305), by, tW, tH);
-        // Right waterfront.
-        root.drawHouse(ctx, Math.round(cols * 0.690), by, Math.round(cols * 0.085),
-            Math.round(horizon * 0.115), root.pal.houseD, 4);
-        root.drawHouse(ctx, Math.round(cols * 0.785), by, Math.round(cols * 0.100),
-            Math.round(horizon * 0.155), root.pal.houseA, 5);
-        root.drawHouse(ctx, Math.round(cols * 0.895), by, Math.round(cols * 0.075),
-            Math.round(horizon * 0.125), root.pal.houseB, 6);
+        // Boathouse on the sand, with its reflection in the water.
+        const hx = Math.round(cols * 0.055);
+        const hw = Math.round(cols * 0.10);
+        const hh = Math.round(horizon * 0.15);
+        root.drawHouse(ctx, hx, by, hw, hh, root.pal.houseA, 7);
+        root.reflectHouse(ctx, hx, by, hw, hh, rows, root.pal.houseA, 7);
 
-        // Reflections under the houses.
-        root.reflectHouse(ctx, Math.round(cols * 0.030), by, Math.round(cols * 0.085),
-            Math.round(horizon * 0.145), rows, root.pal.houseA, 1);
-        root.reflectHouse(ctx, Math.round(cols * 0.125), by, Math.round(cols * 0.062),
-            Math.round(horizon * 0.105), rows, root.pal.houseB, 2);
-        root.reflectHouse(ctx, Math.round(cols * 0.195), by, Math.round(cols * 0.095),
-            Math.round(horizon * 0.165), rows, root.pal.houseC, 3);
-        root.reflectHouse(ctx, Math.round(cols * 0.690), by, Math.round(cols * 0.085),
-            Math.round(horizon * 0.115), rows, root.pal.houseD, 4);
-        root.reflectHouse(ctx, Math.round(cols * 0.785), by, Math.round(cols * 0.100),
-            Math.round(horizon * 0.155), rows, root.pal.houseA, 5);
-        root.reflectHouse(ctx, Math.round(cols * 0.895), by, Math.round(cols * 0.075),
-            Math.round(horizon * 0.125), rows, root.pal.houseB, 6);
-
-        // Pier sticking into the lake.
-        const px0 = Math.round(cols * 0.46);
-        const pw = Math.round(cols * 0.15);
+        // A short jetty with a moored boat beside it.
+        const px0 = Math.round(cols * 0.175);
+        const pw = Math.round(cols * 0.13);
         ctx.fillStyle = root.pal.dock;
         ctx.fillRect(px0 * s, horizon * s, pw * s, s);
         ctx.fillStyle = root.pal.ink;
@@ -772,9 +749,7 @@ Item {
             ctx.fillStyle = root.pal.ink;
             ctx.fillRect((px0 + i) * s, horizon * s, s, 3 * s);
         }
-
-        // A moored rowboat beside the pier.
-        const bx = Math.round(cols * 0.635);
+        const bx = Math.round(cols * 0.325);
         const boatY = horizon + 2;
         ctx.fillStyle = root.pal.ink;
         ctx.fillRect(bx * s, boatY * s, 9 * s, s * 2);
@@ -784,16 +759,20 @@ Item {
         ctx.fillStyle = root.pal.ink;
         ctx.fillRect((bx + 4) * s, (boatY - 5) * s, s, 4 * s);
 
-        // Pines at the edges of the town.
-        const treeH = Math.max(10, Math.round(cols * 0.095));
-        root.fir(ctx, Math.round(cols * 0.005), horizon, Math.round(treeH * 1.15));
-        root.fir(ctx, Math.round(cols * 0.405), horizon, Math.round(treeH * 0.75));
-        root.fir(ctx, Math.round(cols * 0.665), horizon, Math.round(treeH * 0.85));
-        root.fir(ctx, Math.round(cols * 0.975), horizon, Math.round(treeH * 1.2));
+        // Foam where the sea breaks against the foot of the cliff.
+        ctx.fillStyle = root.pal.snow;
+        for (let i = 0; i < 11; i++) {
+            const x = Math.round(cols * (0.53 + root.prand(i * 4.4) * 0.45));
+            const y = horizon - 1 + Math.round(root.prand(i * 2.9));
+            if (((x + i) & 1) === 0)
+                ctx.fillRect(x * s, y * s, (1 + Math.floor(root.prand(i * 6.1) * 3)) * s, s);
+        }
+
+        root.drawLighthouse(ctx, cols, horizon);
 
         if (root.sceneKind === "snow") {
             ctx.fillStyle = root.pal.snow;
-            ctx.fillRect(0, horizon * s, cols * s, s);
+            ctx.fillRect(0, horizon * s, Math.round(cols * 0.52) * s, s);
         }
     }
 
@@ -815,30 +794,36 @@ Item {
         ctx.globalAlpha = 1;
     }
 
-    function paintGrass(ctx, cols: int, rows: int): void {
+    function rock(ctx, cx: int, baseY: int, w: int, h: int): void {
         const s = root.cell;
-        // Foreground pines framing the scene at both corners.
-        root.fir(ctx, Math.round(cols * 0.025), rows, Math.round(rows * 0.30));
-        root.fir(ctx, Math.round(cols * 0.085), rows, Math.round(rows * 0.22));
-        root.fir(ctx, Math.round(cols * 0.975), rows, Math.round(rows * 0.32));
-        root.fir(ctx, Math.round(cols * 0.920), rows, Math.round(rows * 0.20));
-        // Reed silhouettes along the bank edges.
-        ctx.fillStyle = root.pal.ink;
-        for (let side = 0; side < 2; side++) {
-            const count = 16;
-            for (let i = 0; i < count; i++) {
-                const frac = (i + 1) / (count + 1);
-                const x = side === 0
-                    ? Math.round(cols * 0.16 * frac)
-                    : Math.round(cols * (1 - 0.16 * frac));
-                const h = Math.round(rows * (0.03 + root.prand(i * 3.7 + side * 11) * 0.07));
-                const lean = root.prand(i * 7.3 + side * 5) > 0.5 ? 1 : 0;
-                for (let k = 0; k < h; k++) {
-                    const y = rows - 1 - k;
-                    const dx = lean !== 0 && k > h * 0.65 ? 1 : 0;
-                    ctx.fillRect((x + dx) * s, y * s, s, s);
-                }
+        for (let i = 0; i < h; i++) {
+            const t = i / h;
+            const half = Math.max(1, Math.round(w * Math.sqrt(Math.max(0, 1 - t * t))));
+            ctx.fillStyle = root.pal.ink;
+            ctx.fillRect((cx - half) * s, (baseY - i) * s, (half * 2 + 1) * s, s);
+            if (i % 3 === 1 && i < h * 0.8) {
+                ctx.fillStyle = root.pal.ridgeLit;
+                ctx.fillRect((cx - half + 1) * s, (baseY - i) * s, s, s);
             }
+        }
+    }
+
+    // Foreground rocks in both corners frame the water the way the pines
+    // framed the lake.
+    function paintRocks(ctx, cols: int, rows: int): void {
+        root.rock(ctx, 0, rows, Math.round(cols * 0.075), Math.round(rows * 0.17));
+        root.rock(ctx, Math.round(cols * 0.105), rows, Math.round(cols * 0.040), Math.round(rows * 0.09));
+        root.rock(ctx, cols, rows, Math.round(cols * 0.085), Math.round(rows * 0.21));
+        root.rock(ctx, Math.round(cols * 0.885), rows, Math.round(cols * 0.045), Math.round(rows * 0.11));
+        const s = root.cell;
+        ctx.fillStyle = root.pal.pine;
+        for (let i = 0; i < 10; i++) {
+            const left = i % 2 === 0;
+            const x = Math.round(cols * (left ? 0.03 + root.prand(i * 3.1) * 0.10
+                : 0.87 + root.prand(i * 3.1) * 0.10));
+            const y = rows - Math.round(rows * (0.10 + root.prand(i * 5.7) * 0.06));
+            for (let k = 0; k < 3; k++)
+                ctx.fillRect((x + k - 1) * s, (y - (k % 2)) * s, s, s);
         }
     }
 
@@ -958,6 +943,35 @@ Item {
         }
     }
 
+    // At night the lamp throws a dithered beam out over the water.
+    function paintBeam(ctx, cols: int, horizon: int): void {
+        const s = root.cell;
+        const bx = Math.round(cols * 0.78);
+        const base = root.cliffTop(bx, cols, horizon);
+        const h = Math.max(16, Math.round(horizon * 0.30));
+        const lampY = base - h - Math.max(3, Math.round(h * 0.12));
+        const sweep = root.animate ? (root.tick * 0.012) % 1 : 0.3;
+        const span = Math.round(cols * 0.52);
+        const tilt = 0.06 + sweep * 0.10;
+        ctx.fillStyle = root.pal.glow;
+        ctx.globalAlpha = 0.62;
+        for (let i = 0; i < span; i++) {
+            const x = bx - i;
+            if (x < 0)
+                break;
+            const y = lampY + Math.round(i * tilt);
+            if (y >= horizon)
+                break;
+            const near = 1 - i / span;
+            if (root.prand(i * 2.7) > 0.35 + near * 0.65)
+                continue;
+            ctx.fillRect(x * s, y * s, s, s);
+            if (near > 0.72)
+                ctx.fillRect(x * s, (y + 1) * s, s, s);
+        }
+        ctx.globalAlpha = 1;
+    }
+
     // ---- layers -------------------------------------------------------------------
 
     // Static sky, painted once per condition or palette change.
@@ -996,13 +1010,13 @@ Item {
                 return;
             const horizon = root.horizonOf(rows);
             if (root.sceneKind !== "fog") {
-                root.paintRidge(ctx, cols, horizon);
-                root.paintHills(ctx, cols, horizon);
+                root.paintHeadlands(ctx, cols, horizon);
+                root.paintCliff(ctx, cols, horizon);
             }
             const spot = root.bodyCentre(cols, horizon);
             root.paintWater(ctx, cols, rows, horizon, spot.x);
-            root.paintShore(ctx, cols, rows, horizon);
-            root.paintGrass(ctx, cols, rows);
+            root.paintCoast(ctx, cols, rows, horizon);
+            root.paintRocks(ctx, cols, rows);
             root.paintFade(ctx, cols, rows, 0.87, 1.0);
         }
     }
@@ -1037,6 +1051,8 @@ Item {
                 root.paintBirds(ctx, cols, horizon);
 
             ctx.drawImage(frontCache, 0, 0, width, height);
+            if (root.night && !Theme.light && root.sceneKind !== "fog")
+                root.paintBeam(ctx, cols, horizon);
             root.paintGlints(ctx, cols, rows, horizon);
 
             if (root.sceneKind === "fog")
