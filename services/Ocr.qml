@@ -38,13 +38,17 @@ Singleton {
         root.cropPath = "";
         root.polls = 0;
         root.shotPath = root.dir + "/quickshell-ocr-full-" + Date.now() + ".png";
+        // Capture to a temp file, then normalize through magick into another
+        // temp file and rename it into place atomically. The probe watches the
+        // final path, so it only ever sees a complete, decodable PNG.
         Quickshell.execDetached(["sh", "-c",
-            "rm -f \"$1\"/quickshell-ocr-*.png; "
+            "rm -f \"$1\"/quickshell-ocr-*; "
+            + "raw=\"$1/quickshell-ocr-raw.png\"; "
             + "if [ \"$4\" = umbriel ]; then "
-            + "  if [ -n \"$3\" ]; then grim -o \"$3\" \"$2\"; else grim \"$2\"; fi; "
+            + "  if [ -n \"$3\" ]; then grim -o \"$3\" \"$raw\"; else grim \"$raw\"; fi; "
             + "else "
-            + "  niri msg action screenshot-screen -d true -p false --path \"$2\"; "
-            + "fi",
+            + "  niri msg action screenshot-screen -d true -p false --path \"$raw\"; "
+            + "fi && magick \"$raw\" -strip PNG24:\"$2.tmp\" && mv -f \"$2.tmp\" \"$2\" && rm -f \"$raw\"",
             "sh", root.dir, root.shotPath, screen, root.useUmbriel ? "umbriel" : "niri"]);
         pollTimer.start();
     }
@@ -117,7 +121,9 @@ Singleton {
     Process {
         id: probe
 
-        command: ["test", "-s", root.shotPath]
+        // test -s is not enough: niri can leave a partially written PNG that
+        // passes the size check but fails to decode. Verify it's a full image.
+        command: ["sh", "-c", "test -s \"$1\" && magick identify \"$1\" >/dev/null 2>&1", "sh", root.shotPath]
 
         onExited: code => {
             if (code !== 0 || !pollTimer.running)
