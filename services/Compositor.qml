@@ -4,36 +4,41 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import QtQuick
 
-// The one place the shell asks "where is the compositor state?". niri only:
-// the shell used to also carry a mmsg (mango) bridge, removed as dead weight.
+// The one place the shell asks "where is the compositor state?".
+// Supports Niri and Umbriel; keeps Niri as the default fallback.
 Singleton {
     id: root
 
-    readonly property var workspaces: Niri.workspaces
-    readonly property var keyboardLayouts: Niri.keyboardLayouts
-    readonly property string focusedOutput: Niri.focusedOutput
-    readonly property string currentLayout: Niri.currentLayout
-    readonly property var quitCommand: Niri.quitCommand
-    readonly property bool focusedFullscreen: Niri.focusedFullscreen
+    readonly property bool useUmbriel: (Quickshell.env("UMBRIEL_SOCKET") ?? "") !== ""
+    readonly property bool useNiri: !root.useUmbriel
+
+    readonly property var backend: root.useUmbriel ? Umbriel : Niri
+
+    readonly property var workspaces: root.backend.workspaces
+    readonly property var keyboardLayouts: root.backend.keyboardLayouts
+    readonly property string focusedOutput: root.backend.focusedOutput
+    readonly property string currentLayout: root.backend.currentLayout
+    readonly property var quitCommand: root.backend.quitCommand
+    readonly property bool focusedFullscreen: root.backend.focusedFullscreen
 
     function workspacesFor(output: string): var {
-        return Niri.workspacesFor(output);
+        return root.backend.workspacesFor(output);
     }
 
     function focusWorkspace(idx: int, output: string): void {
-        Niri.focusWorkspace(idx, output);
+        root.backend.focusWorkspace(idx, output);
     }
 
     // -1 is the previous workspace, +1 the next one.
     function focusWorkspaceStep(delta: int): void {
-        Niri.focusWorkspaceStep(delta);
+        root.backend.focusWorkspaceStep(delta);
     }
 
     function powerOffMonitors(): void {
-        Niri.powerOffMonitors();
+        root.backend.powerOffMonitors();
     }
 
     function quit(): void {
-        Niri.quit();
+        root.backend.quit();
     }
 }

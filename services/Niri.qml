@@ -9,6 +9,8 @@ import QtQuick
 Singleton {
     id: root
 
+    readonly property bool active: (Quickshell.env("UMBRIEL_SOCKET") ?? "") === ""
+
     property var workspaces: []
     property var keyboardLayouts: ({ names: [], currentIdx: 0 })
 
@@ -157,6 +159,8 @@ Singleton {
     }
 
     function scheduleReconnect(): void {
+        if (!root.active)
+            return;
         if (restartTimer.running) {
             restartTimer.restart();
             return;
@@ -170,7 +174,7 @@ Singleton {
         id: streamProc
 
         command: ["niri", "msg", "-j", "event-stream"]
-        running: true
+        running: root.active
 
         stdout: SplitParser {
             onRead: line => root.handleLine(line)
@@ -186,13 +190,13 @@ Singleton {
     Timer {
         id: restartTimer
         interval: 1000
-        onTriggered: streamProc.running = true
+        onTriggered: if (root.active) streamProc.running = true
     }
 
     Timer {
         interval: 1000
         repeat: true
-        running: true
+        running: root.active
         onTriggered: {
             if (!streamProc.running && !restartTimer.running)
                 root.scheduleReconnect();
@@ -280,6 +284,8 @@ Singleton {
     }
 
     Component.onCompleted: {
+        if (!root.active)
+            return;
         root.refreshWorkspaces();
         root.refreshKeyboardLayouts();
         root.refreshFocused();

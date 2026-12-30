@@ -5,12 +5,13 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 
-// Circle-to-search: niri grabs the focused screen, OcrOverlay picks a
-// rectangle, tesseract reads its text and the panel copies or searches it.
+// Circle-to-search: grabs the focused screen, OcrOverlay picks a rectangle,
+// tesseract reads its text and the panel copies or searches it.
 Singleton {
     id: root
 
     readonly property string dir: Quickshell.env("XDG_RUNTIME_DIR") ?? "/tmp"
+    readonly property bool useUmbriel: (Quickshell.env("UMBRIEL_SOCKET") ?? "") !== ""
 
     property string screen: ""
     property bool active: false        // selection overlay is up
@@ -37,12 +38,14 @@ Singleton {
         root.cropPath = "";
         root.polls = 0;
         root.shotPath = root.dir + "/quickshell-ocr-full-" + Date.now() + ".png";
-        // shortcut: the clipboard gets the full screen png as a side effect of
-        // niri's screenshot-screen, <restore it if that starts to hurt>.
         Quickshell.execDetached(["sh", "-c",
             "rm -f \"$1\"/quickshell-ocr-*.png; "
-            + "niri msg action screenshot-screen -d true -p false --path \"$2\"",
-            "sh", root.dir, root.shotPath]);
+            + "if [ \"$4\" = umbriel ]; then "
+            + "  if [ -n \"$3\" ]; then grim -o \"$3\" \"$2\"; else grim \"$2\"; fi; "
+            + "else "
+            + "  niri msg action screenshot-screen -d true -p false --path \"$2\"; "
+            + "fi",
+            "sh", root.dir, root.shotPath, screen, root.useUmbriel ? "umbriel" : "niri"]);
         pollTimer.start();
     }
 

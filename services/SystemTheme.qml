@@ -463,8 +463,12 @@ if [ -f "$HOME/.config/zed/settings.json" ]; then
   fi
 fi
 
-# niri reload (safe)
-niri msg action load-config-file >/dev/null 2>&1 || true
+# compositor reload (safe)
+if [ -n "${Quickshell.env("UMBRIEL_SOCKET") ?? ""}" ]; then
+  umbriel msg config-reload >/dev/null 2>&1 || true
+elif [ -n "${Quickshell.env("NIRI_SOCKET") ?? ""}" ] || command -v niri >/dev/null 2>&1; then
+  niri msg action load-config-file >/dev/null 2>&1 || true
+fi
 `;
     }
 

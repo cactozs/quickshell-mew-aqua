@@ -119,8 +119,8 @@ PanelWindow {
             label: "обновления",
             icon: "restart",
             group: "система",
-            hint: "поколения, nixpkgs и сборка",
-            keywords: "обновления поколения сборка flake lock nixos nixpkgs nix проверить обновить пересобрать",
+            hint: "система и обновления пакетов",
+            keywords: "обновления поколения сборка flake lock nixos nixpkgs nix pacman yay arch проверить обновить пересобрать пакеты",
             page: "UpdatesPage"
         },
         {
