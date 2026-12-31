@@ -57,6 +57,12 @@ qs -p ~/.config/quickshell
   `×` забывает её, «очистить»
   требует второго нажатия. Нужны `cliphist` + `wl-clipboard` и
   `wl-paste --type text --watch cliphist store` в автозапуске niri;
+- скриншоты: `Mod+Print` замораживает экран и просит выделить область
+  (`enter` — весь экран, `esc` — отмена, правая кнопка тоже), `Mod+Shift+Print`
+  снимает сразу весь экран. png ложится в `~/Pictures/Screenshots` с тем же
+  именем, что даёт niri, и сразу уходит в буфер обмена (`wl-copy`), а OSD
+  подтверждает; пока тянешь рамку, рядом с ней виден размер в пикселях.
+  Нужны `grim` и `wl-clipboard`;
 - OSD громкости, яркости, микрофона, Caps Lock и раскладки;
 - кафеин-режим: не даёт idle-локу и гашению экрана сработать, пока сессия
   не заблокирована. Состояние сохраняется в `state/settings.json`, ручная
@@ -147,6 +153,10 @@ qs ipc call settings open appearance   # открыть на странице
 qs ipc call settings page power        # переключить страницу открытого окна
 qs ipc call wallpaper toggle
 qs ipc call wallpaper set /path/to/image.jpg
+qs ipc call screenshot region
+qs ipc call screenshot whole
+qs ipc call screenshot close
+qs ipc call screenshot last
 qs ipc call lock lock
 qs ipc call theme set day
 qs ipc call theme toggle

@@ -13,6 +13,7 @@ import "modules/ocr"
 import "modules/osd"
 import "modules/powermenu"
 import "modules/quicksettings"
+import "modules/screenshot"
 import "modules/settings"
 import "modules/wallpaper"
 import "modules/widgets"
@@ -143,6 +144,19 @@ ShellRoot {
         model: Quickshell.screens
 
         Lazy {
+            id: screenshotOverlayLoader
+
+            required property ShellScreen modelData
+            shown: Screenshot.active
+
+            ScreenshotOverlay { modelData: screenshotOverlayLoader.modelData }
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        Lazy {
             id: ocrOverlayLoader
 
             required property ShellScreen modelData
@@ -244,6 +258,7 @@ ShellRoot {
         SystemTheme.applyAll();
         Matugen.sync(Wallpaper.current);
         // New singletons that only show up through bindings inside panels.
+        Screenshot.kind;
         DesktopWidgets.shown;
         Media.title;
         BluetoothState.enabled;

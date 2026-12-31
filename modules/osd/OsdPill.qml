@@ -27,6 +27,7 @@ PanelWindow {
         case "bluetooth": return "bluetooth";
         case "profile": return "профиль питания";
         case "copy": return "буфер обмена";
+        case "screenshot": return "скриншот";
         case "media": return "сейчас играет";
         default: return "состояние";
         }
@@ -45,6 +46,7 @@ PanelWindow {
         case "bluetooth": return "bluetooth";
         case "profile": return "battery";
         case "copy": return "clipboard";
+        case "screenshot": return "camera";
         case "media": return "music";
         default: return "bubble";
         }
@@ -66,6 +68,8 @@ PanelWindow {
             return Osd.value >= 0.5 ? Theme.signal : Theme.muted;
         if (Osd.kind === "profile")
             return Theme.signal;
+        if (Osd.kind === "screenshot")
+            return Osd.value >= 0.5 ? Theme.signal : Theme.alert;
         return Theme.accent;
     }
     readonly property string displayValue: {
